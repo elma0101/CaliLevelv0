@@ -36,10 +36,12 @@ const number: Check = (value) => Number.isFinite(value);
 const flag: Check = (value) => typeof value === 'boolean';
 const day: Check = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 const oneOf = (...values: string[]): Check => (value) => values.includes(value as string);
+const optional = (check: Check): Check => (value) => value === undefined || check(value);
 const list = (check: Check): Check => (value) => Array.isArray(value) && value.every(check);
 const shape = (fields: Record<string, Check>): Check => (value) =>
   typeof value === 'object' && value !== null && Object.entries(fields).every(([key, check]) => check((value as Record<string, unknown>)[key]));
 
+const target = shape({ lift: oneOf('pullup', 'dip'), reps: number, loadKg: number, reached: flag });
 const path = oneOf('skills', 'endurance', 'weighted');
 const focus = oneOf('balanced', 'skills', 'endurance', 'weighted');
 
@@ -50,6 +52,8 @@ const isState = shape({
     maxPullUps: number,
     maxDips: number,
     handstandBaseline: oneOf('none', 'wall', 'freestanding'),
+    experience: optional(oneOf('new', 'trained')),
+    training: optional(oneOf('bodyweight', 'weighted')),
     level: number,
     xp: number,
     focus,
@@ -74,7 +78,7 @@ const isState = shape({
       totalSetsCompleted: number,
       totalReps: number,
       highlights: list(text),
-      exercises: list(shape({ name: text, path, setsCompleted: number, bestValue: number, unit: oneOf('reps', 'sec', 'kg') })),
+      exercises: list(shape({ name: text, path, setsCompleted: number, bestValue: number, unit: oneOf('reps', 'sec', 'kg'), target: optional(target) })),
     }),
   ),
   challenges: list(shape({ id: text, title: text, targetValue: number, currentValue: number, unit: text, deadlineLabel: text, path })),

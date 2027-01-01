@@ -15,7 +15,7 @@ import { CompletedSession, SetRecord, WorkoutPlan, WorkoutProgress } from '../ty
 import { playRestComplete, playSetDone } from '../utils/audio';
 import { minimizeApp, useBack } from '../utils/native';
 import { buildSession, countCompletedSets } from '../utils/workout';
-import { SafetyNotes } from './RoadmapContent';
+import { SafetyNotes, EasierNote } from './RoadmapContent';
 
 interface WorkoutPlayerProps {
   plan: WorkoutPlan;
@@ -438,6 +438,7 @@ export function WorkoutPlayer({
                 <p className="mt-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300">{currentEx.amount}</p>
               )}
 
+              <EasierNote text={currentEx.easier} />
               <p className="mt-3 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm leading-snug text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
                 <strong className="font-semibold text-neutral-950 dark:text-white">Cue: </strong>
                 {currentEx.cue}

@@ -51,6 +51,12 @@ test('steps that came with the level of a new phone give no XP', () => {
   assert.equal(mergeBackup(here, read(own())).profile.xp, 1000);
 });
 
+test('the answers about experience and training come back', () => {
+  const answers = { experience: 'trained', training: 'weighted' } as const;
+  const { experience, training } = read(own({ profile: { ...own().profile, ...answers } })).profile;
+  assert.deepEqual({ experience, training }, answers);
+});
+
 test('importing twice changes nothing more', () => {
   const backup = read(own());
   const once = mergeBackup(own({ sessions: [workout('sess-2', 2)] }), backup);
@@ -72,11 +78,13 @@ test('a file that is not a good backup is refused', () => {
     { sessions: [{ ...session, timestamp: '1' }] },
     { sessions: [{ ...session, date: '2027-13-45' }] },
     { sessions: [{ ...session, exercises: [{ name: 'x' }] }] },
+    { sessions: [{ ...session, exercises: [{ ...session.exercises[0]!, target: { lift: 'dip' } }] }] },
     { weightedPrs: [{ ...pr('a'), lift: 'squat' }] },
     { masteredStepIds: [1] },
     { challenges: [{}] },
     { profile: { ...own().profile, xp: null } },
     { theme: 'pink' },
+    { profile: { ...own().profile, training: 'both' } },
   ];
   for (const change of broken) assert.equal(problem({ ...good, state: { ...good.state, ...change } }), 'damaged', JSON.stringify(change));
   assert.equal(problem({ ...good, state: undefined }), 'damaged');

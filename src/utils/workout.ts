@@ -15,6 +15,16 @@ export function buildSession({ id, plan, records, elapsedSec, savedAt }: Omit<Wo
       setsCompleted: done.length,
       bestValue: Math.max(0, ...values),
       unit: ex.kind === 'weighted' ? ('kg' as const) : ex.kind === 'hold' ? ('sec' as const) : ('reps' as const),
+      ...(ex.lift && done.length > 0
+        ? {
+            target: {
+              lift: ex.lift,
+              reps: ex.targetValue,
+              loadKg: Math.min(...values),
+              reached: done.length === ex.sets && done.every((set) => set.value >= ex.targetValue),
+            },
+          }
+        : {}),
       reps: ex.kind === 'hold' ? 0 : done.reduce((sum, set) => sum + set.value, 0),
     };
   });

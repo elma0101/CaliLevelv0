@@ -114,6 +114,10 @@ export interface WorkoutExercise {
   /** "4 sets of 5–8 reps" */
   amount?: string;
   targetLoadKg?: number;
+  /** Of a weighted exercise. */
+  lift?: LiftId;
+  /** "Band-assisted pull-up." For who cannot do the full exercise yet. */
+  easier?: string;
   restSec: number; // 0: no rest timer
   cue: string;
   safety?: string[];
@@ -165,6 +169,8 @@ export interface CompletedSession {
     setsCompleted: number;
     bestValue: number;
     unit: 'reps' | 'sec' | 'kg';
+    /** Of a weighted exercise: the lightest set, and if every rep of every set was done. */
+    target?: { lift: LiftId; reps: number; loadKg: number; reached: boolean };
   }[];
 }
 
@@ -184,6 +190,9 @@ export interface AthleteProfile {
   maxPullUps: number;
   maxDips: number;
   handstandBaseline: 'none' | 'wall' | 'freestanding';
+  /** Not there when the app did not ask yet. */
+  experience?: 'new' | 'trained';
+  training?: 'bodyweight' | 'weighted';
   level: number;
   xp: number;
   focus: FocusMode;
