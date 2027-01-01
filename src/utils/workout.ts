@@ -1,5 +1,5 @@
 import { WORKOUT_ID } from '../content/muscleUp';
-import { exerciseIdOf } from '../data/exercises';
+import { exerciseIdOf, joinedId } from '../data/exercises';
 import type { CompletedSession, DoneSet, SetRecord, WorkoutExercise, WorkoutPlan, WorkoutProgress } from '../types';
 import { localDate } from './date';
 
@@ -120,6 +120,6 @@ function upToDate(progress: WorkoutProgress): WorkoutProgress {
   return {
     ...progress,
     date: progress.date ?? localDate(new Date(started)),
-    plan: { ...progress.plan, exercises: progress.plan.exercises.map((ex) => ({ ...ex, exerciseId: ex.exerciseId ?? exerciseId(ex) })) },
+    plan: { ...progress.plan, exercises: progress.plan.exercises.map((ex) => ({ ...ex, exerciseId: joinedId(ex.exerciseId ?? exerciseId(ex)) })) },
   };
 }

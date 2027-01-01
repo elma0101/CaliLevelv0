@@ -127,7 +127,7 @@ test('the history has a new line for each load', () => {
 test('a workout that an older version did not finish: ids and the day are added, and nothing is guessed', () => {
   const old = JSON.parse(readFileSync(new URL('../../e2e/files/workout-before-step-4.json', import.meta.url), 'utf8'));
   const found = parseProgress(old)!;
-  assert.deepEqual(found.plan.exercises.map(({ exerciseId }) => exerciseId), ['strict-pull-up', 'weighted-pull-up', 'parallel-dip', 'chest-to-wall-hold', 'pull-dip-superset']);
+  assert.deepEqual(found.plan.exercises.map(({ exerciseId }) => exerciseId), ['strict-pull-up', 'weighted-pull-up', 'parallel-bar-dip', 'chest-to-wall-hold', 'pull-dip-superset']);
   const started = new Date(Number(old.id.slice(5)));
   assert.equal(found.date, [started.getFullYear(), started.getMonth() + 1, started.getDate()].map((n) => String(n).padStart(2, '0')).join('-'));
   assert.deepEqual(found.records, old.records);

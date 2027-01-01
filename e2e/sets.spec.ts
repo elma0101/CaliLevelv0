@@ -36,7 +36,7 @@ test('5, 4, 3 and 2 reps are 5, 4, 3 and 2 in the history, also after a restart'
     ...[5, 4, 3, 2].map((reps) => ['strict-pull-up', undefined, reps, undefined, 80]),
     ['weighted-pull-up', undefined, 5, 5, 80],
     ['weighted-pull-up', undefined, 5, 7.5, 80],
-    ['parallel-dip', true, 6, undefined, 80],
+    ['parallel-bar-dip', true, 6, undefined, 80],
   ]);
   const times = sets!.map(({ doneAt }) => doneAt!);
   expect(times).toEqual([...times].sort());
@@ -65,6 +65,20 @@ test('a backup from before step 4: everything is there, and no set is invented',
   await expect(page.getByRole('button', { name: /Full Park Session.* 0 sets/ })).toHaveCount(1);
   await page.getByRole('button', { name: /Full Park Session.* 5 sets/ }).click();
   await expect(row(page, 'Strict pull-up')).toContainText('4 sets · 5 reps');
+});
+
+test('sets saved by the test version get the joined ids, on the phone and from a backup', async ({ page }) => {
+  const [session] = USERS.normal.sessions!;
+  const sets = ['pull-up', 'circuit-dip'].map((exerciseId) => ({ exerciseId, name: 'Pull-Up', reps: 5, planned: { sets: 4 } }));
+  const ids = async () => (await savedState(page))!.sessions.map((each) => each.sets!.map(({ exerciseId }) => exerciseId));
+  await openApp(page, { sessions: [{ ...session!, sets }] });
+  await openProfile(page);
+  await page.getByRole('button', { name: 'Dark' }).click();
+  await expect.poll(ids).toEqual([['strict-pull-up', 'parallel-bar-dip']]);
+  const state = { ...(await savedState(page))!, challenges: [], soundEnabled: true, sessions: [{ ...session!, id: 'other', sets }] };
+  await choose(page, JSON.stringify({ app: 'calilevel', format: 1, state }));
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect.poll(ids).toEqual(Array(2).fill(['strict-pull-up', 'parallel-bar-dip']));
 });
 
 test('a workout that the version before did not finish goes on, and is saved with its sets', async ({ page }) => {

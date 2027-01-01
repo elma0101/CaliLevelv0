@@ -1,5 +1,6 @@
 /** The backup file: what is in it, how it is checked, and how it comes back. */
 import { calculateCalibration, computeLevelFromXp, earnedXp } from '../data/calilevelData';
+import { joinExercises } from '../data/exercises';
 import type { AppState, CompletedSession } from '../types';
 import { localDate } from './date';
 import { removeSamples } from './samples';
@@ -98,7 +99,7 @@ export function parseBackup(fileText: string): ParsedBackup {
   }
   if (file?.app !== BACKUP_APP || !Number.isInteger(file.format) || (file.format as number) < 1) return refuse('not_backup');
   if ((file.format as number) > BACKUP_FORMAT) return refuse('newer');
-  return isState(file.state) ? { ok: true, state: removeSamples(file.state as AppState) } : refuse('damaged');
+  return isState(file.state) ? { ok: true, state: joinExercises(removeSamples(file.state as AppState)) } : refuse('damaged');
 }
 
 const onlyHere = <T>(here: T[], backup: T[], id: (item: T) => string): T[] => {

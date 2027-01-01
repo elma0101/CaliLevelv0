@@ -1,3 +1,5 @@
+import type { AppState, CompletedSession, DoneSet } from '../types';
+
 /**
  * The ids of the exercises that are not in muscleUp.json, by the name that the app shows.
  *
@@ -5,18 +7,16 @@
  * Two names have one id only when it is certain that they are one exercise. When it is not, they stay apart.
  */
 const IDS: Record<string, string> = {
-  // Of the muscle-up roadmap, under another name.
+  // Of the muscle-up roadmap, under another name. The owner confirmed on 2027-01-01 that they are the same.
   'Strict Pull-Ups': 'strict-pull-up',
   'Parallel Bar Dips': 'parallel-bar-dip',
   'Chest-to-Bar Pull-Ups': 'chest-to-bar-pull-up',
   'Straight-Bar Dips': 'straight-bar-dip',
-
-  // Maybe one of the roadmap too. The owner decides.
-  'Pull-Up': 'pull-up',
-  'Parallel Dip': 'parallel-dip',
-  'Pull-Ups': 'circuit-pull-up',
-  Dips: 'circuit-dip',
-  'Bar Muscle-Ups': 'bar-muscle-up',
+  'Pull-Up': 'strict-pull-up',
+  'Pull-Ups': 'strict-pull-up',
+  'Parallel Dip': 'parallel-bar-dip',
+  Dips: 'parallel-bar-dip',
+  'Bar Muscle-Ups': 'strict-muscle-up',
 
   // One lift with one record and one load, under two names.
   'Weighted Pull-Up': 'weighted-pull-up',
@@ -47,6 +47,26 @@ const IDS: Record<string, string> = {
   'Straddle Front Lever': 'straddle-front-lever',
   'Full Front Lever': 'full-front-lever',
 };
+
+/** Ids that were joined with another one. They may be in saved workouts and in backups: never take one away. */
+const JOINED: Record<string, string> = {
+  'pull-up': 'strict-pull-up',
+  'circuit-pull-up': 'strict-pull-up',
+  'parallel-dip': 'parallel-bar-dip',
+  'circuit-dip': 'parallel-bar-dip',
+  'bar-muscle-up': 'strict-muscle-up',
+};
+
+export const joinedId = (id: string): string => JOINED[id] ?? id;
+
+/** For everything that is read: the phone, and a backup. The same state when there is nothing to join. */
+export function joinExercises(state: AppState): AppState {
+  const isOld = (set: DoneSet) => set?.exerciseId in JOINED;
+  const hasOld = (session: CompletedSession) => Array.isArray(session?.sets) && session.sets.some(isOld);
+  if (!state.sessions.some(hasOld)) return state;
+  const join = (set: DoneSet) => (isOld(set) ? { ...set, exerciseId: joinedId(set.exerciseId) } : set);
+  return { ...state, sessions: state.sessions.map((session) => (hasOld(session) ? { ...session, sets: session.sets!.map(join) } : session)) };
+}
 
 /** A name that is not known is its own id, so it is never counted as another exercise. */
 export function exerciseIdOf(name: string): string {
