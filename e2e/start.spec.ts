@@ -16,7 +16,11 @@ test('the first start asks for the level, and then the app is empty', async ({ p
   await page.getByRole('button', { name: 'I am new to it' }).click();
   await expect(page.getByRole('button', { name: 'Bodyweight', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel('Name').fill('Sam');
-  await page.getByLabel('Bodyweight (kg)').fill('');
+  // Nobody is asked to notice a weight that is not theirs.
+  await expect(page.getByLabel('Bodyweight (kg)')).toHaveValue('');
+  await page.getByRole('button', { name: 'Enter your bodyweight' }).click();
+  await expect(page.getByLabel('Bodyweight (kg)')).toBeFocused();
+  expect(await savedState(page)).toBeNull();
   await page.getByLabel('Bodyweight (kg)').pressSequentially('82');
   for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Increase pull-ups' }).click();
   await page.getByRole('button', { name: 'Save & update my plan' }).click();

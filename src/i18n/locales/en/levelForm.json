@@ -30,6 +30,7 @@
   "missing": {
     "experience": "Choose if you trained before",
     "training": "Choose how you want to train",
+    "noBodyweight": "Enter your bodyweight",
     "bodyweight": "Check your bodyweight"
   }
 }

@@ -16,7 +16,7 @@ const HEAVIEST_KG = 160;
 export function LevelForm({ profile, onSave }: { profile: AthleteProfile; onSave: (answers: LevelAnswers) => void }) {
   const { t } = useTranslation(['levelForm', 'common']);
   const [name, setName] = useState(profile.calibrated ? profile.name : '');
-  const [bodyweight, setBodyweight] = useState(String(profile.bodyweightKg));
+  const [bodyweight, setBodyweight] = useState(profile.calibrated ? String(profile.bodyweightKg) : '');
   const [bodyweightLeft, setBodyweightLeft] = useState(false);
   const [maxPullUps, setMaxPullUps] = useState(profile.maxPullUps);
   const [maxDips, setMaxDips] = useState(profile.maxDips);
@@ -137,7 +137,7 @@ export function LevelForm({ profile, onSave }: { profile: AthleteProfile; onSave
       <ActionBar>
         {missing ? (
           <Button className="min-h-14 w-full" onClick={() => goTo(missing)}>
-            {t(`missing.${missing}`)}
+            {t(missing === 'bodyweight' && !bodyweight.trim() ? 'missing.noBodyweight' : `missing.${missing}`)}
           </Button>
         ) : (
           <Button

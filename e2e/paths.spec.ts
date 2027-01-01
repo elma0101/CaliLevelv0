@@ -161,7 +161,7 @@ test('the level form: a weight that does not fit is said, not changed', async ({
   await expect(wrong).toHaveCount(0);
   for (const weight of ['500', '34', '', 'heavy']) {
     await field.fill(weight);
-    await page.getByRole('button', { name: 'Check your bodyweight' }).click();
+    await page.getByRole('button', { name: weight === '' ? 'Enter your bodyweight' : 'Check your bodyweight' }).click();
     await expect(wrong).toBeInViewport();
     await expect(field).toBeFocused();
     await expect(save).toHaveCount(0);
