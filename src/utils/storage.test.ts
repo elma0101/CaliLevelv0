@@ -115,3 +115,14 @@ test('when the copy cannot be saved, the data counts as not read', (t) => {
   assert.deepEqual(loadAppState(), { status: 'unread' });
   assert.deepEqual([...saved], [[STORAGE_KEY, '{']]);
 });
+
+test('a save that fails says so, and what was saved before stays', (t) => {
+  silent(t);
+  assert.equal(saveAppState(mine()), true);
+  const before = saved.get(STORAGE_KEY);
+  broken.write = true;
+  assert.equal(saveAppState(createInitialState()), false);
+  assert.equal(saved.get(STORAGE_KEY), before);
+  broken.write = false;
+  assert.equal(saveAppState(createInitialState()), true);
+});

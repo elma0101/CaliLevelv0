@@ -30,6 +30,7 @@ interface PathsViewProps {
   onToggleSkillStep: (stepId: string) => void;
   onToggleCircuitComplete: (circuitId: string) => void;
   onLogWeightedPr: (lift: LiftId, addedKg: number, reps: number) => void;
+  saveFailed: boolean;
   onStartWorkout: (plan: WorkoutPlan) => void;
 }
 
@@ -41,6 +42,7 @@ export function PathsView({
   onToggleSkillStep,
   onToggleCircuitComplete,
   onLogWeightedPr,
+  saveFailed,
   onStartWorkout,
 }: PathsViewProps) {
   const [selectedSkillId, setSelectedSkillId] = useState<SkillId>('muscle_up');
@@ -728,7 +730,7 @@ export function PathsView({
                 Log +{calcLoadKg}kg × {calcReps} PR
               </button>
 
-              {prSavedNotice && (
+              {prSavedNotice && !saveFailed && (
                 <p className="mt-2 text-center text-xs font-semibold text-[#0D6E4C] dark:text-[#34D399]">
                   {prSavedNotice}
                 </p>

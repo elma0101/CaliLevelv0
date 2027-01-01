@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -14,7 +14,7 @@ import { CalibrationSheet } from './components/CalibrationSheet';
 import { CrewView } from './components/CrewView';
 import { PathsView } from './components/PathsView';
 import { ProgressView } from './components/ProgressView';
-import { DamagedDataNotice, UnreadDataScreen } from './components/StorageNotices';
+import { DamagedDataNotice, SaveFailedNotice, UnreadDataScreen } from './components/StorageNotices';
 import { TodayView } from './components/TodayView';
 import { WorkoutPlayer } from './components/WorkoutPlayer';
 import {
@@ -66,6 +66,7 @@ export default function App() {
 function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged: boolean }) {
   const [state, setState] = useState<AppState>(initialState);
   const [showDamaged, setShowDamaged] = useState(damaged);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('today');
   const [activePath, setActivePath] = useState<PathKey>('skills');
   const [activeWorkout, setActiveWorkout] = useState<WorkoutPlan | null>(null);
@@ -100,8 +101,9 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
   }, [state.theme]);
 
   // Opening the app saves nothing: only a change does.
-  useEffect(() => {
-    if (state !== initialState) saveAppState(state);
+  // A layout effect, so that a message of success is never seen when the save failed.
+  useLayoutEffect(() => {
+    if (state !== initialState) setSaveFailed(!saveAppState(state));
   }, [state, initialState]);
 
   const showToast = (message: string) => {
@@ -109,6 +111,12 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
     window.setTimeout(() => {
       setToast((current) => (current === message ? null : current));
     }, 2400);
+  };
+
+  const handleRetrySave = () => {
+    const saved = saveAppState(state);
+    setSaveFailed(!saved);
+    if (saved) showToast('Everything is saved');
   };
 
   const levelInfo = computeLevelFromXp(state.profile.xp);
@@ -197,7 +205,8 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
     showToast(`PR logged · +${addedKg}kg × ${reps}`);
   };
 
-  const handleFinishWorkout = (session: CompletedSession) => {
+  /** At the last set, before the summary: closing the app there must not lose the workout. */
+  const handleCompleteWorkout = (session: CompletedSession) => {
     setState((prev) => {
       const nextXp = prev.profile.xp + session.xpEarned;
       const nextLevel = computeLevelFromXp(nextXp).level;
@@ -207,6 +216,9 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
         profile: { ...prev.profile, xp: nextXp, level: nextLevel },
       };
     });
+  };
+
+  const handleFinishWorkout = (session: CompletedSession) => {
     setActiveWorkout(null);
     setActiveTab('today');
     showToast(`Workout saved · +${session.xpEarned} XP`);
@@ -310,6 +322,7 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
           onToggleSkillStep={handleToggleSkillStep}
           onToggleCircuitComplete={handleToggleCircuitComplete}
           onLogWeightedPr={handleLogWeightedPr}
+          saveFailed={saveFailed}
           onStartWorkout={(plan) => setActiveWorkout(plan)}
         />
       );
@@ -337,6 +350,8 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
   const damagedNotice = showDamaged ? (
     <DamagedDataNotice onClose={() => setShowDamaged(false)} />
   ) : null;
+
+  const saveFailedNotice = saveFailed ? <SaveFailedNotice onRetry={handleRetrySave} /> : null;
 
   // Quiet top-right switch for desktop screens to toggle Mobile vs Desktop view
   const modeToggle = !isNarrowScreen ? (
@@ -416,6 +431,7 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
               </button>
             </div>
           </div>
+          {saveFailedNotice && <div className="px-4 pb-3">{saveFailedNotice}</div>}
         </header>
 
         {/* Scrollable Content Region */}
@@ -478,6 +494,8 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
               setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
             }
             onCancel={() => setActiveWorkout(null)}
+            saveFailedNotice={saveFailedNotice}
+            onComplete={handleCompleteWorkout}
             onFinish={handleFinishWorkout}
           />
         )}
@@ -493,7 +511,7 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
         )}
 
         {/* Action Toast */}
-        {toast && (
+        {toast && !saveFailed && (
           <div
             role="status"
             className={`pointer-events-none left-1/2 z-50 -translate-x-1/2 rounded-xl bg-neutral-950 px-4 py-2 text-xs font-bold text-white shadow-lg whitespace-nowrap dark:bg-white dark:text-neutral-950 ${
@@ -597,6 +615,7 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
 
       <main className="pl-64">
         <div className="mx-auto max-w-6xl px-8 pb-12 pt-16">
+          {saveFailedNotice && <div className="sticky top-20 z-20 mb-4">{saveFailedNotice}</div>}
           {damagedNotice}
           {renderActiveContent(false)}
         </div>
@@ -610,6 +629,8 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
             setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
           }
           onCancel={() => setActiveWorkout(null)}
+          saveFailedNotice={saveFailedNotice}
+          onComplete={handleCompleteWorkout}
           onFinish={handleFinishWorkout}
         />
       )}
@@ -622,7 +643,7 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
         />
       )}
 
-      {toast && (
+      {toast && !saveFailed && (
         <div
           role="status"
           className="pointer-events-none fixed left-1/2 top-6 z-50 -translate-x-1/2 rounded-xl bg-neutral-950 px-4 py-2.5 text-xs font-bold text-white shadow-lg dark:bg-white dark:text-neutral-950"
