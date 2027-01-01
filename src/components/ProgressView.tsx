@@ -9,14 +9,17 @@ import {
   getLevelTitle,
 } from '../data/calilevelData';
 import { AppState, LiftId } from '../types';
+import { BackupSection } from './BackupSection';
 
 interface ProgressViewProps {
   state: AppState;
   isMobile?: boolean;
   onResetProgress: () => void;
+  onExported: (date: string) => void;
+  onImport: (backup: AppState) => void;
 }
 
-export function ProgressView({ state, isMobile = false, onResetProgress }: ProgressViewProps) {
+export function ProgressView({ state, isMobile = false, onResetProgress, onExported, onImport }: ProgressViewProps) {
   const [chartLift, setChartLift] = useState<LiftId>('pullup');
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -427,6 +430,8 @@ export function ProgressView({ state, isMobile = false, onResetProgress }: Progr
           </div>
         )}
       </section>
+
+      <BackupSection state={state} onExported={onExported} onImport={onImport} />
     </div>
   );
 }
