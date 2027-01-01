@@ -1,10 +1,20 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+/* `data-pressed` shows the state on the component page. */
+@custom-variant pressed (&:is(:active, [data-pressed]):not(:disabled));
 
 @theme {
-  --font-display: "Big Shoulders Display Variable", system-ui, sans-serif;
-  --font-sans: "DM Sans Variable", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-display: "Big Shoulders Display Variable", "Cairo Variable", system-ui, sans-serif;
+  --font-sans: "DM Sans Variable", "Cairo Variable", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "Cairo Variable", ui-monospace, monospace;
+
+  /* In px: the text setting of the phone makes only the text larger, not the space around it. */
+  --spacing: 4px;
+
+  --text-title: 2.375rem;
+  --text-title--line-height: 1;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 1.1;
 
   /* Every colour of the app. The dark values are below. docs/DESIGN.md says what each one is for. */
   --color-*: initial;
@@ -71,6 +81,8 @@ html.dark {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    /* What gets the focus is not behind the top bar or the tab bar. */
+    scroll-padding-block: 6rem;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -106,6 +118,19 @@ html.dark {
 .font-mono-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* Arabic letters are taller, and connected. */
+.font-display:lang(ar) {
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+/* `4 × 8` and `+20 kg` keep their order in a text from right to left. */
+.number {
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 .pb-safe {
@@ -178,6 +203,7 @@ html.dark {
     transform: none;
   }
   * {
-    transition-duration: 0.01ms !important;
+    /* Not 0.01ms: then every property has a transition, and src/ui/fit.ts measures the old text size. */
+    transition-duration: 0s !important;
   }
 }

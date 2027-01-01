@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button, Notice } from '../ui';
 
 /** Instead of the app, as long as the saved data cannot be read: nothing can be saved over it. */
 export function UnreadDataScreen({ retried, onRetry }: { retried: boolean; onRetry: () => void }) {
@@ -25,21 +26,11 @@ export function UnreadDataScreen({ retried, onRetry }: { retried: boolean; onRet
 
 export function DamagedDataNotice({ onClose }: { onClose: () => void }) {
   return (
-    <section
-      role="alert"
-      className="mb-4 rounded-xl border border-danger bg-card p-4 text-sm leading-relaxed"
-    >
-      <h2 className="font-bold">Some of your saved data was damaged</h2>
-      <p className="mt-1">
+    <div className="mb-4">
+      <Notice kind="danger" title="Some of your saved data was damaged" action={<Button onClick={onClose}>Got it</Button>}>
         A copy of it was kept on this device. What could not be used is empty now.
-      </p>
-      <button
-        onClick={onClose}
-        className="mt-3 min-h-[48px] rounded-xl border border-line-strong px-4 font-semibold"
-      >
-        Got it
-      </button>
-    </section>
+      </Notice>
+    </div>
   );
 }
 
@@ -47,23 +38,21 @@ export function DamagedDataNotice({ onClose }: { onClose: () => void }) {
 export function SaveFailedNotice({ onRetry }: { onRetry: () => void }) {
   const [retried, setRetried] = useState(false);
   return (
-    <section
-      role="alert"
-      className="flex items-center gap-3 rounded-xl border border-danger bg-card p-3 text-sm leading-snug text-text"
+    <Notice
+      kind="danger"
+      title={retried ? 'Still not saved' : 'Your last changes are not saved'}
+      action={
+        <Button
+          onClick={() => {
+            setRetried(true);
+            onRetry();
+          }}
+        >
+          Try again
+        </Button>
+      }
     >
-      <div className="grow">
-        <h2 className="font-bold">{retried ? 'Still not saved' : 'Your last changes are not saved'}</h2>
-        <p className="mt-0.5">The storage may be full. Keep the app open, free some space, then try again.</p>
-      </div>
-      <button
-        onClick={() => {
-          setRetried(true);
-          onRetry();
-        }}
-        className="min-h-[48px] shrink-0 rounded-xl bg-signal-fill px-4 font-bold text-on-fill transition-colors active:scale-[0.98]"
-      >
-        Try again
-      </button>
-    </section>
+      The storage may be full. Keep the app open, free some space, then try again.
+    </Notice>
   );
 }

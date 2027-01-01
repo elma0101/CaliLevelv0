@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -32,6 +32,7 @@ import {
   WorkoutPlan,
   WorkoutProgress,
 } from './types';
+import { Button, IconButton, TabBar, Toast, TopBar } from './ui';
 import { mergeBackup } from './utils/backup';
 import { clearWorkout, loadAppState, saveAppState, saveWorkout } from './utils/storage';
 import { minimizeApp, setStatusBar, useBackButton } from './utils/native';
@@ -43,6 +44,10 @@ const NAV_ITEMS: { key: TabKey; label: string; icon: typeof Activity }[] = [
   { key: 'progress', label: 'Progress', icon: BarChart3 },
   { key: 'crew', label: 'Crew', icon: Users },
 ];
+
+/** In `npm run dev` and in the test app. A normal build does not contain it: e2e/build.spec.ts checks that. */
+const ComponentPage =
+  import.meta.env.DEV || import.meta.env.MODE === 'test-app' ? lazy(() => import('./ui/page/ComponentPage')) : null;
 
 export default function App() {
   const [loaded, setLoaded] = useState(loadAppState);
@@ -80,6 +85,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   const progressRef = useRef(initialUnfinished);
   const [progressFailed, setProgressFailed] = useState(false);
   const [showCalibration, setShowCalibration] = useState(!initialState.profile.calibrated);
+  const [showComponents, setShowComponents] = useState(window.location.hash === '#components');
   const [toast, setToast] = useState<string | null>(null);
 
   // Sync theme class on <html> for Tailwind v4 @custom-variant dark
@@ -377,6 +383,14 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     );
   }
 
+  if (ComponentPage && showComponents) {
+    return (
+      <Suspense>
+        <ComponentPage onClose={() => setShowComponents(false)} />
+      </Suspense>
+    );
+  }
+
   const damagedNotice = showDamaged ? (
     <DamagedDataNotice onClose={() => setShowDamaged(false)} />
   ) : null;
@@ -384,83 +398,41 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   const saveFailedNotice = saveFailed ? <SaveFailedNotice onRetry={handleRetrySave} /> : null;
 
   return (
-    <div
-      className="relative flex flex-col bg-page text-text app-width min-h-dvh"
-    >
-      {/* Top App Bar */}
-      <header
-        className="pt-safe sticky top-0 z-30 border-b border-line bg-page backdrop-blur-md"
-      >
-        <div className="flex h-[50px] items-center justify-between px-4">
+    <div className="app-width relative flex min-h-dvh flex-col bg-page text-text">
+      <TopBar
+        start={
           <button
+            type="button"
             onClick={() => setActiveTab('today')}
-            className="font-display text-2xl font-black leading-none text-text whitespace-nowrap shrink-0"
+            className="min-h-12 font-display text-heading font-black text-text"
           >
             CaliLevel
           </button>
-
-          <div className="flex items-center gap-2">
-            <span className="font-mono-num text-[11px] font-bold text-muted">
-              LVL {levelInfo.level}
-            </span>
-            <button
-              aria-label={
-                state.theme === 'daylight'
-                  ? 'Switch to night park mode'
-                  : 'Switch to daylight mode'
-              }
+        }
+        end={
+          <>
+            <span className="number font-mono text-sm font-bold text-muted">LVL {levelInfo.level}</span>
+            <IconButton
+              icon={state.theme === 'daylight' ? Moon : Sun}
+              label={state.theme === 'daylight' ? 'Switch to night park mode' : 'Switch to daylight mode'}
               onClick={handleToggleTheme}
-              className="flex h-[40px] w-[40px] items-center justify-center rounded-xl text-text transition-colors hover:bg-control"
-            >
-              {state.theme === 'daylight' ? (
-                <Moon className="h-[18px] w-[18px]" />
-              ) : (
-                <Sun className="h-[18px] w-[18px]" />
-              )}
-            </button>
-          </div>
-        </div>
-        {saveFailedNotice && <div className="px-4 pb-3">{saveFailedNotice}</div>}
-      </header>
+            />
+          </>
+        }
+        notice={saveFailedNotice}
+      />
 
-      {/* Scrollable Content Region */}
-      <main
-        className="flex-1 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))]"
-      >
+      <main className="flex-1 px-4 pt-4">
         {damagedNotice}
         {renderActiveContent()}
+        {ComponentPage && activeTab === 'progress' && (
+          <Button className="mb-6 w-full" onClick={() => setShowComponents(true)}>
+            Component page (test app only)
+          </Button>
+        )}
       </main>
 
-      {/* Fixed Bottom Thumb Tab Bar */}
-      <nav
-        aria-label="Main"
-        className="pb-safe app-width fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card backdrop-blur-md"
-      >
-        <div className="grid h-16 grid-cols-4 items-center">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.key;
-            return (
-              <button
-                key={item.key}
-                onClick={() => setActiveTab(item.key)}
-                className={`flex h-full min-h-[44px] flex-col items-center justify-center gap-1 transition-colors ${
-                  active
-                    ? 'text-signal-text'
-                    : 'text-muted hover:text-text'
-                }`}
-              >
-                <Icon
-                  className={`h-[21px] w-[21px] ${active ? 'stroke-[2.4]' : 'stroke-[1.9]'}`}
-                />
-                <span className="text-[11px] font-semibold leading-none tracking-tight">
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      <TabBar label="Main" items={NAV_ITEMS} active={activeTab} onChange={setActiveTab} />
 
       {/* Focused Outdoor Workout Player */}
       {activeWorkout && (
@@ -489,15 +461,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
         />
       )}
 
-      {/* Action Toast */}
-      {toast && !saveFailed && (
-        <div
-          role="status"
-          className="pointer-events-none left-1/2 z-50 -translate-x-1/2 rounded-xl bg-strong px-4 py-2 text-xs font-bold text-on-strong shadow-lg whitespace-nowrap fixed top-[calc(4rem+env(safe-area-inset-top))]"
-        >
-          {toast}
-        </div>
-      )}
+      {toast && !saveFailed && <Toast>{toast}</Toast>}
     </div>
   );
 }
