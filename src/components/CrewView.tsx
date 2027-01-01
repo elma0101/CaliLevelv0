@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, Copy, Plus, Trash2, Users } from 'lucide-react';
 import {
   SKILL_ROADMAPS,
+  countMasteredSteps,
   computeLevelFromXp,
   getBestPr,
   getLevelTitle,
@@ -40,7 +41,7 @@ export function CrewView({
     `Level ${levelInfo.level} · ${getLevelTitle(levelInfo.level)}`,
     `Pull-Ups: ${state.profile.maxPullUps} strict | Dips: ${state.profile.maxDips} strict`,
     `Weighted PR: +${bestPull.addedKg}kg Pull-Up / +${bestDip.addedKg}kg Dip`,
-    `Skills unlocked: ${state.masteredStepIds.length}/${totalSkillSteps}`,
+    `Skills unlocked: ${countMasteredSteps(state.masteredStepIds)}/${totalSkillSteps}`,
   ].join('\n');
 
   const handleCopy = async () => {

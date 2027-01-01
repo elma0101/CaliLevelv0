@@ -1,0 +1,788 @@
+{
+  "exercises": [
+    {
+      "id": "strict-pull-up",
+      "kind": "reps",
+      "perSide": false,
+      "equipment": [
+        "high-bar"
+      ],
+      "joints": {
+        "elbow": "high",
+        "shoulder": "high"
+      },
+      "easierId": null,
+      "harderId": "explosive-pull-up",
+      "notOnConsecutiveDays": false
+    },
+    {
+      "id": "parallel-bar-dip",
+      "kind": "reps",
+      "perSide": false,
+      "equipment": [
+        "parallel-bars"
+      ],
+      "joints": {
+        "shoulder": "high",
+        "elbow": "high"
+      },
+      "easierId": null,
+      "harderId": "straight-bar-dip",
+      "notOnConsecutiveDays": false
+    },
+    {
+      "id": "hollow-body-hold",
+      "kind": "hold",
+      "perSide": false,
+      "equipment": [
+        "floor"
+      ],
+      "joints": {},
+      "easierId": null,
+      "harderId": null,
+      "notOnConsecutiveDays": false
+    },
+    {
+      "id": "explosive-pull-up",
+      "kind": "reps",
+      "perSide": false,
+      "equipment": [
+        "high-bar"
+      ],
+      "joints": {
+        "elbow": "high",
+        "shoulder": "high"
+      },
+      "easierId": null,
+      "harderId": "chest-to-bar-pull-up",
+      "notOnConsecutiveDays": false
+    },
+    {
+      "id": "chest-to-bar-pull-up",
+      "kind": "reps",
+      "perSide": false,
+      "equipment": [
+        "high-bar"
+      ],
+      "joints": {
+        "elbow": "high",
+        "shoulder": "high"
+      },
+      "easierId": null,
+      "harderId": null,
+      "notOnConsecutiveDays": false
+    },
+    {
+      "id": "straight-bar-dip",
+      "kind": "reps",
+      "perSide": false,
+      "equipment": [
+        "high-bar"
+      ],
+      "joints": {
+        "wrist": "high",
+        "elbow": "high",
+        "shoulder": "high"
+      },
+      "easierId": null,
+      "harderId": null,
+      "notOnConsecutiveDays": false
+    },
+    {
+      "id": "top-support-hold",
+      "kind": "hold",
+      "perSide": false,
+      "equipment": [
+        "high-bar"
+      ],
+      "joints": {
+        "wrist": "high",
+        "elbow": "high",
+        "shoulder": "high"
+      },
+      "easierId": null,
+      "harderId": null,
+      "notOnConsecutiveDays": false
+    },
+    {
+      "id": "low-bar-transition",
+      "kind": "reps",
+      "perSide": false,
+      "equipment": [
+        "low-bar"
+      ],
+      "joints": {
+        "wrist": "high",
+        "elbow": "high",
+        "shoulder": "high"
+      },
+      "easierId": null,
+      "harderId": null,
+      "notOnConsecutiveDays": false
+    },
+    {
+      "id": "negative-muscle-up",
+      "kind": "reps",
+      "perSide": false,
+      "equipment": [
+        "high-bar",
+        "box"
+      ],
+      "joints": {
+        "elbow": "high",
+        "shoulder": "high",
+        "wrist": "high"
+      },
+      "easierId": null,
+      "harderId": null,
+      "notOnConsecutiveDays": true
+    },
+    {
+      "id": "jumping-muscle-up",
+      "kind": "reps",
+      "perSide": false,
+      "equipment": [
+        "low-bar",
+        "box"
+      ],
+      "joints": {
+        "wrist": "high",
+        "shoulder": "high",
+        "elbow": "high"
+      },
+      "easierId": null,
+      "harderId": null,
+      "notOnConsecutiveDays": false
+    },
+    {
+      "id": "band-assisted-muscle-up",
+      "kind": "reps",
+      "perSide": false,
+      "equipment": [
+        "high-bar",
+        "band"
+      ],
+      "joints": {
+        "elbow": "high",
+        "shoulder": "high",
+        "wrist": "high"
+      },
+      "easierId": null,
+      "harderId": null,
+      "notOnConsecutiveDays": false
+    },
+    {
+      "id": "strict-muscle-up",
+      "kind": "reps",
+      "perSide": false,
+      "equipment": [
+        "high-bar"
+      ],
+      "joints": {
+        "elbow": "high",
+        "shoulder": "high",
+        "wrist": "high"
+      },
+      "easierId": "band-assisted-muscle-up",
+      "harderId": null,
+      "notOnConsecutiveDays": false
+    },
+    {
+      "id": "scapular-pull-up",
+      "kind": "reps",
+      "perSide": false,
+      "equipment": [
+        "high-bar"
+      ],
+      "joints": {
+        "shoulder": "light"
+      },
+      "easierId": null,
+      "harderId": null,
+      "notOnConsecutiveDays": false
+    },
+    {
+      "id": "wrist-rocks",
+      "kind": "reps",
+      "perSide": false,
+      "equipment": [
+        "floor"
+      ],
+      "joints": {
+        "wrist": "light"
+      },
+      "easierId": null,
+      "harderId": null,
+      "notOnConsecutiveDays": false
+    },
+    {
+      "id": "band-external-rotation",
+      "kind": "reps",
+      "perSide": true,
+      "equipment": [
+        "band"
+      ],
+      "joints": {
+        "shoulder": "light"
+      },
+      "easierId": null,
+      "harderId": null,
+      "notOnConsecutiveDays": false
+    }
+  ],
+  "roadmap": {
+    "id": "muscle-up",
+    "path": "skills",
+    "standardDays": 2,
+    "restBetweenHardSetsSeconds": [
+      120,
+      180
+    ],
+    "warmUp": [
+      {
+        "exerciseId": "scapular-pull-up",
+        "sets": 2,
+        "reps": [
+          8,
+          8
+        ],
+        "holdSeconds": null
+      },
+      {
+        "exerciseId": "wrist-rocks",
+        "sets": 2,
+        "reps": [
+          10,
+          10
+        ],
+        "holdSeconds": null
+      }
+    ],
+    "jointWork": [
+      {
+        "exerciseId": "band-external-rotation",
+        "sets": 2,
+        "reps": [
+          12,
+          15
+        ],
+        "holdSeconds": null
+      }
+    ],
+    "steps": [
+      {
+        "id": "base",
+        "exercises": [
+          {
+            "exerciseId": "strict-pull-up",
+            "sets": 4,
+            "reps": [
+              5,
+              8
+            ],
+            "holdSeconds": null
+          },
+          {
+            "exerciseId": "parallel-bar-dip",
+            "sets": 4,
+            "reps": [
+              6,
+              10
+            ],
+            "holdSeconds": null
+          },
+          {
+            "exerciseId": "hollow-body-hold",
+            "sets": 3,
+            "reps": null,
+            "holdSeconds": [
+              20,
+              30
+            ]
+          }
+        ],
+        "standard": [
+          {
+            "exerciseId": "strict-pull-up",
+            "reps": 8,
+            "holdSeconds": null
+          },
+          {
+            "exerciseId": "parallel-bar-dip",
+            "reps": 10,
+            "holdSeconds": null
+          }
+        ]
+      },
+      {
+        "id": "build",
+        "exercises": [
+          {
+            "exerciseId": "explosive-pull-up",
+            "sets": 5,
+            "reps": [
+              3,
+              3
+            ],
+            "holdSeconds": null
+          },
+          {
+            "exerciseId": "chest-to-bar-pull-up",
+            "sets": 4,
+            "reps": [
+              3,
+              5
+            ],
+            "holdSeconds": null
+          },
+          {
+            "exerciseId": "straight-bar-dip",
+            "sets": 4,
+            "reps": [
+              4,
+              6
+            ],
+            "holdSeconds": null
+          }
+        ],
+        "standard": [
+          {
+            "exerciseId": "chest-to-bar-pull-up",
+            "reps": 5,
+            "holdSeconds": null
+          },
+          {
+            "exerciseId": "straight-bar-dip",
+            "reps": 5,
+            "holdSeconds": null
+          }
+        ]
+      },
+      {
+        "id": "control",
+        "exercises": [
+          {
+            "exerciseId": "top-support-hold",
+            "sets": 3,
+            "reps": null,
+            "holdSeconds": [
+              15,
+              20
+            ]
+          },
+          {
+            "exerciseId": "low-bar-transition",
+            "sets": 4,
+            "reps": [
+              4,
+              5
+            ],
+            "holdSeconds": null
+          },
+          {
+            "exerciseId": "negative-muscle-up",
+            "sets": 4,
+            "reps": [
+              2,
+              3
+            ],
+            "holdSeconds": null,
+            "loweringSeconds": 5
+          }
+        ],
+        "standard": [
+          {
+            "exerciseId": "negative-muscle-up",
+            "reps": 3,
+            "holdSeconds": null,
+            "loweringSeconds": 5
+          }
+        ]
+      },
+      {
+        "id": "assist",
+        "exercises": [
+          {
+            "exerciseId": "jumping-muscle-up",
+            "sets": 4,
+            "reps": [
+              3,
+              4
+            ],
+            "holdSeconds": null
+          },
+          {
+            "exerciseId": "band-assisted-muscle-up",
+            "sets": 4,
+            "reps": [
+              2,
+              3
+            ],
+            "holdSeconds": null
+          }
+        ],
+        "standard": [
+          {
+            "exerciseId": "band-assisted-muscle-up",
+            "reps": 3,
+            "holdSeconds": null
+          }
+        ]
+      },
+      {
+        "id": "unlock",
+        "exercises": [
+          {
+            "exerciseId": "strict-muscle-up",
+            "sets": 5,
+            "reps": [
+              1,
+              1
+            ],
+            "holdSeconds": null
+          }
+        ],
+        "standard": [
+          {
+            "exerciseId": "strict-muscle-up",
+            "reps": 1,
+            "holdSeconds": null
+          }
+        ]
+      },
+      {
+        "id": "own-it",
+        "exercises": [
+          {
+            "exerciseId": "strict-muscle-up",
+            "sets": 3,
+            "reps": [
+              2,
+              3
+            ],
+            "holdSeconds": null
+          }
+        ],
+        "standard": [
+          {
+            "exerciseId": "strict-muscle-up",
+            "reps": 3,
+            "holdSeconds": null
+          }
+        ]
+      }
+    ]
+  },
+  "texts": {
+    "exercises": {
+      "strict-pull-up": {
+        "name": "Strict pull-up",
+        "how": "Hang with straight arms. Pull until your chin is over the bar, then lower to a full hang.",
+        "cues": [
+          "Shoulders down first.",
+          "Elbows to your ribs.",
+          "Legs still."
+        ],
+        "mistakes": [
+          "Stopping before the arms are straight.",
+          "Reaching with the chin."
+        ],
+        "easier": "Band-assisted pull-up.",
+        "harder": "Explosive pull-up.",
+        "safety": [],
+        "counted": {
+          "one": "strict pull-up",
+          "other": "strict pull-ups"
+        }
+      },
+      "parallel-bar-dip": {
+        "name": "Parallel-bar dip",
+        "how": "Start on straight arms. Lower until your upper arms are level with the floor, then press back up.",
+        "cues": [
+          "Shoulders away from ears.",
+          "Elbows point back.",
+          "Lock out at the top."
+        ],
+        "mistakes": [
+          "Shoulders rolling forward.",
+          "Going deeper than you can control."
+        ],
+        "easier": "Band-assisted dip.",
+        "harder": "Straight-bar dip.",
+        "safety": [],
+        "counted": {
+          "one": "parallel-bar dip",
+          "other": "parallel-bar dips"
+        }
+      },
+      "hollow-body-hold": {
+        "name": "Hollow body hold",
+        "how": "Lie on your back with arms overhead. Lift your shoulders and legs, and hold.",
+        "cues": [
+          "Lower back flat.",
+          "Ribs down.",
+          "Keep breathing."
+        ],
+        "mistakes": [
+          "Lower back lifting off the floor.",
+          "Holding your breath."
+        ],
+        "easier": "Bend your knees.",
+        "harder": "Hollow rocks.",
+        "safety": []
+      },
+      "explosive-pull-up": {
+        "name": "Explosive pull-up",
+        "how": "From a still hang, pull as fast and as high as you can. Lower with control and stop before the next rep.",
+        "cues": [
+          "Start still.",
+          "Pull fast.",
+          "Aim higher every rep."
+        ],
+        "mistakes": [
+          "Kicking the legs.",
+          "Doing slow, tired reps."
+        ],
+        "easier": "Use a light band.",
+        "harder": "Chest-to-bar pull-up.",
+        "safety": []
+      },
+      "chest-to-bar-pull-up": {
+        "name": "Chest-to-bar pull-up",
+        "how": "Pull until your chest touches the bar, just below the collarbones or lower. Lower to a full hang.",
+        "cues": [
+          "Chest to the bar.",
+          "Lean back slightly.",
+          "Drive elbows down."
+        ],
+        "mistakes": [
+          "Touching with the neck.",
+          "Swinging to reach the bar."
+        ],
+        "easier": "Use a light band.",
+        "harder": "Touch with the lower chest.",
+        "safety": [],
+        "counted": {
+          "one": "chest-to-bar pull-up",
+          "other": "chest-to-bar pull-ups"
+        }
+      },
+      "straight-bar-dip": {
+        "name": "Straight-bar dip",
+        "how": "Hold yourself on top of the bar with straight arms. Lower until your chest is near the bar, then press up.",
+        "cues": [
+          "Lean forward.",
+          "Bar close to your body.",
+          "Press to straight arms."
+        ],
+        "mistakes": [
+          "Staying upright and falling back.",
+          "Letting the elbows open wide."
+        ],
+        "easier": "Keep your feet lightly on a box.",
+        "harder": "Pause 2 s at the bottom.",
+        "safety": [],
+        "counted": {
+          "one": "straight-bar dip",
+          "other": "straight-bar dips"
+        }
+      },
+      "top-support-hold": {
+        "name": "Top support hold",
+        "how": "Stay on top of the bar with straight arms and the bar at your hips.",
+        "cues": [
+          "Arms locked.",
+          "Push the bar down.",
+          "Legs together."
+        ],
+        "mistakes": [
+          "Shoulders rising to the ears.",
+          "Resting your stomach on the bar."
+        ],
+        "easier": "Keep your feet lightly on a box.",
+        "harder": "Lean slowly forward and back.",
+        "safety": []
+      },
+      "low-bar-transition": {
+        "name": "Low-bar transition",
+        "how": "Use a bar at chest height, with your feet on the floor. From a row with the bar at your chest, turn your elbows over the bar until you are above it.",
+        "cues": [
+          "Chest over the bar.",
+          "Both elbows together.",
+          "Hands roll over."
+        ],
+        "mistakes": [
+          "One elbow going first.",
+          "Jumping instead of turning."
+        ],
+        "easier": "Push more with your legs.",
+        "harder": "Walk your feet further forward.",
+        "safety": []
+      },
+      "negative-muscle-up": {
+        "name": "Negative muscle-up",
+        "how": "Start on top of the bar. Lower your chest to the bar, roll back under it slowly, then lower to a full hang. Take 5 seconds, and use a box to get back up.",
+        "cues": [
+          "Slowest at the bar.",
+          "Keep the bar close.",
+          "Both elbows together."
+        ],
+        "mistakes": [
+          "Dropping through the transition.",
+          "Letting go of tension at the bottom."
+        ],
+        "easier": "Help with your feet on a box.",
+        "harder": "Take 8 seconds.",
+        "safety": [
+          "Never do it on two days in a row."
+        ],
+        "counted": {
+          "one": "negative muscle-up",
+          "other": "negative muscle-ups"
+        }
+      },
+      "jumping-muscle-up": {
+        "name": "Jumping muscle-up",
+        "how": "Stand under a bar you can reach, or on a stable box. Jump and pull together, turn over the bar, then press to straight arms.",
+        "cues": [
+          "Jump, then pull.",
+          "Chest over fast.",
+          "Finish the press."
+        ],
+        "mistakes": [
+          "Letting the legs do all the work.",
+          "Jumping forward into the bar."
+        ],
+        "easier": "Use a lower bar or a higher box.",
+        "harder": "Jump less each week.",
+        "safety": []
+      },
+      "band-assisted-muscle-up": {
+        "name": "Band-assisted muscle-up",
+        "how": "Loop a band on the bar and put one foot in it. Pull fast from a straight-arm hang, turn over the bar and press up. Lower with control.",
+        "cues": [
+          "Pull around the bar.",
+          "Elbows over together.",
+          "Control the way down."
+        ],
+        "mistakes": [
+          "Bouncing in the band.",
+          "Letting it drag you down."
+        ],
+        "easier": "Thicker band.",
+        "harder": "Thinner band.",
+        "safety": [
+          "Check the band for cuts, and keep your foot firmly inside until you are back down."
+        ],
+        "counted": {
+          "one": "band-assisted muscle-up",
+          "other": "band-assisted muscle-ups"
+        }
+      },
+      "strict-muscle-up": {
+        "name": "Strict muscle-up",
+        "how": "Hang with straight arms and your hands high on the bar. Pull fast towards your hips, bring your chest over, then press until your arms are straight.",
+        "cues": [
+          "Pull to your hips.",
+          "Chest over the bar.",
+          "Both elbows together."
+        ],
+        "mistakes": [
+          "One elbow going first.",
+          "Pulling straight up into the bar.",
+          "Kicking the legs."
+        ],
+        "easier": "Band-assisted muscle-up.",
+        "harder": "2 or 3 reps in a row.",
+        "safety": [
+          "Use a dry, fixed bar with free space above it for your head and chest."
+        ],
+        "counted": {
+          "one": "strict muscle-up",
+          "other": "strict muscle-ups"
+        }
+      },
+      "scapular-pull-up": {
+        "name": "Scapular pull-up",
+        "how": "Hang with straight arms. Pull only your shoulder blades down, then relax them slowly.",
+        "cues": [
+          "Arms stay straight.",
+          "Shoulders away from ears.",
+          "Small and slow."
+        ],
+        "mistakes": [
+          "Bending the elbows.",
+          "Swinging."
+        ],
+        "easier": "Keep your feet on the floor.",
+        "harder": "Hold 2 s at the top.",
+        "safety": []
+      },
+      "wrist-rocks": {
+        "name": "Wrist rocks",
+        "how": "Kneel with your palms on the floor. Rock slowly forward and back over your hands, then repeat with your fingers pointing to your knees.",
+        "cues": [
+          "Palms flat.",
+          "Move slowly.",
+          "Stop before pain."
+        ],
+        "mistakes": [
+          "Forcing the stretch.",
+          "Lifting the palms."
+        ],
+        "easier": "Put less weight on your hands.",
+        "harder": "Lean further forward.",
+        "safety": []
+      },
+      "band-external-rotation": {
+        "name": "Band external rotation",
+        "how": "Fix a light band at elbow height. Keep your elbow at your side, bent at 90 degrees, and turn your hand outwards. Return slowly.",
+        "cues": [
+          "Elbow stays in.",
+          "Move only the forearm.",
+          "Slow way back."
+        ],
+        "mistakes": [
+          "Using a band that is too strong.",
+          "Turning the whole body."
+        ],
+        "easier": "Stand closer to the anchor.",
+        "harder": "Return over 3 seconds.",
+        "safety": []
+      }
+    },
+    "roadmap": {
+      "name": "Muscle-up",
+      "summary": "From 8 strict pull-ups to 3 muscle-ups in a row.",
+      "stepRule": "A step is complete when you meet its standard on two different days, with clean form and no pain warning.",
+      "setRule": "Rest 2 to 3 minutes between hard sets, and stop each set with at least one clean rep left.",
+      "painRule": "Any sharp pain ends the exercise for that day.",
+      "steps": {
+        "base": {
+          "name": "Base",
+          "note": null
+        },
+        "build": {
+          "name": "Build",
+          "note": null
+        },
+        "control": {
+          "name": "Control",
+          "note": null
+        },
+        "assist": {
+          "name": "Assist",
+          "note": null
+        },
+        "unlock": {
+          "name": "Unlock",
+          "note": "A small forward swing before the pull counts. Kicking, or one elbow passing the bar first, does not."
+        },
+        "own-it": {
+          "name": "Own it",
+          "note": null
+        }
+      }
+    }
+  }
+}
