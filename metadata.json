@@ -1,6 +1,0 @@
-{
-  "name": "CaliLevel",
-  "description": "Outdoor-ready calisthenics progression app for Skills, Endurance, and Weighted training.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
