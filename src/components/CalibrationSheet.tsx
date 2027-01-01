@@ -23,8 +23,8 @@ export function CalibrationSheet({
   onClose,
   onSave,
 }: CalibrationSheetProps) {
-  const [name, setName] = useState(profile.name);
-  const [bodyweightKg, setBodyweightKg] = useState(profile.bodyweightKg);
+  const [name, setName] = useState(profile.calibrated ? profile.name : '');
+  const [bodyweightKg, setBodyweightKg] = useState(String(profile.bodyweightKg));
   const [maxPullUps, setMaxPullUps] = useState(profile.maxPullUps);
   const [maxDips, setMaxDips] = useState(profile.maxDips);
   const [handstandBaseline, setHandstandBaseline] = useState<AthleteProfile['handstandBaseline']>(
@@ -96,7 +96,7 @@ export function CalibrationSheet({
                 min={35}
                 max={160}
                 value={bodyweightKg}
-                onChange={(e) => setBodyweightKg(Math.max(35, Number(e.target.value) || 70))}
+                onChange={(e) => setBodyweightKg(e.target.value)}
                 className="font-mono-num mt-1 min-h-[46px] w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 text-sm font-bold text-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
               />
             </div>
@@ -197,7 +197,8 @@ export function CalibrationSheet({
 
           <button
             onClick={() => {
-              onSave(name.trim() || 'Athlete', bodyweightKg, maxPullUps, maxDips, handstandBaseline);
+              const kg = Math.min(160, Math.max(35, Number(bodyweightKg) || profile.bodyweightKg));
+              onSave(name.trim() || 'Athlete', kg, maxPullUps, maxDips, handstandBaseline);
               onClose();
             }}
             className="min-h-[52px] w-full rounded-xl bg-[#E83F0E] text-sm font-bold text-white transition-colors hover:bg-[#CC340A] active:scale-[0.98]"

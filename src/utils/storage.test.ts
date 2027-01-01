@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test, type TestContext } from 'node:test';
 import { createInitialState } from '../data/calilevelData';
+import { createSampleState } from '../test/sampleState';
 import type { AppState } from '../types';
 import { COPY_KEY, loadAppState, saveAppState, STORAGE_KEY } from './storage';
 
@@ -23,13 +24,12 @@ beforeEach(() => {
   Object.assign(globalThis, { window: { localStorage } });
 });
 
-/** One workout that is not in the sample data. */
 function mine(): AppState {
-  const sample = createInitialState();
+  const empty = createInitialState();
   return {
-    ...sample,
-    profile: { ...sample.profile, name: 'Sam' },
-    sessions: [{ ...sample.sessions[0]!, id: 'my-workout' }],
+    ...empty,
+    profile: { ...empty.profile, name: 'Sam' },
+    sessions: [{ ...createSampleState().sessions[0]!, id: 'my-workout' }],
   };
 }
 
@@ -41,9 +41,9 @@ function ready() {
 
 const silent = (t: TestContext) => t.mock.method(console, 'error', () => undefined);
 
-test('the first start has the sample data, and no warning', () => {
+test('the first start is empty, and has no warning', () => {
   const { state, damaged } = ready();
-  assert.deepEqual([state.profile.name, damaged, saved.size], ['Alex', false, 0]);
+  assert.deepEqual([state, damaged, saved.size], [createInitialState(), false, 0]);
 });
 
 test('what was saved comes back', () => {
@@ -64,13 +64,13 @@ test('a failed read is not an empty app, and trying again brings the data back',
   assert.equal(ready().state.sessions[0]!.id, 'my-workout');
 });
 
-test('data that is not usable at all is copied once, and then the sample data is shown', () => {
+test('data that is not usable at all is copied once, and then the app is empty', () => {
   for (const raw of [JSON.stringify(mine()).slice(0, -5), '', 'null', '[]', '3']) {
     saved.clear();
     saved.set(STORAGE_KEY, raw);
     for (let start = 0; start < 2; start++) {
       const { state, damaged } = ready();
-      assert.deepEqual([state.profile.name, damaged], ['Alex', true]);
+      assert.deepEqual([state, damaged], [createInitialState(), true]);
       assert.deepEqual([...saved], [[STORAGE_KEY, raw], [`${COPY_KEY}_1`, raw]]);
     }
     saveAppState(createInitialState());

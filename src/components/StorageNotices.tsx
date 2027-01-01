@@ -31,7 +31,7 @@ export function DamagedDataNotice({ onClose }: { onClose: () => void }) {
     >
       <h2 className="font-bold">Some of your saved data was damaged</h2>
       <p className="mt-1">
-        A copy of it was kept on this device. What could not be used was replaced by sample data.
+        A copy of it was kept on this device. What could not be used is empty now.
       </p>
       <button
         onClick={onClose}

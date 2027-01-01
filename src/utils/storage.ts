@@ -1,5 +1,6 @@
 import { createInitialState } from '../data/calilevelData';
 import { AppState, WorkoutProgress } from '../types';
+import { removeSamples } from './samples';
 import { parseProgress } from './workout';
 
 export const STORAGE_KEY = 'calilevel_state_v1';
@@ -24,7 +25,8 @@ export function loadAppState(): LoadResult {
   }
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    const { state, damaged } = raw === null ? { state: createInitialState(), damaged: false } : parseState(raw);
+    const { state: found, damaged } = raw === null ? { state: createInitialState(), damaged: false } : parseState(raw);
+    const state = removeSamples(found);
     if (raw !== null && damaged) keepCopy(raw);
     const unfinished = loadWorkout();
     // It is in the history already, when the app was closed just before it was removed.

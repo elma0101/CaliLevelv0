@@ -71,6 +71,12 @@ export function computeLevelFromXp(totalXp: number): {
   return { level: 12, xpInLevel: cap, xpNeeded: cap, progressPct: 100 };
 }
 
+/** The XP of what somebody did, the same as in App.tsx. */
+export function earnedXp(done: Pick<AppState, 'sessions' | 'weightedPrs' | 'masteredStepIds' | 'completedCircuitIds'>): number {
+  const sessions = done.sessions.reduce((sum, session) => sum + (Number(session?.xpEarned) || 0), 0);
+  return sessions + done.weightedPrs.length * 40 + done.masteredStepIds.length * 80 + done.completedCircuitIds.length * 60;
+}
+
 export function computeEstimated1Rm(addedKg: number, reps: number, bodyweightKg: number): number {
   const total = Math.max(0, bodyweightKg + addedKg);
   if (reps <= 1) return Math.round(total * 10) / 10;
@@ -566,7 +572,10 @@ export function generateTodayWorkout(state: AppState, focus: FocusMode): Workout
     return {
       id: `plan-weighted-${profile.level}`,
       title: 'Heavy Iron & Steel',
-      subtitle: `5×5 working sets calibrated from your +${Math.round(bestPull.est1RmAdded || 15)}kg / +${Math.round(bestDip.est1RmAdded || 25)}kg maxes.`,
+      subtitle:
+        bestPull.reps > 0 && bestDip.reps > 0
+          ? `5×5 working sets calibrated from your +${Math.round(bestPull.est1RmAdded || 15)}kg / +${Math.round(bestDip.est1RmAdded || 25)}kg maxes.`
+          : '5×5 working sets. The loads are not from your own records yet: log a pull-up and a dip in Paths.',
       focus,
       estimatedMin: 42,
       xpReward: 120,
@@ -653,210 +662,26 @@ export function amountLabel(ex: WorkoutExercise, times = '×'): string {
   return ex.kind === 'weighted' ? `${value} · +${ex.targetLoadKg}kg` : ex.kind === 'hold' ? `${value}s` : value;
 }
 
-function daysAgoIso(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  return d.toISOString().slice(0, 10);
-}
-
+/** Empty. With `calibrated: false` the app asks for the level first. */
 export function createInitialState(): AppState {
-  const bodyweightKg = 74;
   return {
     profile: {
-      name: 'Alex',
-      bodyweightKg,
-      maxPullUps: 10,
-      maxDips: 16,
-      handstandBaseline: 'wall',
-      level: 4,
-      xp: 1260,
+      name: 'Athlete',
+      bodyweightKg: 70,
+      maxPullUps: 0,
+      maxDips: 0,
+      handstandBaseline: 'none',
+      level: 1,
+      xp: 0,
       focus: 'balanced',
-      calibrated: true,
+      calibrated: false,
     },
     theme: 'daylight',
     soundEnabled: true,
-    masteredStepIds: ['hs-1', 'hs-2', 'fl-1'],
-    completedCircuitIds: ['end-1'],
-    weightedPrs: [
-      {
-        id: 'pr-1',
-        date: daysAgoIso(46),
-        lift: 'pullup',
-        addedKg: 10,
-        reps: 5,
-        bodyweightKg,
-        estimated1RmKg: computeEstimated1Rm(10, 5, bodyweightKg),
-      },
-      {
-        id: 'pr-2',
-        date: daysAgoIso(24),
-        lift: 'pullup',
-        addedKg: 15,
-        reps: 5,
-        bodyweightKg,
-        estimated1RmKg: computeEstimated1Rm(15, 5, bodyweightKg),
-      },
-      {
-        id: 'pr-3',
-        date: daysAgoIso(7),
-        lift: 'pullup',
-        addedKg: 20,
-        reps: 4,
-        bodyweightKg,
-        estimated1RmKg: computeEstimated1Rm(20, 4, bodyweightKg),
-      },
-      {
-        id: 'pr-4',
-        date: daysAgoIso(42),
-        lift: 'dip',
-        addedKg: 20,
-        reps: 6,
-        bodyweightKg,
-        estimated1RmKg: computeEstimated1Rm(20, 6, bodyweightKg),
-      },
-      {
-        id: 'pr-5',
-        date: daysAgoIso(18),
-        lift: 'dip',
-        addedKg: 27.5,
-        reps: 5,
-        bodyweightKg,
-        estimated1RmKg: computeEstimated1Rm(27.5, 5, bodyweightKg),
-      },
-      {
-        id: 'pr-6',
-        date: daysAgoIso(5),
-        lift: 'dip',
-        addedKg: 32.5,
-        reps: 5,
-        bodyweightKg,
-        estimated1RmKg: computeEstimated1Rm(32.5, 5, bodyweightKg),
-      },
-    ],
-    sessions: [
-      {
-        id: 's-init-1',
-        date: daysAgoIso(1),
-        timestamp: Date.now() - 86400000,
-        title: 'Heavy Iron & Steel',
-        focus: 'weighted',
-        durationSec: 2340,
-        xpEarned: 120,
-        totalSetsCompleted: 13,
-        totalReps: 64,
-        highlights: ['New Dip PR: +32.5kg × 5'],
-        exercises: [
-          { name: 'Weighted Pull-Up', path: 'weighted', setsCompleted: 5, bestValue: 20, unit: 'kg' },
-          { name: 'Weighted Parallel Dip', path: 'weighted', setsCompleted: 5, bestValue: 32.5, unit: 'kg' },
-        ],
-      },
-      {
-        id: 's-init-2',
-        date: daysAgoIso(3),
-        timestamp: Date.now() - 86400000 * 3,
-        title: 'Skill Mastery Block',
-        focus: 'skills',
-        durationSec: 2100,
-        xpEarned: 115,
-        totalSetsCompleted: 12,
-        totalReps: 42,
-        highlights: ['Logged 4×4 Explosive High Pulls'],
-        exercises: [
-          { name: 'Explosive High Pull-Ups', path: 'skills', setsCompleted: 4, bestValue: 4, unit: 'reps' },
-          { name: 'Chest-to-Wall Line Hold', path: 'skills', setsCompleted: 4, bestValue: 32, unit: 'sec' },
-        ],
-      },
-      {
-        id: 's-init-3',
-        date: daysAgoIso(5),
-        timestamp: Date.now() - 86400000 * 5,
-        title: 'Concrete Primer',
-        focus: 'endurance',
-        durationSec: 890,
-        xpEarned: 115,
-        totalSetsCompleted: 16,
-        totalReps: 164,
-        highlights: ['Cleared Tier 1 under 15:00'],
-        exercises: [
-          { name: 'Strict Pull-Ups', path: 'endurance', setsCompleted: 4, bestValue: 5, unit: 'reps' },
-          { name: 'Parallel Bar Dips', path: 'endurance', setsCompleted: 4, bestValue: 8, unit: 'reps' },
-        ],
-      },
-      {
-        id: 's-init-4',
-        date: daysAgoIso(8),
-        timestamp: Date.now() - 86400000 * 8,
-        title: 'Full Park Session',
-        focus: 'balanced',
-        durationSec: 2460,
-        xpEarned: 125,
-        totalSetsCompleted: 17,
-        totalReps: 92,
-        highlights: ['Hit 15s Tuck Front Lever'],
-        exercises: [
-          { name: 'Tuck Front Lever Hold', path: 'skills', setsCompleted: 4, bestValue: 15, unit: 'sec' },
-          { name: 'Weighted Pull-Up', path: 'weighted', setsCompleted: 4, bestValue: 17.5, unit: 'kg' },
-        ],
-      },
-      {
-        id: 's-init-5',
-        date: daysAgoIso(11),
-        timestamp: Date.now() - 86400000 * 11,
-        title: 'Skill Mastery Block',
-        focus: 'skills',
-        durationSec: 1980,
-        xpEarned: 115,
-        totalSetsCompleted: 11,
-        totalReps: 38,
-        highlights: ['Mastered Wall Walk-Ups'],
-        exercises: [
-          { name: 'Wall Walk-Ups', path: 'skills', setsCompleted: 4, bestValue: 30, unit: 'sec' },
-        ],
-      },
-      {
-        id: 's-init-6',
-        date: daysAgoIso(14),
-        timestamp: Date.now() - 86400000 * 14,
-        title: 'Heavy Iron & Steel',
-        focus: 'weighted',
-        durationSec: 2220,
-        xpEarned: 120,
-        totalSetsCompleted: 10,
-        totalReps: 55,
-        highlights: ['Solid +27.5kg dip sets'],
-        exercises: [
-          { name: 'Weighted Dip', path: 'weighted', setsCompleted: 5, bestValue: 27.5, unit: 'kg' },
-        ],
-      },
-    ],
-    challenges: [
-      {
-        id: 'ch-1',
-        title: 'First Strict Bar Muscle-Up',
-        targetValue: 6,
-        currentValue: 0,
-        unit: 'steps',
-        deadlineLabel: 'Spring goal',
-        path: 'skills',
-      },
-      {
-        id: 'ch-2',
-        title: '100 Pull-Ups This Week',
-        targetValue: 100,
-        currentValue: 48,
-        unit: 'reps',
-        deadlineLabel: 'This week',
-        path: 'endurance',
-      },
-      {
-        id: 'ch-3',
-        title: '+40kg Weighted Dip 1RM',
-        targetValue: 40,
-        currentValue: 37.9,
-        unit: 'kg',
-        deadlineLabel: 'Season PR',
-        path: 'weighted',
-      },
-    ],
+    masteredStepIds: [],
+    completedCircuitIds: [],
+    weightedPrs: [],
+    sessions: [],
+    challenges: [],
   };
 }

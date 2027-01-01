@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { computeLevelFromXp, createInitialState } from '../data/calilevelData';
+import { createSampleState } from '../test/sampleState';
 import type { AppState } from '../types';
 import { makeBackup, mergeBackup, parseBackup } from './backup';
 
 const now = new Date(2027, 0, 2, 0, 30);
-const workout = (id: string, timestamp: number) => ({ ...createInitialState().sessions[0]!, id, timestamp, xpEarned: 100 });
-const pr = (id: string) => ({ ...createInitialState().weightedPrs[0]!, id });
+const workout = (id: string, timestamp: number) => ({ ...createSampleState().sessions[0]!, id, timestamp, xpEarned: 100 });
+const pr = (id: string) => ({ ...createSampleState().weightedPrs[0]!, id });
 
-/** Somebody's own data, without the sample. */
 function own(changes: Partial<AppState> = {}): AppState {
-  const sample = createInitialState();
-  return { ...sample, profile: { ...sample.profile, name: 'Sam', xp: 1000, level: 3 }, sessions: [workout('sess-1', 1)], weightedPrs: [pr('pr-1700')], masteredStepIds: ['muscle-up/base'], completedCircuitIds: ['end-1'], challenges: [], ...changes };
+  const empty = createInitialState();
+  return { ...empty, profile: { ...empty.profile, name: 'Sam', xp: 1000, level: 3 }, sessions: [workout('sess-1', 1)], weightedPrs: [pr('pr-1700')], masteredStepIds: ['muscle-up/base'], completedCircuitIds: ['end-1'], challenges: [], ...changes };
 }
 
 const read = (state: AppState) => {
@@ -20,7 +20,7 @@ const read = (state: AppState) => {
   return result.state;
 };
 
-test('a new phone gets everything back, without the sample data', () => {
+test('a new phone gets everything back', () => {
   const before = own({ lastBackup: '2026-12-31' });
   const { lastBackup: _, ...expected } = before;
   const after = mergeBackup(createInitialState(), read(before));
@@ -31,17 +31,24 @@ test('the file has the day of the phone in its name, and a mark at its start is 
   const { name, text } = makeBackup(own(), now);
   assert.equal(name, 'calilevel-backup-2027-01-02.json');
   assert.equal(parseBackup(`\uFEFF${text}`).ok, true);
-  assert.equal(read(createInitialState()).sessions.length, createInitialState().sessions.length, 'the sample data is a valid backup');
+  assert.deepEqual(read(createInitialState()), createInitialState());
+  assert.deepEqual(read(createSampleState()), createInitialState(), 'an older file has the sample data');
 });
 
 test('an older backup deletes nothing that was done since, and its XP counts', () => {
-  const here = own({ sessions: [workout('sess-2', 2), workout('sess-1', 1)], weightedPrs: [pr('pr-1700'), pr('pr-1800')], masteredStepIds: ['muscle-up/base', 'muscle-up/build'], completedCircuitIds: ['end-1', 'end-2'], challenges: [{ ...createInitialState().challenges[0]!, id: 'ch-1900' }], lastBackup: '2027-01-01' });
+  const here = own({ sessions: [workout('sess-2', 2), workout('sess-1', 1)], weightedPrs: [pr('pr-1700'), pr('pr-1800')], masteredStepIds: ['muscle-up/base', 'muscle-up/build'], completedCircuitIds: ['end-1', 'end-2'], challenges: [{ ...createSampleState().challenges[0]!, id: 'ch-1900' }], lastBackup: '2027-01-01' });
   const after = mergeBackup(here, read(own()));
   assert.deepEqual(after.sessions.map(({ id }) => id), ['sess-2', 'sess-1']);
   assert.deepEqual(after.weightedPrs.map(({ id }) => id), ['pr-1700', 'pr-1800']);
   assert.deepEqual([after.masteredStepIds, after.completedCircuitIds], [here.masteredStepIds, here.completedCircuitIds]);
   assert.deepEqual([after.challenges.length, after.lastBackup], [1, '2027-01-01']);
   assert.deepEqual([after.profile.xp, after.profile.level], [1000 + 100 + 40 + 80 + 60, computeLevelFromXp(1280).level]);
+});
+
+test('steps that came with the level of a new phone give no XP', () => {
+  const empty = createInitialState();
+  const here = { ...empty, profile: { ...empty.profile, maxPullUps: 5, handstandBaseline: 'wall' as const }, masteredStepIds: ['hs-1', 'hs-2', 'fl-1'] };
+  assert.equal(mergeBackup(here, read(own())).profile.xp, 1000);
 });
 
 test('importing twice changes nothing more', () => {

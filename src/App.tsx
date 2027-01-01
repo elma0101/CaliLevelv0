@@ -85,7 +85,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   // The running workout. Not null: it is not in the history yet, so its saved copy must stay.
   const progressRef = useRef(initialUnfinished);
   const [progressFailed, setProgressFailed] = useState(false);
-  const [showCalibration, setShowCalibration] = useState(false);
+  const [showCalibration, setShowCalibration] = useState(!initialState.profile.calibrated);
   const [toast, setToast] = useState<string | null>(null);
 
   // Default to the dedicated mobile version so users on desktop immediately see it,
@@ -331,7 +331,8 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   const handleResetProgress = () => {
     const fresh = createInitialState();
     setState({ ...fresh, theme: state.theme });
-    showToast('Sample data restored');
+    setShowCalibration(true);
+    showToast('All data deleted');
   };
 
   const handleImport = (backup: AppState) => {
