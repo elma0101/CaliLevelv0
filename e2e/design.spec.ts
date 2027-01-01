@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { createInitialState } from '../src/data/calilevelData';
 import { contentOf } from './content';
-import { choose, expect, openApp, openProfile, savedState, tabButton, test } from './helpers';
+import { choose, expect, levelForm, openApp, openProfile, pathButton, savedState, tabButton, test } from './helpers';
 import { TEST_APP_PORT } from './ports';
 import { brokenRules, unmarkedTexts, weakTexts, weakTextsOnPictures } from './rules';
 import { USERS } from './users';
@@ -102,6 +102,44 @@ for (const dark of [false, true]) {
         });
       }
 
+      for (const user of ['new', 'normal', 'heavy'] as const) {
+        test(`Paths and the level form, ${user} user: ${name}`, async ({ page }) => {
+          const { theme: _, ...state } = USERS[user];
+          await openApp(page, { ...state, theme: dark ? 'night' : 'daylight' }, { testLanguage: rtl });
+          await show(page, { dark, large });
+          const button = (words: RegExp) => page.getByRole('button', { name: words }).filter({ visible: true }).first();
+          const checkAll = async (screen: string) => {
+            await test.step(screen, async () => {
+              await check(page, large);
+              if (rtl) await checkWords(page);
+            });
+          };
+          await tabButton(page, 'Paths').click();
+          await checkAll('Skills');
+          // Left out today, a warning, and everything open.
+          await button(/Control.*3 exercises/).click();
+          for (const how of await page.getByText(/How to do it/).filter({ visible: true }).all()) await how.click();
+          await checkAll('a step with exercises');
+          await page.keyboard.press('Escape');
+          await button(/Handstand/).click();
+          await button(/Chest-to-Wall Line Hold/).click();
+          await checkAll('a step of one exercise');
+          await page.keyboard.press('Escape');
+          await pathButton(page, 'Endurance').click();
+          await button(/Streetlifting Finale|High-Bar Grinder/).click();
+          await checkAll('Endurance');
+          await pathButton(page, 'Weighted').click();
+          await button(/^⟦?Dip/).click();
+          await button(/Log record/).click();
+          await checkAll('Weighted');
+          await openProfile(page);
+          await button(/Find your level/).click();
+          await page.getByLabel(/Bodyweight \(kg\)/).fill('500');
+          await button(/Check your bodyweight/).click();
+          await checkAll('level form');
+        });
+      }
+
       test(`component page: ${name}`, async ({ page }) => {
         await page.goto(`http://localhost:${TEST_APP_PORT}/#components`);
         await expect(page.getByRole('heading', { name: 'Components' })).toBeVisible();
@@ -133,24 +171,9 @@ test('the check of the words notices one that was forgotten', async ({ page }) =
   expect(await unmarkedTexts(page, contentOf((await savedState(page))!))).toEqual(['Forgotten words', 'Forgotten label']);
 });
 
-test('in the test language, the other screens have their marks too', async ({ page }) => {
+test('in the test language, the workout has its marks too', async ({ page }) => {
   await openApp(page, { ...USERS.normal, profile: { ...USERS.normal.profile, maxDips: 0 } }, { testLanguage: true });
   const button = (name: RegExp) => page.getByRole('button', { name }).filter({ visible: true }).first();
-  await button(/Find your level/).click();
-  await checkWords(page);
-  await page.keyboard.press('Escape');
-  await tabButton(page, 'Paths').click();
-  await button(/Base.*3 exercises/).click();
-  for (const how of await page.locator('.animate-sheet-up').getByText(/How to do it/).all()) await how.click();
-  await checkWords(page);
-  await page.keyboard.press('Escape');
-  for (const path of ['Endurance', 'Weighted']) {
-    await page.getByRole('tab', { name: path }).click();
-    await checkWords(page);
-  }
-  await button(/Log record/).click();
-  await checkWords(page);
-  await tabButton(page, 'Today').click();
   await button(/Start workout/).click();
   await checkWords(page);
   await button(/Complete set/).click();
@@ -215,7 +238,8 @@ test('the sheet: back closes it, the focus stays inside, and the keyboard hides 
   await expect(page.getByRole('heading', { name: 'Components' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open the sheet' })).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('heading', { name: 'Ready to train' })).toBeVisible();
+  // The app, at its first start.
+  await expect(levelForm(page)).toBeVisible();
 });
 
 test('the Arabic font is read only when Arabic is shown', async ({ page }) => {

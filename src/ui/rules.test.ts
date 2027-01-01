@@ -5,7 +5,10 @@ import test from 'node:test';
 const components = readdirSync('src/ui').filter((file) => file.endsWith('.tsx')).map((file) => `src/ui/${file}`);
 const screens = [
   'src/App.tsx',
-  ...['BackupSection', 'Goals', 'ProfileView', 'ProgressView', 'RecordsChart', 'TodayView'].map((name) => `src/components/${name}.tsx`),
+  ...[
+    'BackupSection', 'EndurancePath', 'Goals', 'LevelForm', 'PathsView', 'ProfileView', 'ProgressView', 'RecordsChart',
+    'RoadmapContent', 'SkillsPath', 'StepPage', 'TodayView', 'WeightedPath',
+  ].map((name) => `src/components/${name}.tsx`),
 ];
 
 test('no left and right: start and end', () => {

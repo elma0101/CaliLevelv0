@@ -50,6 +50,41 @@ export function TabBar<T extends string>({ label, items, active, onChange }: Tab
   );
 }
 
+/** How much of the page the keyboard covers, where it does not make the page smaller. */
+const coveredByKeyboard = (view: VisualViewport) => Math.max(0, window.innerHeight - view.height - view.offsetTop);
+
+/**
+ * The main button of a page without tabs. It takes the place of the tab bar: always visible, also above the keyboard,
+ * and the field with the focus is never behind it.
+ */
+export function ActionBar({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const bar = ref.current!;
+    const page = document.documentElement;
+    const view = window.visualViewport!;
+    const place = () => {
+      const covered = coveredByKeyboard(view);
+      bar.style.bottom = `${covered}px`;
+      page.style.scrollPaddingBottom = `${covered + bar.offsetHeight + 16}px`;
+      if (document.activeElement?.matches('input')) document.activeElement.scrollIntoView({ block: 'nearest' });
+    };
+    const observer = new ResizeObserver(place);
+    observer.observe(bar);
+    view.addEventListener('resize', place);
+    return () => {
+      observer.disconnect();
+      view.removeEventListener('resize', place);
+      page.style.scrollPaddingBottom = '';
+    };
+  }, []);
+  return (
+    <div ref={ref} className="pb-safe sticky bottom-0 z-30 border-t border-line bg-card px-4 pt-3">
+      {children}
+    </div>
+  );
+}
+
 interface BottomSheetProps {
   title: string;
   closeLabel: string;
@@ -72,7 +107,7 @@ export function BottomSheet({ title, closeLabel, onClose, children, footer }: Bo
     // Above the keyboard, also where the keyboard covers the page instead of making it smaller.
     const view = window.visualViewport!;
     const aboveKeyboard = () => {
-      dialog.style.marginBottom = `${Math.max(0, window.innerHeight - view.height - view.offsetTop)}px`;
+      dialog.style.marginBottom = `${coveredByKeyboard(view)}px`;
       dialog.style.maxHeight = `${view.height * 0.92}px`;
     };
     // After the new layout: the field with the focus stays visible.

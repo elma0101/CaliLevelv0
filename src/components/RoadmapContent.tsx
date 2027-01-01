@@ -1,6 +1,7 @@
 import { AlertTriangle, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ContentStep, RoadmapGuide, StepExercise } from '../types';
+import type { RoadmapGuide, StepExercise } from '../types';
+import { Card } from '../ui';
 
 export function EasierNote({ text }: { text?: string }) {
   const { t } = useTranslation();
@@ -30,8 +31,8 @@ export function SafetyNotes({ items }: { items?: string[] }) {
 function Lines({ title, items }: { title: string; items: string[] }) {
   return (
     <div>
-      <h5 className="font-semibold text-text">{title}</h5>
-      <ul className="ml-4 list-disc">
+      <h4 className="font-semibold">{title}</h4>
+      <ul className="ms-5 list-disc">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -40,85 +41,65 @@ function Lines({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-function ExerciseCard({ exercise, leftOut = false }: { exercise: StepExercise; leftOut?: boolean }) {
+/** Its warnings are always visible, and before the instructions. */
+export function ExerciseCard({ exercise, leftOut = false }: { exercise: StepExercise; leftOut?: boolean }) {
   const { t } = useTranslation('paths');
   return (
-    <li className="rounded-xl border border-line p-3.5">
-      <h4 className="text-base font-bold text-text">{exercise.name}</h4>
-      <p className="text-sm">{exercise.amount}</p>
-      {leftOut && <p className="mt-1 text-sm font-semibold">{t('content.leftOut')}</p>}
-      <SafetyNotes items={exercise.safety} />
-      <details className="group mt-1">
-        <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between text-sm font-semibold text-text">
-          {t('content.how')}
-          <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180" />
-        </summary>
-        <div className="space-y-3 pb-1 text-sm leading-snug">
-          <p>{exercise.how}</p>
-          <Lines title={t('content.cues')} items={exercise.cues} />
-          <Lines title={t('content.mistakes')} items={exercise.mistakes} />
-          <Lines title={t('content.easier')} items={[exercise.easier]} />
-          <Lines title={t('content.harder')} items={[exercise.harder]} />
-          <Lines title={t('content.equipment')} items={exercise.equipment} />
-          {exercise.joints.length > 0 && <Lines title={t('content.joints')} items={exercise.joints} />}
-        </div>
-      </details>
+    <li>
+      <Card className="px-4 pt-4 pb-1">
+        <h3 className="text-lg leading-snug font-bold">{exercise.name}</h3>
+        <p className="text-base text-muted">{exercise.amount}</p>
+        {leftOut && <p className="mt-1 text-base font-semibold">{t('content.leftOut')}</p>}
+        <SafetyNotes items={exercise.safety} />
+        <details className="group mt-1">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold">
+            {t('content.how')}
+            <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="space-y-3 pb-3 text-base leading-relaxed">
+            <p>{exercise.how}</p>
+            <Lines title={t('content.cues')} items={exercise.cues} />
+            <Lines title={t('content.mistakes')} items={exercise.mistakes} />
+            <Lines title={t('content.easier')} items={[exercise.easier]} />
+            <Lines title={t('content.harder')} items={[exercise.harder]} />
+            <Lines title={t('content.equipment')} items={exercise.equipment} />
+            {exercise.joints.length > 0 && <Lines title={t('content.joints')} items={exercise.joints} />}
+          </div>
+        </details>
+      </Card>
     </li>
   );
 }
 
-const TEXT = 'text-sm leading-relaxed text-text';
-
-/** The standard and the exercises of a step. */
-export function StepContent({ step, guide, leftOut }: { step: ContentStep; guide?: RoadmapGuide; leftOut: StepExercise[] }) {
+/** What belongs to every workout of a roadmap, and its rules. */
+export function RoadmapGuideSection({ guide }: { guide: RoadmapGuide }) {
   const { t } = useTranslation('paths');
   return (
-    <div className={`mt-4 space-y-3 border-t border-line pt-4 ${TEXT}`}>
-      <p>
-        <strong className="font-semibold text-text">{t('content.complete')} </strong>
-        {step.standard}.
-      </p>
-      {step.note && <p>{step.note}</p>}
-      {guide && <p>{guide.stepRule}</p>}
-      <ul className="space-y-2.5">
-        {step.exercises.map((exercise) => (
-          <ExerciseCard key={exercise.name} exercise={exercise} leftOut={leftOut.includes(exercise)} />
-        ))}
-      </ul>
-      {guide && <p>{guide.painRule}</p>}
-    </div>
-  );
-}
-
-/** What belongs to every workout, and the rules. */
-export function RoadmapGuideCard({ guide }: { guide: RoadmapGuide }) {
-  const { t } = useTranslation('paths');
-  return (
-    <section className={`space-y-4 border-t border-line px-4 py-4 ${TEXT}`}>
+    <div className="space-y-5 text-base leading-relaxed text-text">
+      <section>
+        <h2 className="font-display text-heading font-extrabold">{t('content.rules')}</h2>
+        <SafetyNotes items={[guide.painRule]} />
+        <ul className="ms-5 mt-2 list-disc space-y-1">
+          <li>{guide.stepRule}</li>
+          <li>{guide.setRule}</li>
+        </ul>
+      </section>
       {(
         [
           [t('content.warmUp'), guide.warmUp],
           [t('content.jointWork'), guide.jointWork],
         ] as const
       ).map(([title, exercises]) => (
-        <div key={title}>
-          <h3 className="font-display text-xl font-extrabold text-text">{title}</h3>
-          <p className="mb-2">{t('content.every')}</p>
-          <ul className="space-y-2.5">
+        <section key={title}>
+          <h2 className="font-display text-heading font-extrabold">{title}</h2>
+          <p className="mb-2 text-muted">{t('content.every')}</p>
+          <ul className="space-y-3">
             {exercises.map((exercise) => (
               <ExerciseCard key={exercise.name} exercise={exercise} />
             ))}
           </ul>
-        </div>
+        </section>
       ))}
-      <div>
-        <h3 className="font-display text-xl font-extrabold text-text">{t('content.rules')}</h3>
-        <ul className="ml-4 list-disc space-y-1">
-          <li>{guide.stepRule}</li>
-          <li>{guide.setRule}</li>
-          <li>{guide.painRule}</li>
-        </ul>
-      </div>
-    </section>
+    </div>
   );
 }

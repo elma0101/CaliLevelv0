@@ -27,7 +27,7 @@ interface TodayViewProps {
   state: AppState;
   onSetFocus: (focus: FocusMode) => void;
   onStartWorkout: (plan: WorkoutPlan) => void;
-  onOpenCalibration: () => void;
+  onOpenLevelForm: () => void;
   onJumpToPath: (path: PathKey) => void;
   onNavigateTab: (tab: TabKey) => void;
 }
@@ -39,7 +39,7 @@ export function TodayView({
   state,
   onSetFocus,
   onStartWorkout,
-  onOpenCalibration,
+  onOpenLevelForm,
   onJumpToPath,
   onNavigateTab,
 }: TodayViewProps) {
@@ -119,7 +119,7 @@ export function TodayView({
           </p>
           <h1 className="mt-0.5 font-display text-title font-black text-text">{t('title')}</h1>
         </div>
-        <Button icon={SlidersHorizontal} onClick={onOpenCalibration} aria-label={t('findLevel')}>
+        <Button icon={SlidersHorizontal} onClick={onOpenLevelForm} aria-label={t('findLevel')}>
           {t('level')}
         </Button>
       </div>

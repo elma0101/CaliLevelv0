@@ -3,10 +3,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { IMAGES } from '../../data/calilevelData';
 import { useBack } from '../../utils/native';
 import {
+  ActionBar,
   BottomSheet,
   Button,
   Card,
   Choices,
+  Chosen,
   IconButton,
   Label,
   Notice,
@@ -21,6 +23,7 @@ import {
   Timer,
   Toast,
   TopBar,
+  Values,
 } from '..';
 
 const TABS = [
@@ -157,6 +160,18 @@ export default function ComponentPage({ onClose }: { onClose: () => void }) {
               <ArrowRight className="size-5 shrink-0 text-muted rtl:-scale-x-100" />
             </span>
           </Card>
+          <Card selected onClick={() => undefined}>
+            <span className="flex items-center justify-between gap-2">
+              The chosen one of several cards
+              <Chosen />
+            </span>
+          </Card>
+        </Group>
+
+        <Group title="Values">
+          <Card>
+            <Values items={[{ name: 'Push-Ups', value: '12 reps' }, { name: LONG, value: <span className="number font-mono">+102.5 kg</span> }]} />
+          </Card>
         </Group>
 
         <Group title="Row">
@@ -175,6 +190,7 @@ export default function ComponentPage({ onClose }: { onClose: () => void }) {
             <Row title="Closed row" onClick={() => undefined}>
               Hidden
             </Row>
+            <Row title="A row that opens a page" detail={LONG} end="3 exercises" onClick={() => undefined} />
           </Card>
           <Arabic>
             <Card className="divide-y divide-line overflow-hidden">
@@ -203,6 +219,11 @@ export default function ComponentPage({ onClose }: { onClose: () => void }) {
               </PictureCard>
             </Case>
           ))}
+          <Case name="a button, chosen">
+            <PictureCard src={WHITE_PHOTO} alt="" className="min-h-36 w-57" selected onClick={() => undefined} top={<Chosen className="text-on-photo" />}>
+              <span className="font-display text-heading font-black">Handstand</span>
+            </PictureCard>
+          </Case>
           <Arabic>
             <PictureCard src={WHITE_PHOTO} alt="" top={<span>خمسة تمارين</span>}>
               <h3 className="font-display text-title font-black">حصة كاملة في الحديقة</h3>
@@ -321,6 +342,16 @@ export default function ComponentPage({ onClose }: { onClose: () => void }) {
           <Arabic>
             <Timer text="90" label="ثانية متبقية" left={0.5} />
           </Arabic>
+        </Group>
+
+        <Group title="Action bar">
+          <div>
+            <ActionBar>
+              <Button kind="main" className="w-full">
+                Train this step
+              </Button>
+            </ActionBar>
+          </div>
         </Group>
 
         <Group title="Tab bar">

@@ -1,4 +1,4 @@
-import { expect, openApp, startWorkout, tabButton, test } from './helpers';
+import { expect, levelForm, openApp, startWorkout, tabButton, test } from './helpers';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -12,11 +12,15 @@ test('a wide screen shows the phone layout in the centre', async ({ page }) => {
   await inTheCentre('page', page.getByRole('main'));
   await inTheCentre('tab bar', page.getByRole('navigation'));
   await page.getByRole('button', { name: 'Find your level' }).click();
-  await inTheCentre('level form', page.locator('.animate-sheet-up'));
+  await expect(levelForm(page)).toBeVisible();
+  await inTheCentre('level form', page.getByRole('main'));
+  await inTheCentre('its button', page.getByRole('button', { name: 'Save & update my plan' }).locator('..'));
   await page.keyboard.press('Escape');
   await tabButton(page, 'Paths').click();
   await page.getByRole('button', { name: /Base.*3 exercises/ }).click();
-  await inTheCentre('step', page.locator('.animate-sheet-up'));
+  await expect(page.getByRole('heading', { level: 1, name: 'Base' })).toBeVisible();
+  await inTheCentre('step', page.getByRole('main'));
+  await inTheCentre('its button', page.getByRole('button', { name: 'Train this step' }).locator('..'));
   await page.keyboard.press('Escape');
   await tabButton(page, 'Today').click();
   await startWorkout(page);
