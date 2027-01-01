@@ -36,6 +36,7 @@ const number: Check = (value) => Number.isFinite(value);
 const flag: Check = (value) => typeof value === 'boolean';
 const day: Check = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 const oneOf = (...values: string[]): Check => (value) => values.includes(value as string);
+const optional = (check: Check): Check => (value) => value === undefined || check(value);
 const list = (check: Check): Check => (value) => Array.isArray(value) && value.every(check);
 const shape = (fields: Record<string, Check>): Check => (value) =>
   typeof value === 'object' && value !== null && Object.entries(fields).every(([key, check]) => check((value as Record<string, unknown>)[key]));
@@ -50,6 +51,8 @@ const isState = shape({
     maxPullUps: number,
     maxDips: number,
     handstandBaseline: oneOf('none', 'wall', 'freestanding'),
+    experience: optional(oneOf('new', 'trained')),
+    training: optional(oneOf('bodyweight', 'weighted')),
     level: number,
     xp: number,
     focus,

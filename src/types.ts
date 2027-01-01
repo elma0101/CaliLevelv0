@@ -184,6 +184,9 @@ export interface AthleteProfile {
   maxPullUps: number;
   maxDips: number;
   handstandBaseline: 'none' | 'wall' | 'freestanding';
+  /** Not there when the app did not ask yet. */
+  experience?: 'new' | 'trained';
+  training?: 'bodyweight' | 'weighted';
   level: number;
   xp: number;
   focus: FocusMode;

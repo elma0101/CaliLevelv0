@@ -500,6 +500,16 @@ export function getBestPr(prs: AppState['weightedPrs'], lift: LiftId, bodyweight
   };
 }
 
+/** Who was not asked yet trains with weights only when there is a record. */
+export function trainsWithWeights({ profile, weightedPrs }: AppState): boolean {
+  return profile.training ? profile.training === 'weighted' : weightedPrs.length > 0;
+}
+
+/** Without weights there is no weighted session. */
+export function getFocus(state: AppState): FocusMode {
+  return state.profile.focus === 'weighted' && !trainsWithWeights(state) ? 'balanced' : state.profile.focus;
+}
+
 export function generateTodayWorkout(state: AppState, focus: FocusMode): WorkoutPlan {
   const { profile, masteredStepIds, completedCircuitIds, weightedPrs, sessions } = state;
   const muStep = getNextStepForSkill(SKILL_ROADMAPS[0], masteredStepIds);
@@ -583,29 +593,30 @@ export function generateTodayWorkout(state: AppState, focus: FocusMode): Workout
     };
   }
 
-  // Balanced default session combining all three pillars
+  // Balanced default session combining all three pillars. Without weights: the same sets, with no load.
+  const weights = trainsWithWeights(state);
   const exercises: WorkoutExercise[] = [
-    // Only the first exercise of the step: this session also has weighted pull-ups and dips.
+    // Only the first exercise of the step: this session also has pull-ups and dips.
     ...mu.slice(0, 1),
     {
       id: 't-bal-wp',
-      name: 'Weighted Pull-Up',
-      path: 'weighted',
-      kind: 'weighted',
+      name: weights ? 'Weighted Pull-Up' : 'Pull-Up',
+      path: weights ? 'weighted' : 'skills',
+      kind: weights ? 'weighted' : 'reps',
       sets: 4,
       targetValue: 5,
-      targetLoadKg: workingPullLoad,
+      targetLoadKg: weights ? workingPullLoad : undefined,
       restSec: 150,
       cue: 'Strict full range. Keep ribs down and legs stacked.',
     },
     {
       id: 't-bal-wd',
-      name: 'Weighted Parallel Dip',
-      path: 'weighted',
-      kind: 'weighted',
+      name: weights ? 'Weighted Parallel Dip' : 'Parallel Dip',
+      path: weights ? 'weighted' : 'skills',
+      kind: weights ? 'weighted' : 'reps',
       sets: 4,
       targetValue: 6,
-      targetLoadKg: workingDipLoad,
+      targetLoadKg: weights ? workingDipLoad : undefined,
       restSec: 135,
       cue: 'Crisp bottom control; no shoulder shrug at lockout.',
     },
@@ -625,7 +636,7 @@ export function generateTodayWorkout(state: AppState, focus: FocusMode): Workout
   return {
     id: `plan-balanced-${profile.level}`,
     title: 'Full Park Session',
-    subtitle: `Built for Level ${profile.level} · Next skill unlock + iron + finisher.`,
+    subtitle: `Built for Level ${profile.level} · Next skill unlock + ${weights ? 'iron' : 'pull-ups and dips'} + finisher.`,
     focus: 'balanced',
     estimatedMin: 40,
     xpReward: 125,

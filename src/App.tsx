@@ -10,7 +10,7 @@ import {
   Sun,
   Users,
 } from 'lucide-react';
-import { CalibrationSheet } from './components/CalibrationSheet';
+import { CalibrationSheet, type Calibration } from './components/CalibrationSheet';
 import { CrewView } from './components/CrewView';
 import { MOBILE_APP_ID, PathsView } from './components/PathsView';
 import { ProgressView } from './components/ProgressView';
@@ -24,11 +24,11 @@ import {
   computeLevelFromXp,
   createInitialState,
   generateTodayWorkout,
+  getFocus,
   getLevelTitle,
 } from './data/calilevelData';
 import {
   AppState,
-  AthleteProfile,
   CompletedSession,
   FocusMode,
   LiftId,
@@ -265,14 +265,8 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     showToast(`Workout saved · +${session.xpEarned} XP`);
   };
 
-  const handleSaveCalibration = (
-    name: string,
-    bodyweightKg: number,
-    maxPullUps: number,
-    maxDips: number,
-    handstandBaseline: AthleteProfile['handstandBaseline'],
-  ) => {
-    const calc = calculateCalibration(maxPullUps, maxDips, handstandBaseline);
+  const handleSaveCalibration = (answers: Calibration) => {
+    const calc = calculateCalibration(answers.maxPullUps, answers.maxDips, answers.handstandBaseline);
     setState((prev) => {
       const mergedMastered = Array.from(
         new Set([...prev.masteredStepIds, ...calc.starterMastered]),
@@ -282,11 +276,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
         masteredStepIds: mergedMastered,
         profile: {
           ...prev.profile,
-          name,
-          bodyweightKg,
-          maxPullUps,
-          maxDips,
-          handstandBaseline,
+          ...answers,
           level: calc.level,
           xp: Math.max(prev.profile.xp, calc.xp),
           calibrated: true,
@@ -341,7 +331,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   };
 
   const quickStartWorkout = () => {
-    const plan = generateTodayWorkout(state, state.profile.focus);
+    const plan = generateTodayWorkout(state, getFocus(state));
     handleStartWorkout(plan);
   };
 

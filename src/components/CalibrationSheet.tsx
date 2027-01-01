@@ -4,17 +4,61 @@ import { calculateCalibration, getLevelTitle } from '../data/calilevelData';
 import { AthleteProfile } from '../types';
 import { useBack } from '../utils/native';
 
+export type Calibration = Pick<
+  AthleteProfile,
+  'name' | 'bodyweightKg' | 'maxPullUps' | 'maxDips' | 'handstandBaseline' | 'experience' | 'training'
+>;
+
+interface ChoiceProps<T extends string> {
+  label: string;
+  options: readonly { key: T; label: string }[];
+  value: T | undefined;
+  onChange: (key: T) => void;
+}
+
+function Choice<T extends string>({ label, options, value, onChange }: ChoiceProps<T>) {
+  return (
+    <div role="group" aria-label={label}>
+      <div className="text-xs font-semibold text-neutral-600 dark:text-neutral-400">{label}</div>
+      <div className="mt-2 grid auto-cols-fr grid-flow-col gap-1.5 rounded-xl bg-neutral-200/80 p-1 dark:bg-neutral-800">
+        {options.map((option) => (
+          <button
+            key={option.key}
+            aria-pressed={value === option.key}
+            onClick={() => onChange(option.key)}
+            className={`min-h-[42px] rounded-lg px-2 text-xs font-bold transition-all whitespace-nowrap ${
+              value === option.key
+                ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-950 dark:text-white'
+                : 'text-neutral-600 dark:text-neutral-400'
+            }`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const EXPERIENCE = [
+  { key: 'new', label: 'I am new to it' },
+  { key: 'trained', label: 'I trained before' },
+] as const;
+const TRAINING = [
+  { key: 'bodyweight', label: 'Bodyweight' },
+  { key: 'weighted', label: 'Weighted' },
+] as const;
+const HANDSTAND = [
+  { key: 'none', label: 'Starting' },
+  { key: 'wall', label: 'Wall hold' },
+  { key: 'freestanding', label: 'Free 10s+' },
+] as const;
+
 interface CalibrationSheetProps {
   profile: AthleteProfile;
   contained?: boolean;
   onClose: () => void;
-  onSave: (
-    name: string,
-    bodyweightKg: number,
-    maxPullUps: number,
-    maxDips: number,
-    handstandBaseline: AthleteProfile['handstandBaseline'],
-  ) => void;
+  onSave: (answers: Calibration) => void;
 }
 
 export function CalibrationSheet({
@@ -30,6 +74,10 @@ export function CalibrationSheet({
   const [handstandBaseline, setHandstandBaseline] = useState<AthleteProfile['handstandBaseline']>(
     profile.handstandBaseline,
   );
+
+  const [experience, setExperience] = useState(profile.experience);
+  const [training, setTraining] = useState(profile.training);
+  const answered = experience !== undefined && training !== undefined;
 
   useBack(true, onClose);
 
@@ -75,6 +123,22 @@ export function CalibrationSheet({
         </div>
 
         <div className="mt-5 space-y-4">
+          <Choice
+            label="Have you trained calisthenics before?"
+            options={EXPERIENCE}
+            value={experience}
+            onChange={(answer) => {
+              setExperience(answer);
+              if (answer === 'new') setTraining((chosen) => chosen ?? 'bodyweight');
+            }}
+          />
+          <div>
+            <Choice label="How do you want to train?" options={TRAINING} value={training} onChange={setTraining} />
+            <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+              {training === 'weighted' ? 'You need a dip belt and plates.' : 'You can change this at any time.'}
+            </p>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-neutral-600 dark:text-neutral-400">
@@ -152,33 +216,7 @@ export function CalibrationSheet({
             </div>
           </div>
 
-          {/* Handstand Baseline */}
-          <div>
-            <div className="text-xs font-semibold text-neutral-600 dark:text-neutral-400">
-              Handstand baseline
-            </div>
-            <div className="mt-2 grid grid-cols-3 gap-1.5 rounded-xl bg-neutral-200/80 p-1 dark:bg-neutral-800">
-              {(
-                [
-                  { key: 'none', label: 'Starting' },
-                  { key: 'wall', label: 'Wall hold' },
-                  { key: 'freestanding', label: 'Free 10s+' },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.key}
-                  onClick={() => setHandstandBaseline(opt.key)}
-                  className={`min-h-[42px] rounded-lg px-2 text-xs font-bold transition-all whitespace-nowrap ${
-                    handstandBaseline === opt.key
-                      ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-950 dark:text-white'
-                      : 'text-neutral-600 dark:text-neutral-400'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <Choice label="Handstand baseline" options={HANDSTAND} value={handstandBaseline} onChange={setHandstandBaseline} />
 
           {/* Live Calculated Level Preview */}
           <div className="flex items-center justify-between rounded-2xl bg-neutral-950 p-4 text-white dark:bg-neutral-950">
@@ -198,12 +236,13 @@ export function CalibrationSheet({
           <button
             onClick={() => {
               const kg = Math.min(160, Math.max(35, Number(bodyweightKg) || profile.bodyweightKg));
-              onSave(name.trim() || 'Athlete', kg, maxPullUps, maxDips, handstandBaseline);
+              onSave({ name: name.trim() || 'Athlete', bodyweightKg: kg, maxPullUps, maxDips, handstandBaseline, experience, training });
               onClose();
             }}
-            className="min-h-[52px] w-full rounded-xl bg-[#E83F0E] text-sm font-bold text-white transition-colors hover:bg-[#CC340A] active:scale-[0.98]"
+            disabled={!answered}
+            className="min-h-[52px] w-full rounded-xl bg-[#E83F0E] text-sm font-bold text-white transition-colors hover:bg-[#CC340A] active:scale-[0.98] disabled:bg-neutral-300 disabled:text-neutral-700 dark:disabled:bg-neutral-700 dark:disabled:text-neutral-200"
           >
-            Save & update my plan
+            {answered ? 'Save & update my plan' : 'Answer the first two questions'}
           </button>
         </div>
       </div>

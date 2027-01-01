@@ -16,7 +16,9 @@ import {
   computeLevelFromXp,
   generateTodayWorkout,
   getBestPr,
+  getFocus,
   getLevelTitle,
+  trainsWithWeights,
 } from '../data/calilevelData';
 import { AppState, FocusMode, PathKey, TabKey, WorkoutPlan } from '../types';
 import { MediaFrame } from './MediaFrame';
@@ -53,8 +55,10 @@ export function TodayView({
   const [expandedExId, setExpandedExId] = useState<string | null>(null);
 
   const levelInfo = computeLevelFromXp(state.profile.xp);
+  const focus = getFocus(state);
+  const focusOptions = FOCUS_OPTIONS.filter(({ key }) => key !== 'weighted' || trainsWithWeights(state));
   const workout = useMemo(
-    () => generateTodayWorkout(state, state.profile.focus),
+    () => generateTodayWorkout(state, getFocus(state)),
     [state],
   );
 
@@ -97,11 +101,11 @@ export function TodayView({
   }, 0);
 
   const heroImage =
-    state.profile.focus === 'skills'
+    focus === 'skills'
       ? IMAGES.muscleUp
-      : state.profile.focus === 'endurance'
+      : focus === 'endurance'
         ? IMAGES.endurancePark
-        : state.profile.focus === 'weighted'
+        : focus === 'weighted'
           ? IMAGES.weightedDips
           : IMAGES.heroPark;
 
@@ -143,10 +147,10 @@ export function TodayView({
         <div
           role="tablist"
           aria-label="Training focus"
-          className="grid grid-cols-4 gap-1 rounded-xl bg-neutral-200/80 p-1 dark:bg-neutral-800/90"
+          className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-neutral-200/80 p-1 dark:bg-neutral-800/90"
         >
-          {FOCUS_OPTIONS.map((opt) => {
-            const active = state.profile.focus === opt.key;
+          {focusOptions.map((opt) => {
+            const active = focus === opt.key;
             return (
               <button
                 key={opt.key}
@@ -469,10 +473,10 @@ export function TodayView({
       <div
         role="tablist"
         aria-label="Training focus"
-        className="grid grid-cols-4 gap-1 rounded-xl bg-neutral-200/80 p-1 dark:bg-neutral-800/90"
+        className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-neutral-200/80 p-1 dark:bg-neutral-800/90"
       >
-        {FOCUS_OPTIONS.map((opt) => {
-          const active = state.profile.focus === opt.key;
+        {focusOptions.map((opt) => {
+          const active = focus === opt.key;
           return (
             <button
               key={opt.key}
@@ -528,7 +532,7 @@ export function TodayView({
                   <button
                     onClick={() =>
                       onJumpToPath(
-                        state.profile.focus === 'balanced' ? 'skills' : state.profile.focus,
+                        focus === 'balanced' ? 'skills' : focus,
                       )
                     }
                     className="inline-flex min-h-[52px] items-center justify-center gap-1.5 rounded-xl bg-white/15 px-5 py-3 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/25 whitespace-nowrap shrink-0"
