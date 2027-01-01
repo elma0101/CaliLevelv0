@@ -29,6 +29,7 @@ import {
 } from './types';
 import { Button, IconButton, TabBar, Toast, TopBar } from './ui';
 import { mergeBackup } from './utils/backup';
+import { localDate } from './utils/date';
 import { clearWorkout, deleteCopies, loadAppState, saveAppState, saveWorkout } from './utils/storage';
 import { minimizeApp, setStatusBar, useBack, useBackButton } from './utils/native';
 import { buildSession } from './utils/workout';
@@ -165,6 +166,8 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   };
 
   const levelInfo = computeLevelFromXp(state.profile.xp);
+  // Before the level form, it is only a number to start with.
+  const bodyweightKg = state.profile.calibrated ? state.profile.bodyweightKg : undefined;
 
   const handleSetFocus = (focus: FocusMode) => {
     setState((prev) => ({
@@ -228,7 +231,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
       const est1Rm = computeEstimated1Rm(addedKg, reps, prev.profile.bodyweightKg);
       const entry = {
         id: `pr-${Date.now()}`,
-        date: new Date().toISOString().slice(0, 10),
+        date: localDate(new Date()),
         lift,
         addedKg,
         reps,
@@ -263,6 +266,11 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     clearWorkout();
     pageClosed.current = true;
     setActiveWorkout(null);
+  };
+
+  const handleNothingDone = () => {
+    handleCancelWorkout();
+    showToast(t('toast.nothingDone'));
   };
 
   /** At the last set, before the summary: closing the app there must not lose the workout. */
@@ -410,7 +418,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
           setUnfinished(null);
         }}
         onSave={() => {
-          const session = buildSession(unfinished);
+          const session = buildSession(unfinished, bodyweightKg);
           handleCompleteWorkout(session);
           handleFinishWorkout(session);
           setUnfinished(null);
@@ -516,6 +524,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
       {activeWorkout && (
         <WorkoutPlayer
           plan={activeWorkout}
+          bodyweightKg={bodyweightKg}
           progress={progressRef.current}
           onProgress={handleProgress}
           progressFailed={progressFailed}
@@ -526,6 +535,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
           onCancel={handleCancelWorkout}
           saveFailedNotice={saveFailedNotice}
           onComplete={handleCompleteWorkout}
+          onNothingDone={handleNothingDone}
           onFinish={handleFinishWorkout}
         />
       )}

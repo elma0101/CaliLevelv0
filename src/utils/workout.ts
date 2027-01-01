@@ -1,11 +1,38 @@
-import type { CompletedSession, SetRecord, WorkoutPlan, WorkoutProgress } from '../types';
+import { WORKOUT_ID } from '../content/muscleUp';
+import { exerciseIdOf } from '../data/exercises';
+import type { CompletedSession, DoneSet, SetRecord, WorkoutExercise, WorkoutPlan, WorkoutProgress } from '../types';
+import { localDate } from './date';
 
 export function countCompletedSets(records: SetRecord[][]): number {
   return records.reduce((sum, sets) => sum + sets.filter((set) => set.completed).length, 0);
 }
 
-/** What goes to the history. The id belongs to the workout, so it can never be there twice. */
-export function buildSession({ id, plan, records, elapsedSec, savedAt }: Omit<WorkoutProgress, 'exIndex' | 'setIndex'>): CompletedSession {
+/** Older versions saved a workout when every exercise was skipped. It stays in the history, and does not count. */
+export const notEmpty = (sessions: CompletedSession[]): CompletedSession[] => sessions.filter((session) => session.totalSetsCompleted > 0);
+
+function doneSet(ex: WorkoutExercise, { value, loadKg, doneAt }: SetRecord, bodyweightKg?: number): DoneSet {
+  const unit = ex.kind === 'hold' ? 'seconds' : 'reps';
+  const weighted = ex.kind === 'weighted';
+  return {
+    exerciseId: ex.exerciseId,
+    name: ex.name,
+    ...(ex.easier !== undefined && { easier: true }),
+    [unit]: value,
+    ...(ex.kind === 'hold' && { assumed: true }),
+    ...(weighted && { addedKg: loadKg ?? 0 }),
+    ...(bodyweightKg !== undefined && { bodyweightKg }),
+    planned: {
+      sets: ex.sets,
+      [unit]: ex.targetValue,
+      ...(weighted && ex.targetLoadKg !== undefined && { addedKg: ex.targetLoadKg }),
+      ...(ex.amount !== undefined && { text: ex.amount }),
+    },
+    ...(doneAt !== undefined && { doneAt }),
+  };
+}
+
+/** What goes to the history. The id belongs to the workout, so it can never be there twice. No `bodyweightKg` when nobody entered it. */
+export function buildSession({ id, date, plan, records, elapsedSec, savedAt }: Omit<WorkoutProgress, 'exIndex' | 'setIndex'>, bodyweightKg?: number): CompletedSession {
   const exercises = plan.exercises.map((ex, i) => {
     const done = records[i].filter((set) => set.completed);
     const values = done.map((set) => (ex.kind === 'weighted' ? (set.loadKg ?? 0) : set.value));
@@ -32,7 +59,7 @@ export function buildSession({ id, plan, records, elapsedSec, savedAt }: Omit<Wo
   const plannedSets = plan.exercises.reduce((sum, ex) => sum + ex.sets, 0);
   return {
     id,
-    date: new Date(savedAt).toISOString().slice(0, 10),
+    date,
     timestamp: savedAt,
     title: plan.title,
     focus: plan.focus,
@@ -45,7 +72,29 @@ export function buildSession({ id, plan, records, elapsedSec, savedAt }: Omit<Wo
         ? [`Completed ${totalSetsCompleted} sets in ${Math.max(1, Math.round(elapsedSec / 60))} min`]
         : [],
     exercises: exercises.filter((ex) => ex.setsCompleted > 0).map(({ reps: _, ...ex }) => ex),
+    sets: plan.exercises.flatMap((ex, i) => records[i].filter((set) => set.completed).map((set) => doneSet(ex, set, bodyweightKg))),
   };
+}
+
+export interface SetGroup {
+  name: string;
+  /** A new line for each load. */
+  lines: { unit: 'reps' | 'sec'; values: number[]; addedKg?: number }[];
+}
+
+/** The sets of a workout as the history shows them: for each exercise, "5 · 4 · 3 · 2 reps". */
+export function groupSets(sets: DoneSet[]): SetGroup[] {
+  const groups: SetGroup[] = [];
+  for (const { name, reps, seconds, addedKg } of sets) {
+    if (groups.at(-1)?.name !== name) groups.push({ name, lines: [] });
+    const { lines } = groups.at(-1)!;
+    const unit = seconds === undefined ? 'reps' : 'sec';
+    const last = lines.at(-1);
+    const value = seconds ?? reps ?? 0;
+    if (last && last.unit === unit && last.addedKg === addedKg) last.values.push(value);
+    else lines.push({ unit, values: [value], ...(addedKg !== undefined && { addedKg }) });
+  }
+  return groups;
 }
 
 /** Null when the player could not go on from it. */
@@ -61,5 +110,16 @@ export function parseProgress(value: unknown): WorkoutProgress | null {
     records[exIndex]?.[setIndex] !== undefined &&
     Number.isFinite(elapsedSec) &&
     Number.isFinite(savedAt);
-  return fits && countCompletedSets(records) > 0 ? progress : null;
+  return fits && countCompletedSets(records) > 0 ? upToDate(progress) : null;
+}
+
+/** A workout that an older version saved has no ids and no day. Its own id says when it started. */
+function upToDate(progress: WorkoutProgress): WorkoutProgress {
+  const started = Number(/^sess-(\d{13})$/.exec(progress.id)?.[1]) || progress.savedAt;
+  const exerciseId = ({ id, name }: WorkoutExercise) => (id.startsWith(WORKOUT_ID) ? id.slice(WORKOUT_ID.length) : exerciseIdOf(name.replace(/ \(easier\)$/, '')));
+  return {
+    ...progress,
+    date: progress.date ?? localDate(new Date(started)),
+    plan: { ...progress.plan, exercises: progress.plan.exercises.map((ex) => ({ ...ex, exerciseId: ex.exerciseId ?? exerciseId(ex) })) },
+  };
 }

@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { formatDay } from '../i18n/format';
 import type { AppState } from '../types';
 import { BottomSheet, Button, Card } from '../ui';
-import { localDate, makeBackup, MAX_BACKUP_BYTES, parseBackup } from '../utils/backup';
+import { makeBackup, MAX_BACKUP_BYTES, parseBackup } from '../utils/backup';
+import { localDate } from '../utils/date';
 import { shareFile } from '../utils/shareFile';
+import { notEmpty } from '../utils/workout';
 
 export interface BackupActions {
   onExported: (date: string) => void;
@@ -59,7 +61,7 @@ export function BackupSection({ state, onExported, onImport }: BackupActions & {
 
   const day = (date: string) => formatDay(date, i18n.language);
   const describe = ({ profile: { name }, sessions }: AppState) => {
-    const dates = sessions.map(({ date }) => date).sort();
+    const dates = notEmpty(sessions).map(({ date }) => date).sort();
     if (dates.length === 0) return t('backup.contentEmpty', { name });
     return t('backup.content', { name, count: dates.length, first: day(dates[0]!), last: day(dates.at(-1)!) });
   };

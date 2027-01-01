@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { createInitialState } from '../src/data/calilevelData';
+import { localDate } from '../src/utils/date';
 import { contentOf } from './content';
-import { canFillStorage, choose, expect, fillStorage, levelForm, openApp, openProfile, pathButton, savedState, tabButton, test } from './helpers';
+import { canFillStorage, choose, closeLevelForm, expect, fillStorage, levelForm, openApp, openProfile, pathButton, savedState, tabButton, test } from './helpers';
 import { TEST_APP_PORT } from './ports';
 import { brokenRules, unmarkedTexts, weakTexts, weakTextsOnPictures } from './rules';
 import { USERS } from './users';
@@ -10,7 +11,7 @@ import { USERS } from './users';
 // the text gets larger, and the space around it does not.
 test.use({ isMobile: true, contextOptions: { reducedMotion: 'reduce' } });
 
-const today = new Date().toISOString().slice(0, 10);
+const today = localDate(new Date());
 const session = {
   id: 's', date: today, timestamp: 0, totalReps: 32, highlights: [], title: 'Full Park Session', durationSec: 2400, totalSetsCompleted: 18, xpEarned: 125, focus: 'balanced' as const,
   exercises: [{ name: 'Strict pull-up', path: 'skills' as const, setsCompleted: 4, bestValue: 8, unit: 'reps' as const }],
@@ -76,6 +77,7 @@ for (const dark of [false, true]) {
             });
           };
           const close = async () => {
+            await expect(page.getByRole('dialog')).toBeVisible();
             await page.keyboard.press('Escape');
             await expect(page.getByRole('dialog')).toHaveCount(0);
           };
@@ -242,7 +244,7 @@ test('Start workout is visible without scrolling', async ({ page }) => {
 test('a failed save leaves room for the screen, also with large text', async ({ page }) => {
   await page.addInitScript(() => void (Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }));
   await page.goto('/');
-  await page.keyboard.press('Escape');
+  await closeLevelForm(page);
   await show(page, { dark: false, large: true, rtl: false });
   await openProfile(page);
   await page.getByRole('button', { name: 'Dark' }).click();

@@ -51,6 +51,17 @@ test('steps that came with the level of a new phone give no XP', () => {
   assert.equal(mergeBackup(here, read(own())).profile.xp, 1000);
 });
 
+test('the same workout twice: the one with its sets stays, and its XP counts once', () => {
+  const sets = [{ exerciseId: 'strict-pull-up', name: 'Strict pull-up', reps: 5, bodyweightKg: 80, planned: { sets: 4, reps: 5 }, doneAt: 1 }];
+  const older = workout('sess-1', 1);
+  const newer = { ...older, sets };
+  for (const [here, backup] of [[older, newer], [newer, older], [newer, newer]]) {
+    const after = mergeBackup(own({ sessions: [here!] }), read(own({ sessions: [backup!] })));
+    assert.deepEqual([after.sessions, after.profile.xp], [[newer], 1000]);
+  }
+  assert.deepEqual(mergeBackup(createInitialState(), read(own({ sessions: [older, newer] }))).sessions, [newer], 'twice in one file');
+});
+
 test('the answers about experience and training come back', () => {
   const answers = { experience: 'trained', training: 'weighted' } as const;
   const { experience, training } = read(own({ profile: { ...own().profile, ...answers } })).profile;
@@ -79,6 +90,8 @@ test('a file that is not a good backup is refused', () => {
     { sessions: [{ ...session, date: '2027-13-45' }] },
     { sessions: [{ ...session, exercises: [{ name: 'x' }] }] },
     { sessions: [{ ...session, exercises: [{ ...session.exercises[0]!, target: { lift: 'dip' } }] }] },
+    { sessions: [{ ...session, sets: [{ exerciseId: 'strict-pull-up', name: 'x', reps: '5', planned: { sets: 4 } }] }] },
+    { sessions: [{ ...session, sets: [{ name: 'x', reps: 5, planned: { sets: 4 } }] }] },
     { weightedPrs: [{ ...pr('a'), lift: 'squat' }] },
     { masteredStepIds: [1] },
     { challenges: [{}] },

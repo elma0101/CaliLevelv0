@@ -1,6 +1,7 @@
 /** The backup file: what is in it, how it is checked, and how it comes back. */
 import { calculateCalibration, computeLevelFromXp, earnedXp } from '../data/calilevelData';
-import type { AppState } from '../types';
+import type { AppState, CompletedSession } from '../types';
+import { localDate } from './date';
 import { removeSamples } from './samples';
 
 /** Never change it: old files must stay readable. */
@@ -11,11 +12,6 @@ export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 
 export type BackupProblem = 'not_backup' | 'newer' | 'too_large' | 'damaged';
 export type ParsedBackup = { ok: true; state: AppState } | { ok: false; problem: BackupProblem };
-
-export function localDate(date: Date): string {
-  const two = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
-}
 
 export function makeBackup(state: AppState, now: Date): { name: string; text: string } {
   const { lastBackup: _, ...rest } = state;
@@ -35,6 +31,18 @@ const shape = (fields: Record<string, Check>): Check => (value) =>
   typeof value === 'object' && value !== null && Object.entries(fields).every(([key, check]) => check((value as Record<string, unknown>)[key]));
 
 const target = shape({ lift: oneOf('pullup', 'dip'), reps: number, loadKg: number, reached: flag });
+const doneSet = shape({
+  exerciseId: text,
+  name: text,
+  easier: optional(flag),
+  reps: optional(number),
+  seconds: optional(number),
+  assumed: optional(flag),
+  addedKg: optional(number),
+  bodyweightKg: optional(number),
+  planned: shape({ sets: number, reps: optional(number), seconds: optional(number), addedKg: optional(number), text: optional(text) }),
+  doneAt: optional(number),
+});
 const path = oneOf('skills', 'endurance', 'weighted');
 const focus = oneOf('balanced', 'skills', 'endurance', 'weighted');
 
@@ -72,6 +80,7 @@ const isState = shape({
       totalReps: number,
       highlights: list(text),
       exercises: list(shape({ name: text, path, setsCompleted: number, bestValue: number, unit: oneOf('reps', 'sec', 'kg'), target: optional(target) })),
+      sets: optional(list(doneSet)),
     }),
   ),
   challenges: list(shape({ id: text, title: text, targetValue: number, currentValue: number, unit: text, deadlineLabel: text, path })),
@@ -99,6 +108,16 @@ const onlyHere = <T>(here: T[], backup: T[], id: (item: T) => string): T[] => {
 const byId = (item: { id: string }) => item.id;
 const itself = (id: string) => id;
 
+/** Each workout once, the first one that is there, or the one that has its sets. The newest first. */
+function eachOnce(sessions: CompletedSession[]): CompletedSession[] {
+  const found = new Map<string, CompletedSession>();
+  for (const session of sessions) {
+    const same = found.get(session.id);
+    if (!same || (!same.sets && session.sets)) found.set(session.id, session);
+  }
+  return [...found.values()].sort((a, b) => b.timestamp - a.timestamp);
+}
+
 /**
  * The backup, and everything that was done only on this phone. Nothing that was done is deleted.
  * The profile comes from the backup, with the XP of what is added to it.
@@ -120,7 +139,7 @@ export function mergeBackup(here: AppState, backup: AppState): AppState {
     masteredStepIds: [...backup.masteredStepIds, ...added.masteredStepIds],
     completedCircuitIds: [...backup.completedCircuitIds, ...added.completedCircuitIds],
     weightedPrs: [...backup.weightedPrs, ...added.weightedPrs],
-    sessions: [...backup.sessions, ...added.sessions].sort((a, b) => b.timestamp - a.timestamp),
+    sessions: eachOnce([...backup.sessions, ...here.sessions]),
     challenges: [...onlyHere(here.challenges, backup.challenges, byId), ...backup.challenges],
     lastBackup: here.lastBackup,
   };

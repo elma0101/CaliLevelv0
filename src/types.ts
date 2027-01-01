@@ -103,7 +103,10 @@ export interface WeightedPrEntry {
 }
 
 export interface WorkoutExercise {
+  /** Of its place in the workout. */
   id: string;
+  /** The same in every workout, also for the easier version. It never changes: src/data/exercises.ts. */
+  exerciseId: string;
   name: string;
   path: PathKey;
   kind: 'reps' | 'hold' | 'weighted';
@@ -138,11 +141,34 @@ export interface SetRecord {
   completed: boolean;
   value: number; // reps or seconds
   loadKg?: number;
+  /** Not there when the set was done before January 2027. */
+  doneAt?: number;
+}
+
+/** A set as it was done, in the history for ever. A part that is not known is not there: never guess one. */
+export interface DoneSet {
+  exerciseId: string;
+  /** As it was shown. */
+  name: string;
+  /** It was the easier version: never count it as the full exercise. */
+  easier?: true;
+  /** One of the two. */
+  reps?: number;
+  seconds?: number;
+  /** The seconds are the target: nothing measured how long it was held. */
+  assumed?: true;
+  addedKg?: number;
+  bodyweightKg?: number;
+  /** The lowest number that counts, and for how many sets. `text`: "4 sets of 5–8 reps" */
+  planned: { sets: number; reps?: number; seconds?: number; addedKg?: number; text?: string };
+  doneAt?: number;
 }
 
 /** A workout that is not finished. It is saved after every set. */
 export interface WorkoutProgress {
   id: string;
+  /** The day on this phone when it started: YYYY-MM-DD. */
+  date: string;
   plan: WorkoutPlan;
   records: SetRecord[][];
   /** The next set. */
@@ -154,7 +180,9 @@ export interface WorkoutProgress {
 
 export interface CompletedSession {
   id: string;
-  date: string; // YYYY-MM-DD
+  /** YYYY-MM-DD, when it started, on this phone. Without `sets`: the day in world time, when it ended. */
+  date: string;
+  /** When it ended. */
   timestamp: number;
   title: string;
   focus: FocusMode;
@@ -172,6 +200,8 @@ export interface CompletedSession {
     /** Of a weighted exercise: the lightest set, and if every rep of every set was done. */
     target?: { lift: LiftId; reps: number; loadKg: number; reached: boolean };
   }[];
+  /** In the order they were done. Workouts from before January 2027 do not have them. */
+  sets?: DoneSet[];
 }
 
 export interface LocalChallenge {
