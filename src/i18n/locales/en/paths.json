@@ -8,8 +8,6 @@
   "current": "Current step",
   "step": "Step {{order, number}}",
   "stepOf": "Step {{order, number}} of {{count, number}}",
-  "inProgress": "In progress",
-  "closeStep": "Close step sheet",
   "target": "Target work",
   "rest": "Rest timer",
   "seconds": "{{count, number}}s",
@@ -40,6 +38,8 @@
     "rounds_one": "{{count, number}} round · {{minutes, number}} min",
     "rounds_other": "{{count, number}} rounds · {{minutes, number}} min",
     "done": "Cleared",
+    "mark": "Mark cleared",
+    "others": "The other circuits",
     "locked": "Level 7+",
     "start": "Start circuit",
     "try": "Try heat",
@@ -49,7 +49,7 @@
     "max": "Estimated max +{{kg, number}} kg",
     "calculator": "{{lift}} calculator",
     "bodyweight": "For a bodyweight of {{kg, number}} kg",
-    "load": "Load (kg)",
+    "load": "Load",
     "lessLoad": "Decrease weight",
     "moreLoad": "Increase weight",
     "reps": "Reps",
@@ -65,6 +65,8 @@
     "workouts": "Prescribed workouts",
     "restMinutes": "{{count, number}} min rest",
     "start": "Start",
-    "standards": "Standards at {{kg, number}} kg BW"
+    "startOne": "Start {{title}}",
+    "standards": "Standards at {{kg, number}} kg BW",
+    "reached": "Reached"
   }
 }

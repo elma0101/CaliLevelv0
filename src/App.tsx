@@ -1,10 +1,11 @@
 import { Activity, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Activity as TodayIcon, ArrowLeft, BarChart3, CircleUser, Compass } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { CalibrationSheet, type Calibration } from './components/CalibrationSheet';
+import { LevelForm, type LevelAnswers } from './components/LevelForm';
 import { PathsView } from './components/PathsView';
 import { ProfileView } from './components/ProfileView';
 import { ProgressView } from './components/ProgressView';
+import { StepPage, findStep } from './components/StepPage';
 import { DamagedDataNotice, SaveFailedNotice, UnreadDataScreen } from './components/StorageNotices';
 import { TodayView } from './components/TodayView';
 import { UnfinishedWorkoutScreen } from './components/UnfinishedWorkoutScreen';
@@ -37,8 +38,9 @@ const TABS = [
   { key: 'paths', icon: Compass },
   { key: 'progress', icon: BarChart3 },
 ] as const;
-/** What is in the middle of the app. The profile lies over the tab. */
-type Screen = TabKey | 'profile';
+/** A page lies over the tab, or over another page. Back closes it. */
+type Page = 'profile' | 'step' | 'levelForm';
+type Screen = TabKey | Page;
 
 /** In `npm run dev` and in the test app. A normal build does not contain it: e2e/build.spec.ts checks that. */
 const ComponentPage =
@@ -69,23 +71,27 @@ interface LoadedAppProps {
 }
 
 function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps) {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['common', 'paths', 'levelForm']);
   const [state, setState] = useState<AppState>(initialState);
   const [showDamaged, setShowDamaged] = useState(damaged);
   const [saveFailed, setSaveFailed] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('today');
-  const [profileOpen, setProfileOpen] = useState(false);
-  const screen: Screen = profileOpen ? 'profile' : activeTab;
+  /** The newest last. */
+  const [pages, setPages] = useState<Page[]>(initialState.profile.calibrated ? [] : ['levelForm']);
+  const [stepId, setStepId] = useState('');
+  const page = pages.at(-1);
+  const screen: Screen = page ?? activeTab;
   /** A tab that was opened stays there, hidden: with what is open in it, and its place. */
   const [openedTabs, setOpenedTabs] = useState<TabKey[]>(['today']);
-  const scrolledTo = useRef<Partial<Record<Screen, number>>>({});
+  /** Where a screen was when another one came over it. */
+  const places = useRef<Partial<Record<Screen, { top: number; focus: Element | null }>>>({});
+  const pageClosed = useRef(false);
   const [activePath, setActivePath] = useState<PathKey>('skills');
   const [activeWorkout, setActiveWorkout] = useState<WorkoutPlan | null>(null);
   const [unfinished, setUnfinished] = useState(initialUnfinished);
   // The running workout. Not null: it is not in the history yet, so its saved copy must stay.
   const progressRef = useRef(initialUnfinished);
   const [progressFailed, setProgressFailed] = useState(false);
-  const [showCalibration, setShowCalibration] = useState(!initialState.profile.calibrated);
   const [showComponents, setShowComponents] = useState(window.location.hash === '#components');
   const [toast, setToast] = useState<string | null>(null);
 
@@ -114,22 +120,37 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     if (state !== initialState) persist(state);
   }, [state, initialState]);
 
-  const show = (next: Screen) => {
-    scrolledTo.current[screen] = window.scrollY;
-    setProfileOpen(next === 'profile');
-    if (next === 'profile') {
-      scrolledTo.current.profile = 0;
-      return;
-    }
-    setActiveTab(next);
-    setOpenedTabs((opened) => (opened.includes(next) ? opened : [...opened, next]));
+  const keepPlace = () => {
+    places.current[screen] = { top: window.scrollY, focus: document.activeElement };
+  };
+
+  const show = (tab: TabKey) => {
+    keepPlace();
+    setPages([]);
+    setActiveTab(tab);
+    setOpenedTabs((opened) => (opened.includes(tab) ? opened : [...opened, tab]));
+  };
+
+  const openPage = (next: Page) => {
+    keepPlace();
+    delete places.current[next];
+    setPages((open) => [...open, next]);
+  };
+
+  const closePage = () => {
+    pageClosed.current = true;
+    setPages((open) => open.slice(0, -1));
   };
 
   useLayoutEffect(() => {
-    window.scrollTo(0, scrolledTo.current[screen] ?? 0);
+    const place = places.current[screen];
+    window.scrollTo(0, place?.top ?? 0);
+    // Back to the button that opened the page.
+    if (pageClosed.current && place?.focus instanceof HTMLElement) place.focus.focus({ preventScroll: true });
+    pageClosed.current = false;
   }, [screen]);
 
-  useBack(profileOpen, () => show(activeTab));
+  useBack(page !== undefined, closePage);
   useBackButton(() => (activeTab === 'today' ? minimizeApp() : show('today')));
 
   const showToast = (message: string) => {
@@ -157,7 +178,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     if (path === activePath) return;
     // Another path: its beginning.
     setActivePath(path);
-    scrolledTo.current.paths = 0;
+    delete places.current.paths;
   };
 
   const handleToggleSkillStep = (stepId: string) => {
@@ -262,7 +283,8 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     showToast(t('toast.workout', { xp: session.xpEarned }));
   };
 
-  const handleSaveCalibration = (answers: Calibration) => {
+  const handleSaveLevel = (answers: LevelAnswers) => {
+    closePage();
     const calc = calculateCalibration(answers.maxPullUps, answers.maxDips, answers.handstandBaseline);
     setState((prev) => {
       const mergedMastered = Array.from(
@@ -320,7 +342,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     deleteCopies();
     setShowDamaged(false);
     setState({ ...fresh, theme: state.theme });
-    setShowCalibration(true);
+    openPage('levelForm');
     showToast(t('toast.deleted'));
   };
 
@@ -329,13 +351,13 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     showToast(t('toast.imported'));
   };
 
-  const views: Record<Screen, () => ReactNode> = {
+  const views: Record<TabKey | 'profile', () => ReactNode> = {
     today: () => (
       <TodayView
         state={state}
         onSetFocus={handleSetFocus}
         onStartWorkout={handleStartWorkout}
-        onOpenCalibration={() => setShowCalibration(true)}
+        onOpenLevelForm={() => openPage('levelForm')}
         onJumpToPath={handleJumpToPath}
         onNavigateTab={show}
       />
@@ -345,7 +367,10 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
         state={state}
         activePath={activePath}
         onChangePath={setActivePath}
-        onToggleSkillStep={handleToggleSkillStep}
+        onOpenStep={(id) => {
+          setStepId(id);
+          openPage('step');
+        }}
         onToggleCircuitComplete={handleToggleCircuitComplete}
         onLogWeightedPr={handleLogWeightedPr}
         saveFailed={saveFailed}
@@ -364,7 +389,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     profile: () => (
       <ProfileView
         state={state}
-        onOpenLevelForm={() => setShowCalibration(true)}
+        onOpenLevelForm={() => openPage('levelForm')}
         onChangeTheme={(theme) => setState((prev) => ({ ...prev, theme }))}
         onChangeSound={(soundEnabled) => setState((prev) => ({ ...prev, soundEnabled }))}
         onExported={(lastBackup) => setState((prev) => ({ ...prev, lastBackup }))}
@@ -404,9 +429,14 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     );
   }
 
-  const damagedNotice = showDamaged ? (
-    <DamagedDataNotice onClose={() => setShowDamaged(false)} />
-  ) : null;
+  const fullPage = page === 'step' || page === 'levelForm';
+  const stepNumber = () => {
+    const { roadmap, step } = findStep(stepId);
+    return t('paths:stepOf', { order: step.order, count: roadmap.steps.length });
+  };
+  const title = page === 'step' ? stepNumber() : page === 'levelForm' ? t('levelForm:title') : t('openProfile');
+  // The title of a step is in the page itself: it may be long.
+  const PageTitle = page === 'step' ? 'p' : 'h1';
 
   const saveFailedNotice = saveFailed ? <SaveFailedNotice onRetry={handleRetrySave} /> : null;
 
@@ -414,10 +444,10 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     <div className="app-width relative flex min-h-dvh flex-col bg-page text-text">
       <TopBar
         start={
-          profileOpen ? (
+          page ? (
             <div className="-ms-3 flex items-center">
-              <IconButton icon={ArrowLeft} label={t('back')} onClick={() => show(activeTab)} className="rtl:-scale-x-100" />
-              <h1 className="font-display text-heading font-black text-text">{t('openProfile')}</h1>
+              <IconButton icon={ArrowLeft} label={t('back')} onClick={closePage} className="rtl:-scale-x-100" />
+              <PageTitle className="font-display text-heading font-black text-text">{title}</PageTitle>
             </div>
           ) : (
             <button type="button" onClick={() => show('today')} className="min-h-12 font-display text-heading font-black text-text">
@@ -426,37 +456,57 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
           )
         }
         end={
-          !profileOpen && (
+          !page && (
             <>
               <span className="text-sm font-bold text-muted">{t('level', { level: levelInfo.level })}</span>
-              <IconButton icon={CircleUser} label={t('openProfile')} onClick={() => show('profile')} className="-me-3" />
+              <IconButton icon={CircleUser} label={t('openProfile')} onClick={() => openPage('profile')} className="-me-3" />
             </>
           )
         }
         notice={saveFailedNotice}
       />
 
-      <main className="flex-1 px-4 pt-4">
-        {damagedNotice}
-        {openedTabs.map((tab) => (
-          <Activity key={tab} mode={tab === screen ? 'visible' : 'hidden'}>
-            {views[tab]()}
-          </Activity>
-        ))}
-        {profileOpen && views.profile()}
-        {ComponentPage && profileOpen && (
-          <Button className="mb-6 w-full" onClick={() => setShowComponents(true)}>
-            Component page (test app only)
-          </Button>
-        )}
-      </main>
+      {showDamaged && (
+        <div className="px-4 pt-4">
+          <DamagedDataNotice onClose={() => setShowDamaged(false)} />
+        </div>
+      )}
 
-      <TabBar
-        label={t('tabs.label')}
-        items={TABS.map(({ key, icon }) => ({ key, icon, label: t(`tabs.${key}`) }))}
-        active={profileOpen ? null : activeTab}
-        onChange={show}
-      />
+      {/* What lies under a page stays as it is. */}
+      <Activity mode={fullPage ? 'hidden' : 'visible'}>
+        <main className="flex-1 px-4 pt-4">
+          {openedTabs.map((tab) => (
+            <Activity key={tab} mode={tab === screen ? 'visible' : 'hidden'}>
+              {views[tab]()}
+            </Activity>
+          ))}
+          {pages.includes('profile') && views.profile()}
+          {ComponentPage && page === 'profile' && (
+            <Button className="mb-6 w-full" onClick={() => setShowComponents(true)}>
+              Component page (test app only)
+            </Button>
+          )}
+        </main>
+        <TabBar
+          label={t('tabs.label')}
+          items={TABS.map(({ key, icon }) => ({ key, icon, label: t(`tabs.${key}`) }))}
+          active={page ? null : activeTab}
+          onChange={show}
+        />
+      </Activity>
+
+      {page === 'step' && (
+        <StepPage
+          state={state}
+          stepId={stepId}
+          onToggleMastered={handleToggleSkillStep}
+          onTrain={(plan) => {
+            closePage();
+            handleStartWorkout(plan);
+          }}
+        />
+      )}
+      {page === 'levelForm' && <LevelForm profile={state.profile} onSave={handleSaveLevel} />}
 
       {/* Focused Outdoor Workout Player */}
       {activeWorkout && (
@@ -473,15 +523,6 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
           saveFailedNotice={saveFailedNotice}
           onComplete={handleCompleteWorkout}
           onFinish={handleFinishWorkout}
-        />
-      )}
-
-      {/* Level Calibration Bottom Sheet */}
-      {showCalibration && (
-        <CalibrationSheet
-          profile={state.profile}
-          onClose={() => setShowCalibration(false)}
-          onSave={handleSaveCalibration}
         />
       )}
 

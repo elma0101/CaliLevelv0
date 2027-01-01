@@ -1,4 +1,4 @@
-import { expect, openApp, openProfile, startWorkout, tabButton, test } from './helpers';
+import { expect, openApp, openProfile, pathButton, startWorkout, tabButton, test } from './helpers';
 import { weakTexts } from './rules';
 
 for (const theme of ['daylight', 'night'] as const) {
@@ -15,9 +15,13 @@ for (const theme of ['daylight', 'night'] as const) {
     await page.keyboard.press('Escape');
     await tabButton(page, 'Paths').click();
     for (const path of ['Skills', 'Endurance', 'Weighted']) {
-      await page.getByRole('tab', { name: path }).click();
+      await pathButton(page, path).click();
       await check(path);
     }
+    await pathButton(page, 'Skills').click();
+    await page.getByRole('button', { name: /Base.*3 exercises/ }).click();
+    await check('step');
+    await page.keyboard.press('Escape');
     await tabButton(page, 'Progress').click();
     await check('Progress');
     await openProfile(page);

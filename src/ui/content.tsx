@@ -1,15 +1,33 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronRight, CircleCheck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 export type Tone = 'signal' | 'park' | 'iron';
 
 const CARD = 'w-full rounded-2xl border border-line bg-card text-start text-text';
 
+/** One of several that can be chosen: a thick border, and a check that the card shows with `Chosen`. */
+const SELECTED = 'border-signal ring-2 ring-signal';
+
+export const Chosen = ({ className = 'text-signal-text' }: { className?: string }) => <CircleCheck className={`size-5 shrink-0 ${className}`} />;
+
+interface CardProps {
+  onClick?: () => void;
+  /** For one of several cards to choose from. */
+  selected?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
 /** With `onClick`, the whole card is a button. */
-export function Card({ onClick, className = 'p-4', children }: { onClick?: () => void; className?: string; children: ReactNode }) {
+export function Card({ onClick, selected, className = 'p-4', children }: CardProps) {
   if (!onClick) return <section className={`${CARD} ${className}`}>{children}</section>;
   return (
-    <button type="button" onClick={onClick} className={`${CARD} flex min-h-12 flex-col items-stretch justify-between transition pressed:scale-[0.98] pressed:bg-page ${className}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={`${CARD} flex min-h-12 flex-col items-stretch justify-between transition pressed:scale-[0.98] pressed:bg-page ${selected ? SELECTED : ''} ${className}`}
+    >
       {children}
     </button>
   );
@@ -28,7 +46,7 @@ interface RowProps {
   children?: ReactNode;
 }
 
-/** In a card with `divide-y divide-line`. With `children`, it opens and closes. */
+/** In a card with `divide-y divide-line`. With `children`, it opens and closes. With only `onClick`, it opens a page. */
 export function Row({ start, title, detail, end, onClick, open = false, children }: RowProps) {
   const Element = onClick ? 'button' : 'div';
   return (
@@ -46,6 +64,7 @@ export function Row({ start, title, detail, end, onClick, open = false, children
           </span>
           {end !== undefined && <span>{end}</span>}
         </span>
+        {onClick && children === undefined && <ChevronRight className="size-5 shrink-0 text-muted rtl:-scale-x-100" />}
         {children !== undefined && (
           <ChevronDown className={`size-5 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
         )}
@@ -62,13 +81,20 @@ interface PictureCardProps {
   top?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** With it, the whole picture is a button. */
+  onClick?: () => void;
+  selected?: boolean;
 }
 
 /** Each text brings its own dark layer: it can be read on a white photo, and the rest of the photo stays clear. */
-export function PictureCard({ src, alt, top, children, className = 'min-h-64' }: PictureCardProps) {
+export function PictureCard({ src, alt, top, children, className = 'min-h-64', onClick, selected }: PictureCardProps) {
   const [missing, setMissing] = useState(false);
+  const Element = onClick ? 'button' : 'section';
   return (
-    <section className={`relative isolate flex flex-col justify-between overflow-hidden rounded-2xl bg-photo text-on-photo ${className}`}>
+    <Element
+      {...(onClick && { type: 'button' as const, onClick, 'aria-pressed': selected })}
+      className={`relative isolate flex flex-col items-stretch justify-between overflow-hidden rounded-2xl bg-photo text-start text-on-photo ${selected ? SELECTED : ''} ${className}`}
+    >
       {missing ? (
         <div className="concrete-grid absolute inset-0 -z-20" />
       ) : (
@@ -88,7 +114,21 @@ export function PictureCard({ src, alt, top, children, className = 'min-h-64' }:
         <div className="absolute inset-x-0 bottom-full -z-10 h-12 bg-gradient-to-t from-scrim/60 to-transparent" />
         {children}
       </div>
-    </section>
+    </Element>
+  );
+}
+
+/** Names with their values, one on a line. */
+export function Values({ items }: { items: { name: string; value: ReactNode }[] }) {
+  return (
+    <dl className="divide-y divide-line">
+      {items.map(({ name, value }) => (
+        <div key={name} className="flex flex-wrap items-baseline justify-between gap-x-3 py-3 text-base">
+          <dt className="text-muted">{name}</dt>
+          <dd className="font-semibold text-text">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

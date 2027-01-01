@@ -62,6 +62,9 @@ export const savedWorkout = (page: Page): Promise<string | null> => page.evaluat
 export const tabButton = (page: Page, tab: Tab) => page.getByRole('navigation').getByRole('button', { name: tab });
 export const levelForm = (page: Page) => page.getByRole('heading', { name: 'Find your level' });
 
+/** One of Skills, Endurance and Weighted, on the Paths tab. */
+export const pathButton = (page: Page, name: string) => page.getByRole('group', { name: /Training path/ }).getByRole('button', { name });
+
 export const openProfile = (page: Page) => page.getByRole('banner').getByRole('button', { name: /Profile/ }).click();
 export const choose = (page: Page, text: string) =>
   page.getByLabel(/Backup file/).setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(text) });

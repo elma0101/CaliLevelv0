@@ -27,7 +27,7 @@ A component uses only these tokens, for example `bg-card` or `text-muted`. Each 
 
 - Text needs 4.5 : 1. Icons, and borders that are the only sign of something, need 3 : 1.
 - A new pair of text and background goes into the list in `src/theme.test.ts`.
-- `e2e/contrast.spec.ts` measures every text of the tabs, the level form and the workout where it really is. `e2e/design.spec.ts` does it for Today and the components, also on pictures.
+- `e2e/contrast.spec.ts` measures every text of the tabs, the level form and the workout where it really is. `e2e/design.spec.ts` does it for every screen except the workout, and for the components, also on pictures.
 
 ## Rules
 
@@ -57,9 +57,10 @@ In `src/ui/`. Look at them with `npm run dev` at `/#components`, or in the test 
 |---|---|
 | `Button` | `main`: the next thing to do, one on a screen. `secondary`, `quiet` (only text), `danger` (deletes) |
 | `IconButton` | An icon only, with a `label` |
-| `Card` | A group. With `onClick` the whole card is a button |
-| `Row` | A line in a card. With `children` it opens |
-| `PictureCard` | Text on a photo: readable on a white photo and without one |
+| `Card` | A group. With `onClick` the whole card is a button. With `selected` it is the chosen one of several: show `Chosen` in it |
+| `Row` | A line in a card. With `children` it opens. With only `onClick` it opens a page, and has an arrow |
+| `Values` | Names with their values, one on a line: my training, a circuit, the calculator |
+| `PictureCard` | Text on a photo: readable on a white photo and without one. `onClick` and `selected` as in `Card` |
 | `NumberTile` | A number with a label. Put them in a `flex flex-wrap` |
 | `ProgressBar` | `signal`, `park` or `iron` |
 | `Label` | What something belongs to |
@@ -67,17 +68,20 @@ In `src/ui/`. Look at them with `npm run dev` at `/#components`, or in the test 
 | `Stepper` | − and + |
 | `TextField` | With a hint or an error. An example is a hint: a placeholder is cut with large text |
 | `TopBar`, `TabBar` | The frame of the app |
+| `ActionBar` | The main button of a page without tabs. Always visible, also above the keyboard |
 | `BottomSheet` | Back closes it, the focus stays inside, the `footer` stays visible above the keyboard |
 | `Notice` | Stays until its reason is gone |
 | `Toast` | Goes away by itself |
 | `Timer`, `SetMarks` | Training |
 
-Today, Progress, Profile, the top bar, the tab bar and the two storage notices use them. Paths, the level form and the workout follow in step 3.
+Every screen uses them, except the workout: it follows in part C of step 3.
 
 ## Layout
 
 - There is one layout, for the phone. A wide screen shows it in the centre, at most 480 px wide (`app-width`).
 - What is fixed to the screen also gets `app-width`, for example a sheet and the workout.
 - Three tabs: Today, Paths, Progress. Each keeps its place and what is open in it. Profile is a page over them, behind the button in the top bar.
+- **Sheet or page:** a sheet asks one short thing. What is long, or needs the keyboard and many buttons, is a page: a step, the level form. Such a page has the way back in the top bar and an `ActionBar` in place of the tabs. Back returns to the same place, and to the button that opened it.
+- A safety warning is never folded away, and comes before the instructions.
 - Back closes what is open first, then goes to Today, then leaves the app.
 - The top bar and the tab bar are `sticky`, so they have their own room in the page and never cover its end.

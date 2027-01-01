@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { version } from '../../package.json';
 import { SKILL_ROADMAPS, countMasteredSteps, computeLevelFromXp, getBestPr, getLevelTitle } from '../data/calilevelData';
 import type { AppState, ThemeMode } from '../types';
-import { BottomSheet, Button, Card, Choices } from '../ui';
+import { BottomSheet, Button, Card, Choices, Values } from '../ui';
 import { BackupSection, Message, useExport, type BackupActions } from './BackupSection';
 
 interface ProfileViewProps extends BackupActions {
@@ -35,22 +35,19 @@ export function ProfileView({ state, onOpenLevelForm, onChangeTheme, onChangeSou
 
       <Card>
         <h2 className="font-display text-heading font-extrabold">{t('training.title')}</h2>
-        <dl className="mt-1 divide-y divide-line">
-          {[
-            [t('training.bodyweight'), <span className="number">{t('training.kg', { kg: profile.bodyweightKg })}</span>],
-            [t('training.pullups'), profile.maxPullUps],
-            [t('training.dips'), profile.maxDips],
-            [
-              t('training.how'),
-              profile.training === undefined ? t('training.unknown') : profile.training === 'weighted' ? t('training.withWeights') : t('training.withBodyweight'),
-            ],
-          ].map(([name, value]) => (
-            <div key={String(name)} className="flex flex-wrap items-baseline justify-between gap-x-3 py-3 text-base">
-              <dt className="text-muted">{name}</dt>
-              <dd className="font-semibold">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="mt-1">
+          <Values
+            items={[
+              { name: t('training.bodyweight'), value: <span className="number">{t('training.kg', { kg: profile.bodyweightKg })}</span> },
+              { name: t('training.pullups'), value: profile.maxPullUps },
+              { name: t('training.dips'), value: profile.maxDips },
+              {
+                name: t('training.how'),
+                value: profile.training === undefined ? t('training.unknown') : profile.training === 'weighted' ? t('training.withWeights') : t('training.withBodyweight'),
+              },
+            ]}
+          />
+        </div>
         <Button className="mt-2 w-full" onClick={onOpenLevelForm}>
           {t('training.change')}
         </Button>

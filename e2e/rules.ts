@@ -51,7 +51,7 @@ export async function weakTextsOnPictures(page: Page): Promise<string[]> {
   const size = page.viewportSize()!;
   // Higher than every picture: otherwise Playwright moves the page while it takes the screenshot.
   await page.setViewportSize({ width: size.width, height: 1600 });
-  const pictures = page.locator('section:has(> img), section:has(> .concrete-grid)').filter({ visible: true });
+  const pictures = page.locator(':is(section, button):has(> img), :is(section, button):has(> .concrete-grid)').filter({ visible: true });
   for (let index = 0; index < (await pictures.count()); index++) {
     const picture = pictures.nth(index);
     const texts = await picture.evaluate((element) => {
@@ -59,8 +59,9 @@ export async function weakTextsOnPictures(page: Page): Promise<string[]> {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       const found = [];
       while (walker.nextNode()) {
-        // A button has its own colour: `weakTexts` measures it.
-        if (!walker.currentNode.textContent!.trim() || walker.currentNode.parentElement!.closest('button')) continue;
+        // A button on the picture has its own colour: `weakTexts` measures it.
+        const button = walker.currentNode.parentElement!.closest('button');
+        if (!walker.currentNode.textContent!.trim() || (button && button !== element)) continue;
         const range = document.createRange();
         range.selectNodeContents(walker.currentNode);
         for (const box of range.getClientRects()) {
@@ -69,7 +70,7 @@ export async function weakTextsOnPictures(page: Page): Promise<string[]> {
       }
       return found;
     });
-    const image = await picture.screenshot({ style: 'section * { color: transparent !important; } header, nav { visibility: hidden; }' });
+    const image = await picture.screenshot({ style: 'section *, button * { color: transparent !important; } header, nav, .sticky { visibility: hidden; }' });
     weak.push(
       ...(await page.evaluate(
         async ([source, boxes]) => {
@@ -170,7 +171,7 @@ export function brokenRules(page: Page, scale: number): Promise<string[]> {
       }
     }
 
-    for (const control of scope.querySelectorAll<HTMLElement>('button, input, a')) {
+    for (const control of scope.querySelectorAll<HTMLElement>('button, input, a, summary')) {
       if (!control.checkVisibility()) continue;
       const name = control.getAttribute('aria-label') ?? (control.textContent!.trim() || (control as HTMLInputElement).labels?.[0]?.textContent);
       if (!name) broken.add(`a control without a name: ${control.outerHTML.slice(0, 80)}`);
