@@ -50,23 +50,26 @@ interface StepperProps {
   max: number;
   decreaseLabel: string;
   increaseLabel: string;
+  /** For training: it can be read and hit at arm's length. */
+  large?: boolean;
   onChange: (value: number) => void;
 }
 
-export function Stepper({ label, value, text = String(value), step = 1, min, max, decreaseLabel, increaseLabel, onChange }: StepperProps) {
-  const ref = useShrink();
+export function Stepper({ label, value, text = String(value), step = 1, min, max, decreaseLabel, increaseLabel, large = false, onChange }: StepperProps) {
+  const ref = useShrink(large ? 76 : undefined);
+  const button = large ? 'size-16 [&_svg]:size-7' : 'size-14';
   const move = (by: number) => onChange(Math.min(max, Math.max(min, Math.round((value + by) * 10) / 10)));
   return (
     <div role="group" aria-label={label} className="text-text">
-      <div className="text-center text-sm font-medium text-muted">{label}</div>
+      <div className={`text-center ${large ? 'text-lg leading-tight font-bold' : 'text-sm font-medium text-muted'}`}>{label}</div>
       <div className="mt-1 flex items-center gap-2">
-        <IconButton outlined icon={Minus} label={decreaseLabel} disabled={value <= min} onClick={() => move(-step)} className="size-14" />
-        <div aria-live="polite" className="flex min-w-0 flex-1 items-center justify-center font-mono text-4xl font-bold">
+        <IconButton outlined icon={Minus} label={decreaseLabel} disabled={value <= min} onClick={() => move(-step)} className={button} />
+        <div aria-live="polite" className={`flex min-w-0 flex-1 items-center justify-center font-mono font-bold ${large ? 'text-6xl leading-none' : 'text-4xl'}`}>
           <span ref={ref} className="number shrink-0 whitespace-nowrap">
             {text}
           </span>
         </div>
-        <IconButton outlined icon={Plus} label={increaseLabel} disabled={value >= max} onClick={() => move(step)} className="size-14" />
+        <IconButton outlined icon={Plus} label={increaseLabel} disabled={value >= max} onClick={() => move(step)} className={button} />
       </div>
     </div>
   );

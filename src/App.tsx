@@ -40,7 +40,7 @@ const TABS = [
 ] as const;
 /** A page lies over the tab, or over another page. Back closes it. */
 type Page = 'profile' | 'step' | 'levelForm';
-type Screen = TabKey | Page;
+type Screen = TabKey | Page | 'workout';
 
 /** In `npm run dev` and in the test app. A normal build does not contain it: e2e/build.spec.ts checks that. */
 const ComponentPage =
@@ -80,7 +80,6 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   const [pages, setPages] = useState<Page[]>(initialState.profile.calibrated ? [] : ['levelForm']);
   const [stepId, setStepId] = useState('');
   const page = pages.at(-1);
-  const screen: Screen = page ?? activeTab;
   /** A tab that was opened stays there, hidden: with what is open in it, and its place. */
   const [openedTabs, setOpenedTabs] = useState<TabKey[]>(['today']);
   /** Where a screen was when another one came over it. */
@@ -88,6 +87,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   const pageClosed = useRef(false);
   const [activePath, setActivePath] = useState<PathKey>('skills');
   const [activeWorkout, setActiveWorkout] = useState<WorkoutPlan | null>(null);
+  const screen: Screen = activeWorkout ? 'workout' : (page ?? activeTab);
   const [unfinished, setUnfinished] = useState(initialUnfinished);
   // The running workout. Not null: it is not in the history yet, so its saved copy must stay.
   const progressRef = useRef(initialUnfinished);
@@ -247,6 +247,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   };
 
   const handleStartWorkout = (plan: WorkoutPlan) => {
+    keepPlace();
     progressRef.current = null;
     setProgressFailed(false);
     setActiveWorkout(plan);
@@ -260,6 +261,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   const handleCancelWorkout = () => {
     progressRef.current = null;
     clearWorkout();
+    pageClosed.current = true;
     setActiveWorkout(null);
   };
 
@@ -442,73 +444,75 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
 
   return (
     <div className="app-width relative flex min-h-dvh flex-col bg-page text-text">
-      <TopBar
-        start={
-          page ? (
-            <div className="-ms-3 flex items-center">
-              <IconButton icon={ArrowLeft} label={t('back')} onClick={closePage} className="rtl:-scale-x-100" />
-              <PageTitle className="font-display text-heading font-black text-text">{title}</PageTitle>
-            </div>
-          ) : (
-            <button type="button" onClick={() => show('today')} className="min-h-12 font-display text-heading font-black text-text">
-              CaliLevel
-            </button>
-          )
-        }
-        end={
-          !page && (
-            <>
-              <span className="text-sm font-bold text-muted">{t('level', { level: levelInfo.level })}</span>
-              <IconButton icon={CircleUser} label={t('openProfile')} onClick={() => openPage('profile')} className="-me-3" />
-            </>
-          )
-        }
-        notice={saveFailedNotice}
-      />
-
-      {showDamaged && (
-        <div className="px-4 pt-4">
-          <DamagedDataNotice onClose={() => setShowDamaged(false)} />
-        </div>
-      )}
-
-      {/* What lies under a page stays as it is. */}
-      <Activity mode={fullPage ? 'hidden' : 'visible'}>
-        <main className="flex-1 px-4 pt-4">
-          {openedTabs.map((tab) => (
-            <Activity key={tab} mode={tab === screen ? 'visible' : 'hidden'}>
-              {views[tab]()}
-            </Activity>
-          ))}
-          {pages.includes('profile') && views.profile()}
-          {ComponentPage && page === 'profile' && (
-            <Button className="mb-6 w-full" onClick={() => setShowComponents(true)}>
-              Component page (test app only)
-            </Button>
-          )}
-        </main>
-        <TabBar
-          label={t('tabs.label')}
-          items={TABS.map(({ key, icon }) => ({ key, icon, label: t(`tabs.${key}`) }))}
-          active={page ? null : activeTab}
-          onChange={show}
+      {/* Nothing of the app can be read or pressed behind a workout. */}
+      <Activity mode={activeWorkout ? 'hidden' : 'visible'}>
+        <TopBar
+          start={
+            page ? (
+              <div className="-ms-3 flex items-center">
+                <IconButton icon={ArrowLeft} label={t('back')} onClick={closePage} className="rtl:-scale-x-100" />
+                <PageTitle className="font-display text-heading font-black text-text">{title}</PageTitle>
+              </div>
+            ) : (
+              <button type="button" onClick={() => show('today')} className="min-h-12 font-display text-heading font-black text-text">
+                CaliLevel
+              </button>
+            )
+          }
+          end={
+            !page && (
+              <>
+                <span className="text-sm font-bold text-muted">{t('level', { level: levelInfo.level })}</span>
+                <IconButton icon={CircleUser} label={t('openProfile')} onClick={() => openPage('profile')} className="-me-3" />
+              </>
+            )
+          }
+          notice={saveFailedNotice}
         />
+
+        {showDamaged && (
+          <div className="px-4 pt-4">
+            <DamagedDataNotice onClose={() => setShowDamaged(false)} />
+          </div>
+        )}
+
+        {/* What lies under a page stays as it is. */}
+        <Activity mode={fullPage ? 'hidden' : 'visible'}>
+          <main className="flex-1 px-4 pt-4">
+            {openedTabs.map((tab) => (
+              <Activity key={tab} mode={tab === screen ? 'visible' : 'hidden'}>
+                {views[tab]()}
+              </Activity>
+            ))}
+            {pages.includes('profile') && views.profile()}
+            {ComponentPage && page === 'profile' && (
+              <Button className="mb-6 w-full" onClick={() => setShowComponents(true)}>
+                Component page (test app only)
+              </Button>
+            )}
+          </main>
+          <TabBar
+            label={t('tabs.label')}
+            items={TABS.map(({ key, icon }) => ({ key, icon, label: t(`tabs.${key}`) }))}
+            active={page ? null : activeTab}
+            onChange={show}
+          />
+        </Activity>
+
+        {page === 'step' && (
+          <StepPage
+            state={state}
+            stepId={stepId}
+            onToggleMastered={handleToggleSkillStep}
+            onTrain={(plan) => {
+              closePage();
+              handleStartWorkout(plan);
+            }}
+          />
+        )}
+        {page === 'levelForm' && <LevelForm profile={state.profile} onSave={handleSaveLevel} />}
       </Activity>
 
-      {page === 'step' && (
-        <StepPage
-          state={state}
-          stepId={stepId}
-          onToggleMastered={handleToggleSkillStep}
-          onTrain={(plan) => {
-            closePage();
-            handleStartWorkout(plan);
-          }}
-        />
-      )}
-      {page === 'levelForm' && <LevelForm profile={state.profile} onSave={handleSaveLevel} />}
-
-      {/* Focused Outdoor Workout Player */}
       {activeWorkout && (
         <WorkoutPlayer
           plan={activeWorkout}

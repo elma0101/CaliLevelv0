@@ -28,15 +28,14 @@ function contrast(a: string, b: string): number {
 const SURFACES = ['page', 'card', 'control'];
 /** Text, and where it is. 4.5 : 1. */
 const TEXT: Record<string, string[]> = {
-  text: [...SURFACES, 'signal-soft', 'park-soft', 'iron-soft'],
-  muted: [...SURFACES, 'signal-soft', 'park-soft', 'iron-soft'],
+  text: [...SURFACES, 'signal-soft'],
+  muted: [...SURFACES, 'signal-soft'],
   'signal-text': [...SURFACES, 'signal-soft'],
-  park: [...SURFACES, 'park-soft'],
-  iron: [...SURFACES, 'iron-soft'],
+  park: SURFACES,
+  iron: SURFACES,
   danger: SURFACES,
-  'on-fill': ['signal-fill', 'park-fill', 'iron-fill'],
+  'on-fill': ['signal-fill', 'park-fill'],
   'on-strong': ['strong'],
-  'on-danger': ['danger'],
   'on-photo': ['photo'],
   'on-photo-muted': ['photo'],
   'on-photo-signal': ['photo'],
@@ -48,7 +47,7 @@ const SHAPES: Record<string, string[]> = {
   'line-strong': SURFACES,
   strong: SURFACES,
   park: SURFACES,
-  iron: [...SURFACES, 'iron-soft'],
+  iron: SURFACES,
   danger: SURFACES,
   'on-photo-park': ['photo'],
 };

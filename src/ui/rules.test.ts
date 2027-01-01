@@ -7,7 +7,7 @@ const screens = [
   'src/App.tsx',
   ...[
     'BackupSection', 'EndurancePath', 'Goals', 'LevelForm', 'PathsView', 'ProfileView', 'ProgressView', 'RecordsChart',
-    'RoadmapContent', 'SkillsPath', 'StepPage', 'TodayView', 'WeightedPath',
+    'RoadmapContent', 'SkillsPath', 'StepPage', 'StorageNotices', 'TodayView', 'UnfinishedWorkoutScreen', 'WeightedPath', 'WorkoutPlayer',
   ].map((name) => `src/components/${name}.tsx`),
 ];
 

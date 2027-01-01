@@ -7,7 +7,7 @@ export function EasierNote({ text }: { text?: string }) {
   const { t } = useTranslation();
   if (!text) return null;
   return (
-    <p className="mt-2 rounded-xl border border-park px-3 py-2 text-sm leading-snug text-text">
+    <p className="mt-2 rounded-xl border border-park px-3 py-2 text-base leading-snug text-text">
       <strong className="font-semibold">{t('easier')} </strong>
       {text}
     </p>
@@ -18,8 +18,8 @@ export function SafetyNotes({ items }: { items?: string[] }) {
   const { t } = useTranslation();
   if (!items?.length) return null;
   return (
-    <div className="mt-2 flex gap-2 rounded-xl border border-danger px-3 py-2 text-sm leading-snug text-text">
-      <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
+    <div className="mt-2 flex gap-2 rounded-xl border border-danger px-3 py-2 text-base leading-snug text-text">
+      <AlertTriangle aria-hidden="true" className="mt-px size-5 shrink-0 text-danger" />
       <p>
         <strong className="font-semibold">{t('safety')} </strong>
         {items.join(' ')}

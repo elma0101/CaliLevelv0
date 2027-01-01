@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { createInitialState } from '../src/data/calilevelData';
 import { contentOf } from './content';
-import { choose, expect, levelForm, openApp, openProfile, pathButton, savedState, tabButton, test } from './helpers';
+import { canFillStorage, choose, expect, fillStorage, levelForm, openApp, openProfile, pathButton, savedState, tabButton, test } from './helpers';
 import { TEST_APP_PORT } from './ports';
 import { brokenRules, unmarkedTexts, weakTexts, weakTextsOnPictures } from './rules';
 import { USERS } from './users';
@@ -140,6 +140,66 @@ for (const dark of [false, true]) {
         });
       }
 
+      test(`the workout: ${name}`, async ({ page }) => {
+        const { theme: _, ...state } = USERS.normal;
+        await canFillStorage(page);
+        // No dip yet: the easier version.
+        await openApp(page, { ...state, profile: { ...state.profile, maxDips: 0 }, theme: dark ? 'night' : 'daylight' }, { testLanguage: rtl });
+        await show(page, { dark, large });
+        const button = (words: RegExp) => page.getByRole('button', { name: words }).filter({ visible: true }).first();
+        const checkAll = async (screen: string) => {
+          await test.step(screen, async () => {
+            await check(page, large);
+            if (rtl) await checkWords(page);
+          });
+        };
+        const leave = async () => {
+          await button(/Exit/).click();
+          await checkAll('exit');
+          await button(/Leave without saving/).click();
+        };
+        await button(/Start workout/).click();
+        await checkAll('reps');
+        await button(/Skip exercise/).click();
+        await checkAll('the easier version');
+        await leave();
+        await tabButton(page, 'Paths').click();
+        await button(/Control.*3 exercises/).click();
+        await button(/Train this step/).click();
+        for (let i = 0; i < 4; i++) await button(/Skip exercise/).click();
+        await checkAll('a long name and a warning');
+        await button(/Complete set/).click();
+        await checkAll('rest');
+        await leave();
+        await button(/Handstand/).click();
+        await button(/Chest-to-Wall Line Hold/).click();
+        await button(/Train this step/).click();
+        await checkAll('hold');
+        await leave();
+        await pathButton(page, 'Weighted').click();
+        await button(/Start Strength/).click();
+        for (let i = 0; i < 8; i++) await button(/Increase weight/).click();
+        await button(/Increase weight/).evaluate((plus: HTMLElement) => { for (let i = 0; i < 24; i++) plus.click(); });
+        await checkAll('load');
+        await button(/Complete set/).click();
+        await page.reload();
+        await show(page, { dark, large });
+        await button(/Delete/).click();
+        await checkAll('not finished');
+        await button(/Continue/).click();
+        await fillStorage(page, true);
+        await button(/Complete set/).click();
+        await expect(page.getByRole('alert')).toBeVisible();
+        await checkAll('not saved');
+        await button(/Skip rest/).click();
+        await button(/Skip exercise/).click();
+        await checkAll('summary, not saved');
+        await fillStorage(page, false);
+        await button(/Try again/).click();
+        await expect(page.getByText(/Workout logged/)).toBeVisible();
+        await checkAll('summary');
+      });
+
       test(`component page: ${name}`, async ({ page }) => {
         await page.goto(`http://localhost:${TEST_APP_PORT}/#components`);
         await expect(page.getByRole('heading', { name: 'Components' })).toBeVisible();
@@ -169,22 +229,6 @@ test('the check of the words notices one that was forgotten', async ({ page }) =
     document.querySelector('h1')!.insertAdjacentHTML('afterend', '<p>Forgotten words</p><button aria-label="Forgotten label">⟦Right⟧</button>');
   });
   expect(await unmarkedTexts(page, contentOf((await savedState(page))!))).toEqual(['Forgotten words', 'Forgotten label']);
-});
-
-test('in the test language, the workout has its marks too', async ({ page }) => {
-  await openApp(page, { ...USERS.normal, profile: { ...USERS.normal.profile, maxDips: 0 } }, { testLanguage: true });
-  const button = (name: RegExp) => page.getByRole('button', { name }).filter({ visible: true }).first();
-  await button(/Start workout/).click();
-  await checkWords(page);
-  await button(/Complete set/).click();
-  await checkWords(page);
-  await page.reload();
-  await expect(page.getByText(/Your workout is not finished/)).toBeVisible();
-  await checkWords(page);
-  await button(/Continue/).click();
-  const summary = page.getByText(/Work done/);
-  while (!(await summary.isVisible())) await button(/Skip exercise/).click();
-  await checkWords(page);
 });
 
 test('Start workout is visible without scrolling', async ({ page }) => {

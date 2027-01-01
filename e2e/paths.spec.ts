@@ -103,7 +103,7 @@ test('train a step, leave, and the list is there again', async ({ page }) => {
   await page.getByRole('button', { name: 'Train this step' }).click();
   await expect(page.getByText('Exercise 1 of 6')).toBeVisible();
   await page.getByRole('button', { name: 'Exit' }).click();
-  await page.getByRole('button', { name: 'Tap to exit' }).click();
+  await page.getByRole('button', { name: 'Leave without saving' }).click();
   await expect(heading(page, 'Training paths')).toBeVisible();
 });
 

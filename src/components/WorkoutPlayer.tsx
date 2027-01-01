@@ -1,18 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Check,
-  ChevronRight,
-  Minus,
-  Pause,
-  Play,
-  Plus,
-  RotateCcw,
-  Volume2,
-  VolumeX,
-  X,
-} from 'lucide-react';
-import { CompletedSession, SetRecord, WorkoutPlan, WorkoutProgress } from '../types';
+import { Check, ChevronRight, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
+import type { CompletedSession, SetRecord, WorkoutPlan, WorkoutProgress } from '../types';
+import { ActionBar, BottomSheet, Button, Card, IconButton, Label, NumberTile, ProgressBar, SetMarks, Stepper, Timer, TopBar, Values } from '../ui';
+import { useShrink } from '../ui/fit';
 import { playRestComplete, playSetDone } from '../utils/audio';
 import { minimizeApp, useBack } from '../utils/native';
 import { buildSession, countCompletedSets } from '../utils/workout';
@@ -37,6 +28,11 @@ interface WorkoutPlayerProps {
   onFinish: (session: CompletedSession) => void;
 }
 
+/** Over the whole screen. */
+const SCREEN = 'app-width fixed inset-0 z-50 flex flex-col bg-page text-text';
+const MAIN_BUTTON = 'min-h-16 w-full text-lg';
+const REST_BUTTON = 'min-h-14 flex-1 text-lg';
+
 export function WorkoutPlayer({
   plan,
   progress,
@@ -53,7 +49,7 @@ export function WorkoutPlayer({
   const [exIndex, setExIndex] = useState(progress?.exIndex ?? 0);
   const [setIndex, setSetIndex] = useState(progress?.setIndex ?? 0);
   const [elapsedSec, setElapsedSec] = useState(progress?.elapsedSec ?? 0);
-  const [confirmExit, setConfirmExit] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   // Per-exercise set logs
   const [records, setRecords] = useState<SetRecord[][]>(() =>
@@ -157,20 +153,10 @@ export function WorkoutPlayer({
     if (countCompletedSets(nextRecords) > 0) onProgress(progressAt(nextRecords, nextEx, nextSet));
   };
 
-  const withCurrentSet = (change: (set: SetRecord) => Partial<SetRecord>) =>
-    records.map((exSets, ei) =>
-      ei !== exIndex ? exSets : exSets.map((s, si) => (si !== setIndex ? s : { ...s, ...change(s) })),
-    );
+  const withCurrentSet = (change: Partial<SetRecord>) =>
+    records.map((exSets, ei) => (ei !== exIndex ? exSets : exSets.map((set, si) => (si !== setIndex ? set : { ...set, ...change }))));
 
-  const adjustValue = (delta: number) =>
-    goTo(withCurrentSet((s) => ({ value: Math.max(1, s.value + delta) })), exIndex, setIndex);
-
-  const adjustLoad = (delta: number) =>
-    goTo(
-      withCurrentSet((s) => ({ loadKg: Math.max(0, Math.round(((s.loadKg ?? 0) + delta) * 10) / 10) })),
-      exIndex,
-      setIndex,
-    );
+  const changeSet = (change: Partial<SetRecord>) => goTo(withCurrentSet(change), exIndex, setIndex);
 
   const complete = (nextRecords: SetRecord[][]) => {
     // Also the last set: it stays there until the history is saved.
@@ -184,7 +170,7 @@ export function WorkoutPlayer({
     playSetDone(soundEnabled);
     setHoldRunning(false);
 
-    const nextRecords = withCurrentSet(() => ({ completed: true }));
+    const nextRecords = withCurrentSet({ completed: true });
     const isLastSetOfEx = setIndex >= currentEx.sets - 1;
     const isLastEx = exIndex >= plan.exercises.length - 1;
 
@@ -217,365 +203,246 @@ export function WorkoutPlayer({
   const completedSetsSoFar = countCompletedSets(records);
   const progressPct = Math.round((completedSetsSoFar / Math.max(1, totalSetsPlanned)) * 100);
 
-  const overlayPos = 'app-width fixed inset-0 z-50';
+  const isLast = exIndex === plan.exercises.length - 1 && setIndex === currentEx.sets - 1;
 
-  // ---------------- SUMMARY SCREEN ----------------
   if (summarySession) {
     return (
-      <div className={`${overlayPos} flex flex-col justify-between overflow-y-auto bg-page pt-safe pb-safe px-5`}>
-        <div className="mx-auto flex h-full w-full flex-col justify-between py-4">
-          <div>
-            {!saveFailedNotice && (
-              <div className="text-xs font-semibold text-park">
-                {t('summary.logged')}
-              </div>
-            )}
-            <h1 className="font-display mt-1 text-6xl font-black leading-[0.9] text-text">
-              {t('summary.title')}
-            </h1>
-            {saveFailedNotice ? (
-              <div className="mt-4">{saveFailedNotice}</div>
-            ) : (
-              <p className="mt-2 text-sm text-muted">
-                {t('summary.saved', { title: summarySession.title })}
-              </p>
-            )}
-
-            <div className="mt-8 grid grid-cols-3 gap-3 border-y border-line py-6">
-              <div>
-                <div className="text-xs text-muted">{t('summary.time')}</div>
-                <div className="font-display font-mono-num mt-1 text-4xl font-black text-text">
-                  {formatTime(summarySession.durationSec)}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-muted">{t('summary.sets')}</div>
-                <div className="font-display font-mono-num mt-1 text-4xl font-black text-text">
-                  {summarySession.totalSetsCompleted}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-muted">{t('summary.xp')}</div>
-                <div className="font-display font-mono-num mt-1 text-4xl font-black text-signal-text">
-                  +{summarySession.xpEarned}
-                </div>
-              </div>
+      <div className={SCREEN}>
+        <main className="pt-safe flex-1 overflow-y-auto">
+          <div className="space-y-5 px-4 py-6">
+            <div>
+              {!saveFailedNotice && <Label tone="park">{t('summary.logged')}</Label>}
+              <h1 className="mt-1 font-display text-5xl leading-[0.95] font-black">{t('summary.title')}</h1>
+              {!saveFailedNotice && <p className="mt-2 text-base text-muted">{t('summary.saved', { title: summarySession.title })}</p>}
             </div>
-
-            <div className="mt-6 space-y-2">
-              {summarySession.exercises.map((ex, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between rounded-xl border border-line bg-card px-4 py-3 text-sm"
-                >
-                  <span className="font-semibold text-text">{ex.name}</span>
-                  <span className="font-mono-num text-xs text-muted">
-                    {t('common:sets', { count: ex.setsCompleted })} · {t(`common:amount.${ex.unit}`, { count: ex.bestValue })}
-                  </span>
-                </div>
-              ))}
+            {saveFailedNotice}
+            <div className="flex flex-wrap gap-3">
+              <NumberTile label={t('summary.time')} value={formatTime(summarySession.durationSec)} />
+              <NumberTile label={t('summary.sets')} value={summarySession.totalSetsCompleted} />
+              <NumberTile label={t('summary.xp')} value={`+${summarySession.xpEarned}`} />
             </div>
+            {summarySession.exercises.length > 0 && (
+              <Card className="px-4 py-1">
+                <Values
+                  items={summarySession.exercises.map((ex) => ({
+                    name: ex.name,
+                    value: (
+                      <>
+                        <bdi>{t('common:sets', { count: ex.setsCompleted })}</bdi> · <bdi>{t(`common:amount.${ex.unit}`, { count: ex.bestValue })}</bdi>
+                      </>
+                    ),
+                  }))}
+                />
+              </Card>
+            )}
           </div>
-
-          <button
-            onClick={() => onFinish(summarySession)}
-            className="mt-6 inline-flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-signal-fill px-6 text-base font-bold text-on-fill transition-transform active:scale-[0.98]"
-          >
+        </main>
+        <ActionBar>
+          <Button kind="main" className={MAIN_BUTTON} onClick={() => onFinish(summarySession)}>
             {t('summary.back')}
-          </button>
-        </div>
+          </Button>
+        </ActionBar>
       </div>
     );
   }
 
-  // ---------------- REST TIMER RING ----------------
-  const restPct = restTotal > 0 ? Math.max(0, Math.min(1, restRemaining / restTotal)) : 0;
-  const ringRadius = 96;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - restPct);
-
   return (
-    <div className={`${overlayPos} flex flex-col bg-page text-text`}>
-      {/* Compact Outdoor Top Bar */}
-      <div className="pt-safe border-b border-line bg-card px-4 py-3">
-        <div className="mx-auto flex items-center justify-between gap-3">
-          <button
-            onClick={() => {
-              if (confirmExit) {
-                onCancel();
-              } else {
-                setConfirmExit(true);
-                setTimeout(() => setConfirmExit(false), 3000);
-              }
-            }}
-            className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
-              confirmExit
-                ? 'bg-danger text-on-danger'
-                : 'bg-control text-text hover:bg-control'
-            }`}
-          >
-            <X className="h-4 w-4" />
-            {confirmExit ? t('exitSure') : t('exit')}
-          </button>
-
-          <div className="text-center">
-            <div className="font-mono-num text-sm font-bold text-text">
-              {formatTime(elapsedSec)}
+    <div className={SCREEN}>
+      <TopBar
+        start={
+          <Button icon={X} className="my-2 px-3" onClick={() => setLeaving(true)}>
+            {t('exit')}
+          </Button>
+        }
+        end={
+          <>
+            <div className="text-center leading-tight">
+              <div className="number font-mono text-base font-bold">{formatTime(elapsedSec)}</div>
+              <div className="text-sm text-muted">{t('sets', { done: completedSetsSoFar, count: totalSetsPlanned })}</div>
             </div>
-            <div className="text-[11px] text-muted">
-              {t('sets', { done: completedSetsSoFar, count: totalSetsPlanned })}
-            </div>
-          </div>
+            <IconButton icon={soundEnabled ? Volume2 : VolumeX} label={soundEnabled ? t('mute') : t('unmute')} onClick={onToggleSound} className="-me-3" />
+          </>
+        }
+        notice={
+          progressFailed && (
+            <p role="alert" className="text-sm font-semibold text-danger">
+              {t('notSaved')}
+            </p>
+          )
+        }
+      />
+      <ProgressBar percent={progressPct} />
 
-          <button
-            aria-label={soundEnabled ? t('mute') : t('unmute')}
-            onClick={onToggleSound}
-            className="flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-control text-text hover:bg-control"
-          >
-            {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-          </button>
-        </div>
-
-        {progressFailed && (
-          <p role="alert" className="mx-auto mt-2 text-sm font-semibold text-danger">
-            {t('notSaved')}
-          </p>
-        )}
-
-        {/* Hairline workout progress bar */}
-        <div className="mx-auto mt-3 h-1.5 overflow-hidden rounded-full bg-control">
-          <div
-            className="h-full rounded-full bg-signal transition-all duration-200"
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Main Outdoor Focus Area */}
-      <main className="mx-auto flex w-full flex-1 flex-col justify-between overflow-y-auto px-5 py-6">
-        {restActive ? (
-          <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
-            <div className="text-xs font-semibold text-signal-text">
-              {t('next', { name: currentEx.name })}
-            </div>
-            <div className="text-xs text-muted mt-1">
-              {t('set', { set: setIndex + 1, count: currentEx.sets })}
-            </div>
-
-            <div className="relative my-8 flex h-[228px] w-[228px] items-center justify-center">
-              <svg className="h-full w-full -rotate-90" viewBox="0 0 220 220">
-                <circle
-                  cx="110"
-                  cy="110"
-                  r={ringRadius}
-                  fill="none"
-                  className="stroke-control"
-                  strokeWidth="12"
-                />
-                <circle
-                  cx="110"
-                  cy="110"
-                  r={ringRadius}
-                  fill="none"
-                                    strokeWidth="12"
-                  strokeLinecap="round"
-                  strokeDasharray={ringCircumference}
-                  strokeDashoffset={ringOffset}
-                  className="stroke-signal transition-all duration-300"
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-mono-num text-6xl font-bold text-text">
-                  {restRemaining}
-                </span>
-                <span className="text-xs font-medium text-muted">
-                  {t('secondsLeft')}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setRestRemaining((v) => Math.max(0, v - 15))}
-                className="min-h-[50px] min-w-[82px] rounded-xl border border-line-strong bg-card px-4 text-sm font-bold text-text active:scale-95"
-              >
-                {t('less')}
-              </button>
-              <button
-                onClick={() => {
-                  setRestTotal((t) => Math.max(t, restRemaining + 15));
-                  setRestRemaining((v) => v + 15);
-                }}
-                className="min-h-[50px] min-w-[82px] rounded-xl border border-line-strong bg-card px-4 text-sm font-bold text-text active:scale-95"
-              >
-                {t('more')}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-1 flex-col justify-between gap-6">
-            <div>
-              <div className="flex items-center justify-between text-xs font-medium text-muted">
-                <span>
-                  {t('position', { exercise: exIndex + 1, exercises: plan.exercises.length, set: setIndex + 1, count: currentEx.sets })}
-                </span>
-                <button
-                  onClick={handleSkipExercise}
-                  className="inline-flex min-h-[36px] items-center gap-0.5 font-semibold text-text hover:text-text"
-                >
-                  {t('skip')}
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              <h2 className="font-display mt-2 text-5xl font-black leading-[0.95] text-text">
-                {currentEx.name}
-              </h2>
-              {currentEx.amount && (
-                <p className="mt-2 text-sm font-semibold text-text">{currentEx.amount}</p>
-              )}
-
-              <EasierNote text={currentEx.easier} />
-              <p className="mt-3 rounded-xl border border-line bg-card px-4 py-3 text-sm leading-snug text-text">
-                <strong className="font-semibold text-text">{t('cue')} </strong>
-                {currentEx.cue}
+      {restActive ? (
+        <>
+          <main className="flex flex-1 flex-col overflow-y-auto px-4 py-2 text-center">
+            <div className="my-auto">
+              <Timer text={String(restRemaining)} label={t('secondsLeft')} left={restTotal > 0 ? Math.max(0, Math.min(1, restRemaining / restTotal)) : 0} />
+              <p className="mt-3">
+                <Label tone="signal">{t('next')}</Label>
               </p>
-              <SafetyNotes items={currentEx.safety} />
+              <Large highest={88} className="mt-1 text-title font-black">
+                {currentEx.name}
+              </Large>
+              <Large highest={44} className="mt-1 text-3xl leading-none font-extrabold text-muted">
+                {t('set', { set: setIndex + 1, count: currentEx.sets })}
+              </Large>
+            </div>
+          </main>
+          <div className="flex gap-3 px-4 pt-2 pb-3">
+            <Button className={REST_BUTTON} onClick={() => setRestRemaining((v) => Math.max(0, v - 15))}>
+              {t('less')}
+            </Button>
+            <Button
+              className={REST_BUTTON}
+              onClick={() => {
+                setRestTotal((total) => Math.max(total, restRemaining + 15));
+                setRestRemaining((v) => v + 15);
+              }}
+            >
+              {t('more')}
+            </Button>
+          </div>
+        </>
+      ) : (
+        // The text scrolls when it does not fit. The set and the numbers stay. On a very low screen, everything scrolls.
+        <main className="flex flex-1 flex-col overflow-y-auto">
+          <div key={exIndex} className="min-h-36 flex-1 overflow-y-auto px-4 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <span className="text-sm font-medium text-muted">{t('position', { exercise: exIndex + 1, count: plan.exercises.length })}</span>
+              <Button kind="quiet" className="-me-2 text-text" onClick={handleSkipExercise}>
+                {t('skip')}
+                <ChevronRight className="size-5 shrink-0 rtl:-scale-x-100" />
+              </Button>
+            </div>
+            <h1>
+              <Large highest={112} className="text-5xl leading-[0.95] font-black">
+                {currentEx.name}
+              </Large>
+            </h1>
+            {currentEx.amount && <p className="mt-2 text-base font-semibold">{currentEx.amount}</p>}
+            <SafetyNotes items={currentEx.safety} />
+            <EasierNote text={currentEx.easier} />
+            <p className="mt-2 rounded-xl border border-line bg-card px-3 py-2 text-base leading-snug">
+              <strong className="font-semibold">{t('cue')} </strong>
+              {currentEx.cue}
+            </p>
+          </div>
 
-              {/* Set indicator ticks */}
-              <div className="mt-4 flex gap-2">
-                {Array.from({ length: currentEx.sets }).map((_, i) => {
-                  const done = records[exIndex]?.[i]?.completed;
-                  const active = i === setIndex;
-                  return (
-                    <div
-                      key={i}
-                      className={`h-2 flex-1 rounded-full transition-colors ${
-                        done
-                          ? 'bg-park'
-                          : active
-                            ? 'bg-signal'
-                            : 'bg-control'
-                      }`}
-                    />
-                  );
-                })}
+          <div className="shrink-0 space-y-3 border-t border-line px-4 pt-3 pb-5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Large highest={44} className="text-3xl leading-none font-extrabold">
+                {t('set', { set: setIndex + 1, count: currentEx.sets })}
+              </Large>
+              <div className="min-w-32 flex-1">
+                <SetMarks
+                  total={currentEx.sets}
+                  done={records[exIndex]!.filter((set) => set.completed).length}
+                  current={setIndex}
+                  label={t('marks', { done: records[exIndex]!.filter((set) => set.completed).length, count: currentEx.sets })}
+                />
               </div>
             </div>
-
-            {/* Huge Outdoor Controls */}
             {currentEx.kind === 'hold' ? (
-              <div className="rounded-2xl border border-line bg-card p-6 text-center">
-                <div className="text-xs font-medium text-muted">
-                  {t('hold', { seconds: currentEx.targetText ?? currentEx.targetValue })}
-                </div>
-                <div className="font-mono-num my-4 text-7xl font-bold text-text">
-                  {t('seconds', { count: holdRemaining })}
-                </div>
-                <div className="flex items-center justify-center gap-3">
-                  <button
-                    onClick={() => setHoldRunning((v) => !v)}
-                    className="inline-flex min-h-[54px] min-w-[140px] items-center justify-center gap-2 rounded-xl bg-strong px-5 text-sm font-bold text-on-strong active:scale-95"
-                  >
-                    {holdRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
+              <div className="text-center">
+                <p className="text-lg leading-tight font-bold">{t('hold', { seconds: currentEx.targetText ?? currentEx.targetValue })}</p>
+                <HoldTime>{t('seconds', { count: holdRemaining })}</HoldTime>
+                <div className="flex gap-3">
+                  <Button icon={holdRunning ? Pause : Play} className="min-h-14 flex-1 text-lg" onClick={() => setHoldRunning((running) => !running)}>
                     {holdRunning ? t('pause') : t('startHold')}
-                  </button>
-                  <button
-                    aria-label={t('resetHold')}
+                  </Button>
+                  <IconButton
+                    outlined
+                    icon={RotateCcw}
+                    label={t('resetHold')}
+                    className="size-14"
                     onClick={() => {
                       setHoldRunning(false);
                       setHoldRemaining(currentEx.targetValue);
                     }}
-                    className="flex h-[54px] w-[54px] items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
-                  >
-                    <RotateCcw className="h-5 w-5" />
-                  </button>
+                  />
                 </div>
               </div>
             ) : (
-              <div className="space-y-3">
-                {/* Reps Stepper */}
-                <div className="flex items-center justify-between rounded-2xl border border-line bg-card p-4">
-                  <button
-                    aria-label={t('fewerReps')}
-                    onClick={() => adjustValue(-1)}
-                    className="flex h-14 w-14 items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
-                  >
-                    <Minus className="h-6 w-6" />
-                  </button>
-                  <div className="text-center">
-                    <div className="font-mono-num text-5xl font-bold text-text">
-                      {currentSet.value}
-                    </div>
-                    <div className="text-xs font-medium text-muted">
-                      {currentEx.targetText ? t('repsTarget', { target: currentEx.targetText }) : t('reps')}
-                    </div>
-                  </div>
-                  <button
-                    aria-label={t('moreReps')}
-                    onClick={() => adjustValue(1)}
-                    className="flex h-14 w-14 items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
-                  >
-                    <Plus className="h-6 w-6" />
-                  </button>
-                </div>
-
-                {/* Optional Load Stepper for weighted exercises */}
+              <>
+                <Stepper
+                  large
+                  label={currentEx.targetText ? t('repsTarget', { target: currentEx.targetText }) : t('reps')}
+                  value={currentSet.value}
+                  min={1}
+                  max={Infinity}
+                  decreaseLabel={t('fewerReps')}
+                  increaseLabel={t('moreReps')}
+                  onChange={(value) => changeSet({ value })}
+                />
                 {currentEx.kind === 'weighted' && (
-                  <div className="flex items-center justify-between rounded-2xl border border-line bg-card p-4">
-                    <button
-                      aria-label={t('lessLoad')}
-                      onClick={() => adjustLoad(-2.5)}
-                      className="flex h-14 w-14 items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
-                    >
-                      <Minus className="h-6 w-6" />
-                    </button>
-                    <div className="text-center">
-                      <div className="font-mono-num text-4xl font-bold text-iron">
-                        +{currentSet.loadKg ?? 0}
-                      </div>
-                      <div className="text-xs font-medium text-muted">
-                        {t('load')}
-                      </div>
-                    </div>
-                    <button
-                      aria-label={t('moreLoad')}
-                      onClick={() => adjustLoad(2.5)}
-                      className="flex h-14 w-14 items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
-                    >
-                      <Plus className="h-6 w-6" />
-                    </button>
-                  </div>
+                  <Stepper
+                    large
+                    label={t('load')}
+                    value={currentSet.loadKg ?? 0}
+                    text={`+${currentSet.loadKg ?? 0}`}
+                    step={2.5}
+                    min={0}
+                    max={Infinity}
+                    decreaseLabel={t('lessLoad')}
+                    increaseLabel={t('moreLoad')}
+                    onChange={(loadKg) => changeSet({ loadKg })}
+                  />
                 )}
-              </div>
+              </>
             )}
           </div>
-        )}
-      </main>
+        </main>
+      )}
 
-      {/* Pinned Thumb-Zone Primary Action */}
-      <div className="pb-safe border-t border-line bg-card px-5 py-4">
-        <div className="mx-auto">
-          {restActive ? (
-            <button
-              onClick={() => setRestActive(false)}
-              className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-strong px-6 text-base font-bold text-on-strong transition-transform active:scale-[0.98]"
-            >
-              {t('skipRest')}
-            </button>
-          ) : (
-            <button
-              onClick={handleCompleteSet}
-              className="inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl bg-signal-fill px-6 text-base font-bold text-on-fill shadow-lg transition-transform active:scale-[0.98]"
-            >
-              <Check className="h-5 w-5 stroke-[3]" />
-              {exIndex === plan.exercises.length - 1 && setIndex === currentEx.sets - 1
-                ? t('finish')
-                : t('complete')}
-            </button>
-          )}
-        </div>
-      </div>
+      <ActionBar>
+        {restActive ? (
+          <Button className={MAIN_BUTTON} onClick={() => setRestActive(false)}>
+            {t('skipRest')}
+          </Button>
+        ) : (
+          <Button kind="main" icon={Check} className={MAIN_BUTTON} onClick={handleCompleteSet}>
+            {isLast ? t('finish') : t('complete')}
+          </Button>
+        )}
+      </ActionBar>
+
+      {leaving && (
+        <BottomSheet title={t('leave.title')} closeLabel={t('common:close')} onClose={() => setLeaving(false)}>
+          <p className="text-base">{completedSetsSoFar > 0 ? t('leave.lost', { count: completedSetsSoFar }) : t('leave.nothing')}</p>
+          <div className="mt-5 grid gap-3">
+            <Button kind="main" onClick={() => setLeaving(false)}>
+              {t('leave.stay')}
+            </Button>
+            <Button kind="danger" onClick={onCancel}>
+              {t('leave.yes')}
+            </Button>
+          </div>
+        </BottomSheet>
+      )}
+    </div>
+  );
+}
+
+/** Large letters, never higher than `highest` px. `memo`: the clock of the workout must not measure it every second. */
+const Large = memo(({ children, className, highest }: { children: string; className: string; highest: number }) => {
+  const ref = useShrink(highest);
+  return (
+    <div className={`font-display ${className}`}>
+      <span ref={ref} className="block">
+        {children}
+      </span>
+    </div>
+  );
+});
+
+function HoldTime({ children }: { children: string }) {
+  const ref = useShrink(88);
+  return (
+    <div role="timer" className="my-2 flex justify-center font-mono text-7xl leading-none font-bold">
+      <span ref={ref} className="number shrink-0 whitespace-nowrap">
+        {children}
+      </span>
     </div>
   );
 }

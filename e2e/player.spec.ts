@@ -1,6 +1,6 @@
-/** What the workout does. Written before its look changed in step 3: it must stay the same. */
+/** What the workout does. The first six tests were written before its look changed in step 3: it must stay the same. */
 import type { Page } from '@playwright/test';
-import { expect, openApp, pathButton, savedState, savedWorkout, startWorkout, tabButton, test } from './helpers';
+import { completeSet, expect, fillStorage, canFillStorage, openApp, pathButton, savedState, savedWorkout, startWorkout, tabButton, test } from './helpers';
 import { USERS } from './users';
 
 /** The workout is the last thing in the page. */
@@ -122,4 +122,110 @@ test('the back button of the phone does not end a workout, and the sound can be 
   await button(page, 'Mute timer sound').click();
   await expect(button(page, 'Enable timer sound')).toBeVisible();
   await expect.poll(async () => (await savedState(page))?.soundEnabled).toBe(false);
+});
+
+test('exit asks, and says what would be lost', async ({ page }) => {
+  await openApp(page, USERS.normal);
+  const before = await savedState(page);
+  await page.evaluate(() => window.scrollTo(0, 60));
+  await startWorkout(page);
+  const sheet = page.getByRole('dialog');
+  await button(page, 'Exit').click();
+  await expect(sheet).toContainText('No set is done yet, so nothing is lost.');
+  await button(page, 'Keep training').click();
+  await expect(sheet).toHaveCount(0);
+  await completeSet(page);
+  await button(page, 'Exit').click();
+  await expect(sheet).toContainText('1 set that you did would be lost.');
+  // Back closes the question, not the workout.
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await completeSet(page);
+  await button(page, 'Exit').click();
+  await expect(sheet).toContainText('2 sets that you did would be lost.');
+  expect(await savedWorkout(page)).not.toBeNull();
+  await button(page, 'Leave without saving').click();
+  await expect(tabButton(page, 'Today')).toBeVisible();
+  expect(await savedWorkout(page)).toBeNull();
+  expect(await savedState(page)).toEqual(before);
+});
+
+test('behind a workout, nothing of the app can be pressed', async ({ page }) => {
+  await openApp(page);
+  await startWorkout(page);
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Start workout' })).toHaveCount(0);
+});
+
+for (const [height, large] of [[740, false], [740, true], [640, false], [640, true]] as const) {
+  test.describe(`${height} px high, ${large ? 200 : 100} %`, () => {
+    test.use({ isMobile: true, viewport: { width: 360, height }, contextOptions: { reducedMotion: 'reduce' } });
+    test('a thumb finds the buttons, and they are far enough from each other', async ({ page }) => {
+      await canFillStorage(page);
+      await openApp(page, USERS.normal);
+      if (large) await page.evaluate(() => document.documentElement.style.setProperty('text-size-adjust', '200%'));
+      const sizeOf = async (name: string | RegExp, least: number) => {
+        await expect(button(page, name)).toBeInViewport({ ratio: 1 });
+        const box = (await button(page, name).boundingBox())!;
+        expect(box.height, String(name)).toBeGreaterThanOrEqual(least);
+        expect(box.width, String(name)).toBeGreaterThanOrEqual(least);
+        return box;
+      };
+      const far = async (main: string | RegExp, others: string[]) => {
+        const box = await sizeOf(main, 64);
+        for (const name of others) expect(box.y - ((await sizeOf(name, 48)).y + (await sizeOf(name, 48)).height), name).toBeGreaterThanOrEqual(200);
+      };
+      // A long name, a warning and a target: the longest step.
+      await tabButton(page, 'Paths').click();
+      await page.getByRole('button', { name: /Control.*3 exercises/ }).click();
+      await button(page, 'Train this step').click();
+      for (let i = 0; i < 4; i++) await button(page, 'Skip exercise').click();
+      await expect(page.getByText('Never do it on two days in a row.').filter({ visible: true })).toBeVisible();
+      await far('Complete set', ['Exit', 'Mute timer sound', 'Skip exercise']);
+      for (const name of ['Decrease reps', 'Increase reps']) await sizeOf(name, 56);
+      await expect(page.getByText(/^Set 1 of 4$/)).toBeInViewport({ ratio: 1 });
+      await button(page, 'Complete set').click();
+      await far(/Skip rest/, ['Exit', 'Mute timer sound']);
+      await expect(page.getByRole('timer')).toBeInViewport({ ratio: 0.95 });
+      if (height === 740) await expect(page.getByText(/^Set 2 of 4$/)).toBeInViewport({ ratio: 1 });
+      await button(page, 'Exit').click();
+      await button(page, 'Leave without saving').click();
+      // The most numbers, and a notice.
+      await pathButton(page, 'Weighted').click();
+      await page.getByRole('button', { name: 'Start Strength 5×5' }).click();
+      await far('Complete set', ['Exit']);
+      if (!large) for (const name of ['Decrease reps', 'Increase reps', 'Decrease weight', 'Increase weight']) await sizeOf(name, 56);
+      await fillStorage(page, true);
+      await button(page, 'Complete set').click();
+      await expect(page.getByRole('alert')).toBeInViewport();
+      await sizeOf(/Skip rest/, 64);
+    });
+  });
+}
+
+test('at arm\'s length: the exercise, the set, the number and the time are the largest', async ({ page }) => {
+  const sizes = () =>
+    page.evaluate(() => {
+      const found: [string, number][] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const element = walker.currentNode.parentElement!;
+        if (walker.currentNode.textContent!.trim() && element.checkVisibility() && !element.closest('script, style')) {
+          found.push([element.closest('p, span, h1, div')!.textContent!, parseFloat(getComputedStyle(element).fontSize)]);
+        }
+      }
+      return found.filter(([, size]) => size >= 30).sort((a, b) => b[1] - a[1]).map(([text]) => text);
+    });
+  await openApp(page, USERS.normal);
+  await startWorkout(page);
+  await expect.poll(sizes).toEqual(['5', 'Strict pull-up', 'Set 1 of 4']);
+  await button(page, 'Complete set').click();
+  await expect.poll(sizes).toEqual(['120', 'Strict pull-up', 'Set 2 of 4']);
+  await button(page, 'Exit').click();
+  await button(page, 'Leave without saving').click();
+  await tabButton(page, 'Paths').click();
+  await page.getByRole('button', { name: /Handstand/ }).filter({ visible: true }).click();
+  await button(page, /Chest-to-Wall Line Hold/).click();
+  await button(page, 'Train this step').click();
+  await expect.poll(sizes).toEqual(['35s', 'Chest-to-Wall Line Hold', 'Set 1 of 4']);
 });

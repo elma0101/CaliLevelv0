@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { WorkoutProgress } from '../types';
+import type { WorkoutProgress } from '../types';
+import { Button } from '../ui';
 import { countCompletedSets } from '../utils/workout';
 
 interface UnfinishedWorkoutScreenProps {
@@ -16,32 +17,24 @@ export function UnfinishedWorkoutScreen({ workout, onContinue, onSave, onDelete 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const planned = workout.plan.exercises.reduce((sum, ex) => sum + ex.sets, 0);
   const lastSet = new Date(workout.savedAt).toLocaleString(i18n.language, { weekday: 'long', hour: '2-digit', minute: '2-digit' });
-  const plain =
-    'min-h-[52px] w-full rounded-xl border border-line-strong bg-card px-4 text-sm font-bold active:scale-[0.98]';
 
   return (
-    <main className="pt-safe pb-safe mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-3 px-6 text-text">
-      <h1 className="font-display text-4xl font-black leading-none">{t('unfinished.title')}</h1>
-      <p className="mb-3 text-sm leading-relaxed">
+    <main className="pt-safe pb-safe app-width flex min-h-dvh flex-col justify-center gap-3 px-4 text-text">
+      <h1 className="mt-4 font-display text-title font-black">{t('unfinished.title')}</h1>
+      <p className="mb-3 text-base leading-relaxed">
         <strong className="font-semibold">{workout.plan.title}</strong>
         <br />
         {t('unfinished.sets', { done: countCompletedSets(workout.records), count: planned, when: lastSet })}
       </p>
-      <button
-        onClick={onContinue}
-        className="min-h-[56px] w-full rounded-xl bg-signal-fill px-4 text-base font-bold text-on-fill transition-colors active:scale-[0.98]"
-      >
+      <Button kind="main" className="min-h-16 text-lg" onClick={onContinue}>
         {t('unfinished.continue')}
-      </button>
-      <button onClick={onSave} className={plain}>
+      </Button>
+      <Button className="min-h-14" onClick={onSave}>
         {t('unfinished.save')}
-      </button>
-      <button
-        onClick={() => (confirmDelete ? onDelete() : setConfirmDelete(true))}
-        className={confirmDelete ? `${plain} !border-danger text-danger` : plain}
-      >
+      </Button>
+      <Button kind={confirmDelete ? 'danger' : 'secondary'} className="min-h-14" onClick={() => (confirmDelete ? onDelete() : setConfirmDelete(true))}>
         {confirmDelete ? t('unfinished.deleteSure') : t('unfinished.delete')}
-      </button>
+      </Button>
     </main>
   );
 }

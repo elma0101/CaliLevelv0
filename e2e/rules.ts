@@ -146,8 +146,11 @@ export function brokenRules(page: Page, scale: number): Promise<string[]> {
       for (const box of range.getClientRects()) {
         if (box.width === 0) continue;
         // What is scrolled away cannot touch anything.
-        const list = parents.find((parent) => scrolls(parent, 'overflowY'))?.getBoundingClientRect();
-        if (!list || (box.bottom > list.top && box.top < list.bottom)) lines.push({ text, node, layer: layerOf(element), box });
+        let [from, to] = [box.top, box.bottom];
+        for (const list of parents.filter((parent) => scrolls(parent, 'overflowY')).map((parent) => parent.getBoundingClientRect())) {
+          [from, to] = [Math.max(from, list.top), Math.min(to, list.bottom)];
+        }
+        if (to > from) lines.push({ text, node, layer: layerOf(element), box: new DOMRect(box.x, from, box.width, to - from) });
         if (sideways === -1 && (box.left < -0.5 || box.right > root.clientWidth + 0.5)) broken.add(`outside the screen: ${text}`);
         for (const [index, parent] of parents.entries()) {
           if (sideways !== -1 && index >= sideways) break;
