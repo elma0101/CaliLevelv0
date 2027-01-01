@@ -11,16 +11,23 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { CompletedSession, SetRecord, WorkoutPlan } from '../types';
+import { CompletedSession, SetRecord, WorkoutPlan, WorkoutProgress } from '../types';
 import { playRestComplete, playSetDone } from '../utils/audio';
+import { buildSession, countCompletedSets } from '../utils/workout';
 import { SafetyNotes } from './RoadmapContent';
 
 interface WorkoutPlayerProps {
   plan: WorkoutPlan;
+  /** Where to go on. */
+  progress: WorkoutProgress | null;
   contained?: boolean;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onCancel: () => void;
+  /** After every set and every correction, once a set is done. */
+  onProgress: (progress: WorkoutProgress) => void;
+  /** The last progress could not be saved. */
+  progressFailed: boolean;
   /** Shown in the summary when the workout could not be saved. */
   saveFailedNotice: ReactNode;
   /** When the last set is done, before the summary: saves the workout. */
@@ -31,21 +38,25 @@ interface WorkoutPlayerProps {
 
 export function WorkoutPlayer({
   plan,
+  progress,
   contained = false,
   soundEnabled,
   onToggleSound,
   onCancel,
+  onProgress,
+  progressFailed,
   saveFailedNotice,
   onComplete,
   onFinish,
 }: WorkoutPlayerProps) {
-  const [exIndex, setExIndex] = useState(0);
-  const [setIndex, setSetIndex] = useState(0);
-  const [elapsedSec, setElapsedSec] = useState(0);
+  const [exIndex, setExIndex] = useState(progress?.exIndex ?? 0);
+  const [setIndex, setSetIndex] = useState(progress?.setIndex ?? 0);
+  const [elapsedSec, setElapsedSec] = useState(progress?.elapsedSec ?? 0);
   const [confirmExit, setConfirmExit] = useState(false);
 
   // Per-exercise set logs
   const [records, setRecords] = useState<SetRecord[][]>(() =>
+    progress?.records ??
     plan.exercises.map((ex) =>
       Array.from({ length: ex.sets }, () => ({
         completed: false,
@@ -66,7 +77,9 @@ export function WorkoutPlayer({
 
   // Finished state
   const [summarySession, setSummarySession] = useState<CompletedSession | null>(null);
-  const startTimeRef = useRef<number>(Date.now());
+  // As if it started now, without the time that the app was closed.
+  const startTimeRef = useRef<number>(Date.now() - (progress?.elapsedSec ?? 0) * 1000);
+  const idRef = useRef(progress?.id ?? `sess-${Date.now()}`);
 
   const currentEx = plan.exercises[exIndex];
   const currentSet = records[exIndex]?.[setIndex] ?? {
@@ -122,82 +135,43 @@ export function WorkoutPlayer({
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  const adjustValue = (delta: number) => {
-    setRecords((prev) =>
-      prev.map((exSets, ei) =>
-        ei !== exIndex
-          ? exSets
-          : exSets.map((s, si) =>
-              si !== setIndex ? s : { ...s, value: Math.max(1, s.value + delta) },
-            ),
-      ),
+  const progressAt = (nextRecords: SetRecord[][], nextEx: number, nextSet: number): WorkoutProgress => ({
+    id: idRef.current,
+    plan,
+    records: nextRecords,
+    exIndex: nextEx,
+    setIndex: nextSet,
+    elapsedSec: Math.max(elapsedSec, Math.round((Date.now() - startTimeRef.current) / 1000)),
+    savedAt: Date.now(),
+  });
+
+  /** Goes to this set, and saves the workout when there is something to lose. */
+  const goTo = (nextRecords: SetRecord[][], nextEx: number, nextSet: number) => {
+    setRecords(nextRecords);
+    setExIndex(nextEx);
+    setSetIndex(nextSet);
+    if (countCompletedSets(nextRecords) > 0) onProgress(progressAt(nextRecords, nextEx, nextSet));
+  };
+
+  const withCurrentSet = (change: (set: SetRecord) => Partial<SetRecord>) =>
+    records.map((exSets, ei) =>
+      ei !== exIndex ? exSets : exSets.map((s, si) => (si !== setIndex ? s : { ...s, ...change(s) })),
     );
-  };
 
-  const adjustLoad = (delta: number) => {
-    setRecords((prev) =>
-      prev.map((exSets, ei) =>
-        ei !== exIndex
-          ? exSets
-          : exSets.map((s, si) =>
-              si !== setIndex
-                ? s
-                : { ...s, loadKg: Math.max(0, Math.round(((s.loadKg ?? 0) + delta) * 10) / 10) },
-            ),
-      ),
+  const adjustValue = (delta: number) =>
+    goTo(withCurrentSet((s) => ({ value: Math.max(1, s.value + delta) })), exIndex, setIndex);
+
+  const adjustLoad = (delta: number) =>
+    goTo(
+      withCurrentSet((s) => ({ loadKg: Math.max(0, Math.round(((s.loadKg ?? 0) + delta) * 10) / 10) })),
+      exIndex,
+      setIndex,
     );
-  };
-
-  const buildCompletedSession = (nextRecords: SetRecord[][]): CompletedSession => {
-    const durationSec = Math.max(elapsedSec, Math.round((Date.now() - startTimeRef.current) / 1000));
-    let totalSetsCompleted = 0;
-    let totalReps = 0;
-    const exercisesSummary = plan.exercises.map((ex, i) => {
-      const doneSets = nextRecords[i].filter((s) => s.completed);
-      totalSetsCompleted += doneSets.length;
-      if (ex.kind !== 'hold') {
-        totalReps += doneSets.reduce((sum, s) => sum + s.value, 0);
-      }
-      const bestValue =
-        doneSets.length === 0
-          ? 0
-          : ex.kind === 'weighted'
-            ? Math.max(...doneSets.map((s) => s.loadKg ?? 0))
-            : Math.max(...doneSets.map((s) => s.value));
-      return {
-        name: ex.name,
-        path: ex.path,
-        setsCompleted: doneSets.length,
-        bestValue,
-        unit: (ex.kind === 'weighted' ? 'kg' : ex.kind === 'hold' ? 'sec' : 'reps') as
-          | 'kg'
-          | 'sec'
-          | 'reps',
-      };
-    });
-
-    const highlights: string[] = [];
-    if (totalSetsCompleted > 0) {
-      highlights.push(`Completed ${totalSetsCompleted} sets in ${Math.max(1, Math.round(durationSec / 60))} min`);
-    }
-
-    return {
-      id: `sess-${Date.now()}`,
-      date: new Date().toISOString().slice(0, 10),
-      timestamp: Date.now(),
-      title: plan.title,
-      focus: plan.focus,
-      durationSec,
-      xpEarned: Math.max(30, Math.round(plan.xpReward * (totalSetsCompleted / Math.max(1, plan.exercises.reduce((a, e) => a + e.sets, 0))))),
-      totalSetsCompleted,
-      totalReps,
-      highlights,
-      exercises: exercisesSummary.filter((e) => e.setsCompleted > 0),
-    };
-  };
 
   const complete = (nextRecords: SetRecord[][]) => {
-    const session = buildCompletedSession(nextRecords);
+    // Also the last set: it stays there until the history is saved.
+    goTo(nextRecords, exIndex, setIndex);
+    const session = buildSession(progressAt(nextRecords, exIndex, setIndex));
     setSummarySession(session);
     onComplete(session);
   };
@@ -206,13 +180,7 @@ export function WorkoutPlayer({
     playSetDone(soundEnabled);
     setHoldRunning(false);
 
-    const nextRecords = records.map((exSets, ei) =>
-      ei !== exIndex
-        ? exSets
-        : exSets.map((s, si) => (si !== setIndex ? s : { ...s, completed: true })),
-    );
-    setRecords(nextRecords);
-
+    const nextRecords = withCurrentSet(() => ({ completed: true }));
     const isLastSetOfEx = setIndex >= currentEx.sets - 1;
     const isLastEx = exIndex >= plan.exercises.length - 1;
 
@@ -222,12 +190,8 @@ export function WorkoutPlayer({
     }
 
     // Advance pointer & launch automatic rest timer
-    if (isLastSetOfEx) {
-      setExIndex((v) => v + 1);
-      setSetIndex(0);
-    } else {
-      setSetIndex((v) => v + 1);
-    }
+    if (isLastSetOfEx) goTo(nextRecords, exIndex + 1, 0);
+    else goTo(nextRecords, exIndex, setIndex + 1);
 
     if (currentEx.restSec === 0) return;
     setRestTotal(currentEx.restSec);
@@ -241,16 +205,12 @@ export function WorkoutPlayer({
     if (exIndex >= plan.exercises.length - 1) {
       complete(records);
     } else {
-      setExIndex((v) => v + 1);
-      setSetIndex(0);
+      goTo(records, exIndex + 1, 0);
     }
   };
 
   const totalSetsPlanned = plan.exercises.reduce((acc, ex) => acc + ex.sets, 0);
-  const completedSetsSoFar = records.reduce(
-    (acc, exSets) => acc + exSets.filter((s) => s.completed).length,
-    0,
-  );
+  const completedSetsSoFar = countCompletedSets(records);
   const progressPct = Math.round((completedSetsSoFar / Math.max(1, totalSetsPlanned)) * 100);
 
   const overlayPos = contained ? 'absolute inset-0 z-50' : 'fixed inset-0 z-50';
@@ -372,6 +332,12 @@ export function WorkoutPlayer({
             {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
         </div>
+
+        {progressFailed && (
+          <p role="alert" className="mx-auto mt-2 max-w-2xl text-sm font-semibold text-[#CC340A] dark:text-[#FF8A66]">
+            Your sets are not saved yet. Keep the app open: it tries again after every set.
+          </p>
+        )}
 
         {/* Hairline session progress bar */}
         <div className="mx-auto mt-3 h-1.5 max-w-2xl overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
