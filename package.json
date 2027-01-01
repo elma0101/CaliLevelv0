@@ -7,12 +7,12 @@
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist dist-test",
     "lint": "tsc --noEmit",
-    "android:build": "vite build && cap sync android && cd android && ./gradlew assembleDebug",
+    "android:build": "vite build --mode test-app && cap sync android && cd android && ./gradlew assembleDebug",
     "android:install": "adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
     "test": "tsx --test \"src/**/*.test.ts\"",
-    "e2e": "vite build && playwright test"
+    "e2e": "vite build && vite build --mode test-app --outDir dist-test && playwright test"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
@@ -21,6 +21,7 @@
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/share": "^9.0.3",
     "@fontsource-variable/big-shoulders-display": "^6.0.2",
+    "@fontsource-variable/cairo": "^6.0.0",
     "@fontsource-variable/dm-sans": "^6.0.2",
     "@fontsource-variable/jetbrains-mono": "^6.0.3",
     "@tailwindcss/vite": "^4.3.3",
