@@ -149,6 +149,23 @@ test('delete all: a backup can be made first', async ({ page }) => {
   expect((await savedState(page))?.sessions.length).toBe(6);
 });
 
+test('delete all: also the copy of damaged data', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.length === 0) localStorage.setItem('calilevel_state_v1', '{"profile":{"name":"Sam","calibrated":true},"sessions":"damaged"}');
+  });
+  await page.goto('/');
+  const copies = () => page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes('damaged')).length);
+  await expect(page.getByText('Some of your saved data was damaged')).toBeVisible();
+  expect(await copies()).toBe(1);
+  await openProfile(page);
+  await page.getByRole('button', { name: 'Delete all my data' }).click();
+  await page.getByRole('button', { name: 'Delete everything' }).click();
+  await expect(levelForm(page)).toBeVisible();
+  expect(await copies()).toBe(0);
+  await expect(page.getByText('Some of your saved data was damaged')).toHaveCount(0);
+  expect((await savedState(page))?.profile.name).toBe('Athlete');
+});
+
 test('a failed save is said on the profile too', async ({ page }) => {
   await canFillStorage(page);
   await openApp(page, USERS.normal);

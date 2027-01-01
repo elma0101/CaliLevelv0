@@ -28,7 +28,7 @@ import {
 } from './types';
 import { Button, IconButton, TabBar, Toast, TopBar } from './ui';
 import { mergeBackup } from './utils/backup';
-import { clearWorkout, loadAppState, saveAppState, saveWorkout } from './utils/storage';
+import { clearWorkout, deleteCopies, loadAppState, saveAppState, saveWorkout } from './utils/storage';
 import { minimizeApp, setStatusBar, useBack, useBackButton } from './utils/native';
 import { buildSession } from './utils/workout';
 
@@ -317,6 +317,8 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
 
   const handleDeleteAll = () => {
     const fresh = createInitialState();
+    deleteCopies();
+    setShowDamaged(false);
     setState({ ...fresh, theme: state.theme });
     setShowCalibration(true);
     showToast(t('toast.deleted'));
