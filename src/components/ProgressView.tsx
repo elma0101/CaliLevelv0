@@ -11,10 +11,11 @@ import { AppState, LiftId } from '../types';
 
 interface ProgressViewProps {
   state: AppState;
+  isMobile?: boolean;
   onResetProgress: () => void;
 }
 
-export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
+export function ProgressView({ state, isMobile = false, onResetProgress }: ProgressViewProps) {
   const [chartLift, setChartLift] = useState<LiftId>('pullup');
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -42,7 +43,6 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
     ),
   );
 
-  // Build 10-week (70-day) consistency grid
   const heatmapCells = useMemo(() => {
     const counts = new Map<string, number>();
     state.sessions.forEach((s) => {
@@ -62,7 +62,6 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
     });
   }, [state.sessions]);
 
-  // Build clean SVG line chart series for chosen weighted lift
   const chartData = useMemo(() => {
     const entries = state.weightedPrs
       .filter((p) => p.lift === chartLift)
@@ -99,13 +98,17 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
   const sortedSessions = [...state.sessions].sort((a, b) => b.timestamp - a.timestamp);
 
   return (
-    <div className="animate-view-in space-y-6 pb-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className={`animate-view-in ${isMobile ? 'space-y-4 pb-6' : 'space-y-6 pb-8'}`}>
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-            Every rep, unlocked step, and personal record logged locally
+            Reps, unlocked steps, and PRs
           </p>
-          <h1 className="font-display mt-0.5 text-[40px] font-black leading-[0.95] text-neutral-950 dark:text-white sm:text-[52px]">
+          <h1
+            className={`font-display mt-0.5 font-black leading-[0.95] text-neutral-950 dark:text-white ${
+              isMobile ? 'text-[38px]' : 'text-[40px] sm:text-[52px]'
+            }`}
+          >
             Your progress
           </h1>
         </div>
@@ -120,70 +123,73 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
               setTimeout(() => setConfirmReset(false), 3500);
             }
           }}
-          className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
             confirmReset
               ? 'border-[#E83F0E] bg-[#E83F0E] text-white'
-              : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+              : 'border-neutral-300 bg-white text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300'
           }`}
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          {confirmReset ? 'Tap again to reset' : 'Reset sample data'}
+          {confirmReset ? 'Tap to reset' : 'Reset'}
         </button>
       </div>
 
-      {/* Rank Summary Banner */}
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900 sm:p-5">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400">Current rank</div>
-          <div className="font-display mt-1 text-4xl font-black leading-none text-neutral-950 dark:text-white">
+      {/* Rank KPIs */}
+      <section className={isMobile ? 'grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 gap-3 sm:grid-cols-4'}>
+        <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">Rank</div>
+          <div className="font-display mt-1 text-3xl font-black leading-none text-neutral-950 dark:text-white">
             Lvl {levelInfo.level}
           </div>
-          <div className="mt-1 text-xs font-medium text-[#E83F0E]">
+          <div className="mt-1 text-[11px] font-medium text-[#E83F0E]">
             {getLevelTitle(levelInfo.level)}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900 sm:p-5">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400">Sessions logged</div>
-          <div className="font-display font-mono-num mt-1 text-4xl font-black leading-none text-neutral-950 dark:text-white">
+        <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">Sessions</div>
+          <div className="font-display font-mono-num mt-1 text-3xl font-black leading-none text-neutral-950 dark:text-white">
             {totalSessions}
           </div>
-          <div className="mt-1 font-mono-num text-xs text-neutral-500 dark:text-neutral-400">
-            {totalMinutes} total min
+          <div className="mt-1 font-mono-num text-[11px] text-neutral-500 dark:text-neutral-400">
+            {totalMinutes} min
           </div>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900 sm:p-5">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400">Skills mastered</div>
-          <div className="font-display font-mono-num mt-1 text-4xl font-black leading-none text-neutral-950 dark:text-white">
+        <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">Skills</div>
+          <div className="font-display font-mono-num mt-1 text-3xl font-black leading-none text-neutral-950 dark:text-white">
             {state.masteredStepIds.length}/{totalSkillSteps}
           </div>
-          <div className="mt-1 font-mono-num text-xs text-neutral-500 dark:text-neutral-400">
-            {skillPct}% complete
+          <div className="mt-1 font-mono-num text-[11px] text-neutral-500 dark:text-neutral-400">
+            {skillPct}% done
           </div>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900 sm:p-5">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400">Weighted best</div>
-          <div className="font-display font-mono-num mt-1 text-4xl font-black leading-none text-neutral-950 dark:text-white">
+        <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">Weighted PR</div>
+          <div className="font-display font-mono-num mt-1 text-3xl font-black leading-none text-neutral-950 dark:text-white">
             +{bestPull.addedKg}/{bestDip.addedKg}
           </div>
-          <div className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+          <div className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
             kg Pull / Dip
           </div>
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Weighted Strength Curve */}
-        <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900 lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={isMobile ? 'space-y-4' : 'grid grid-cols-1 gap-6 lg:grid-cols-12'}>
+        <section
+          className={`rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900 ${
+            isMobile ? '' : 'lg:col-span-7'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white sm:text-3xl">
+              <h2 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">
                 Strength curve
               </h2>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                Top belt load (kg) over time
+                Top belt load (kg)
               </p>
             </div>
             <div className="flex rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800">
@@ -191,10 +197,10 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
                 <button
                   key={lift}
                   onClick={() => setChartLift(lift)}
-                  className={`min-h-[36px] rounded-md px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`min-h-[34px] rounded-md px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
                     chartLift === lift
                       ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-950 dark:text-white'
-                      : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400'
+                      : 'text-neutral-500 dark:text-neutral-400'
                   }`}
                 >
                   {lift === 'pullup' ? 'Pull-Up' : 'Dip'}
@@ -204,14 +210,13 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
           </div>
 
           {chartData ? (
-            <div className="mt-4">
+            <div className="mt-3">
               <svg
                 viewBox={`0 0 ${chartData.width} ${chartData.height}`}
                 className="h-auto w-full overflow-visible"
                 role="img"
                 aria-label={`${chartLift === 'pullup' ? 'Weighted pull-up' : 'Weighted dip'} load progression chart`}
               >
-                {/* Horizontal gridlines */}
                 {[0, 0.5, 1].map((t) => {
                   const y =
                     chartData.height -
@@ -234,7 +239,7 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
                         x={chartData.padX - 8}
                         y={y + 4}
                         textAnchor="end"
-                        className="fill-neutral-400 font-mono text-[10px]"
+                        className="fill-neutral-400 font-mono text-[11px]"
                       >
                         {val}
                       </text>
@@ -242,11 +247,7 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
                   );
                 })}
 
-                <path
-                  d={chartData.areaPath}
-                  fill="#1B4D9B"
-                  fillOpacity="0.10"
-                />
+                <path d={chartData.areaPath} fill="#1B4D9B" fillOpacity="0.10" />
                 <path
                   d={chartData.linePath}
                   fill="none"
@@ -269,7 +270,7 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
                       x={p.x}
                       y={p.y - 12}
                       textAnchor="middle"
-                      className="fill-neutral-900 font-mono text-[11px] font-bold dark:fill-white"
+                      className="fill-neutral-900 font-mono text-[12px] font-bold dark:fill-white"
                     >
                       +{p.entry.addedKg}
                     </text>
@@ -277,7 +278,7 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
                       x={p.x}
                       y={chartData.height - 4}
                       textAnchor="middle"
-                      className="fill-neutral-400 font-mono text-[10px]"
+                      className="fill-neutral-400 font-mono text-[11px]"
                     >
                       {p.entry.date.slice(5)}
                     </text>
@@ -286,19 +287,18 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
               </svg>
             </div>
           ) : (
-            <p className="mt-6 text-sm text-neutral-500 dark:text-neutral-400">
-              No PR entries yet. Log your first belt set in Paths → Weighted.
+            <p className="mt-5 text-sm text-neutral-500 dark:text-neutral-400">
+              Log a weighted set in Paths to build your chart.
             </p>
           )}
         </section>
 
-        {/* Path Balance + Consistency Grid */}
-        <div className="space-y-6 lg:col-span-5">
-          <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
+        <div className={`space-y-4 ${isMobile ? '' : 'lg:col-span-5 lg:space-y-6'}`}>
+          <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
             <h2 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">
               Path balance
             </h2>
-            <div className="mt-4 space-y-4">
+            <div className="mt-3 space-y-3">
               {[
                 { label: 'Skills', pct: skillPct, color: 'bg-[#E83F0E]' },
                 { label: 'Endurance', pct: endurancePct, color: 'bg-[#0D6E4C]' },
@@ -322,7 +322,7 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
+          <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">
                 10-week consistency
@@ -331,12 +331,12 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
                 70 days
               </span>
             </div>
-            <div className="mt-4 grid grid-cols-10 gap-1.5">
+            <div className="mt-3 grid grid-cols-10 gap-1.5">
               {heatmapCells.map((cell) => (
                 <div
                   key={cell.iso}
                   title={`${cell.label}: ${cell.count} session${cell.count === 1 ? '' : 's'}`}
-                  className={`aspect-square rounded-[4px] transition-colors ${
+                  className={`aspect-square rounded-[4px] ${
                     cell.count >= 2
                       ? 'bg-[#E83F0E]'
                       : cell.count === 1
@@ -346,7 +346,7 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
                 />
               ))}
             </div>
-            <div className="mt-3 flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
+            <div className="mt-2.5 flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
               <span>10 weeks ago</span>
               <span>Today</span>
             </div>
@@ -354,17 +354,17 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
         </div>
       </div>
 
-      {/* Session History Ledger */}
+      {/* Session History */}
       <section className="rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
-        <div className="border-b border-neutral-200 px-5 py-4 dark:border-neutral-800">
+        <div className="border-b border-neutral-200 px-4 py-3.5 dark:border-neutral-800">
           <h2 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">
             Recent sessions
           </h2>
         </div>
 
         {sortedSessions.length === 0 ? (
-          <div className="px-5 py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
-            No sessions completed yet. Start a workout from Today to build your log.
+          <div className="px-4 py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+            No sessions completed yet.
           </div>
         ) : (
           <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
@@ -374,22 +374,22 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
                 <div key={session.id}>
                   <button
                     onClick={() => setExpandedSessionId(isOpen ? null : session.id)}
-                    className="flex min-h-[68px] w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/50"
+                    className="flex min-h-[64px] w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-neutral-50 dark:active:bg-neutral-800/50"
                   >
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-bold text-neutral-950 dark:text-white sm:text-base">
+                      <div className="truncate text-sm font-bold text-neutral-950 dark:text-white">
                         {session.title}
                       </div>
-                      <div className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                      <div className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
                         <span className="font-mono-num">{session.date}</span>
                         <span aria-hidden="true"> · </span>
-                        <span>{Math.max(1, Math.round(session.durationSec / 60))} min</span>
+                        <span>{Math.max(1, Math.round(session.durationSec / 60))}m</span>
                         <span aria-hidden="true"> · </span>
                         <span>{session.totalSetsCompleted} sets</span>
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-3">
+                    <div className="flex shrink-0 items-center gap-2">
                       <span className="font-mono-num text-xs font-bold text-[#E83F0E]">
                         +{session.xpEarned} XP
                       </span>
@@ -402,9 +402,9 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
                   </button>
 
                   {isOpen && (
-                    <div className="border-t border-neutral-100 bg-neutral-50 px-5 py-3.5 dark:border-neutral-800 dark:bg-neutral-950/50">
+                    <div className="border-t border-neutral-100 bg-neutral-50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950/50">
                       {session.highlights.length > 0 && (
-                        <p className="mb-2 text-xs font-semibold text-[#0D6E4C] dark:text-[#34D399]">
+                        <p className="mb-1.5 text-xs font-semibold text-[#0D6E4C] dark:text-[#34D399]">
                           {session.highlights.join(' · ')}
                         </p>
                       )}
@@ -413,7 +413,7 @@ export function ProgressView({ state, onResetProgress }: ProgressViewProps) {
                           <li key={i} className="flex items-center justify-between gap-2">
                             <span>{ex.name}</span>
                             <span className="font-mono-num text-neutral-500 dark:text-neutral-400">
-                              {ex.setsCompleted} sets · best {ex.unit === 'kg' ? `+${ex.bestValue}kg` : `${ex.bestValue} ${ex.unit}`}
+                              {ex.setsCompleted} sets · {ex.unit === 'kg' ? `+${ex.bestValue}kg` : `${ex.bestValue} ${ex.unit}`}
                             </span>
                           </li>
                         ))}

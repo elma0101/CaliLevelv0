@@ -3,8 +3,10 @@ import {
   Activity,
   BarChart3,
   Compass,
+  Monitor,
   Moon,
   Play,
+  Smartphone,
   Sun,
   Users,
 } from 'lucide-react';
@@ -50,6 +52,22 @@ export default function App() {
   const [showCalibration, setShowCalibration] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Default to the dedicated mobile version so users on desktop immediately see it,
+  // with a clean toggle to expand to the full desktop layout anytime.
+  const [previewMode, setPreviewMode] = useState<'mobile' | 'desktop'>('mobile');
+  const [isNarrowScreen, setIsNarrowScreen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : true,
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsNarrowScreen(window.innerWidth < 1024);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const showMobileFrame = !isNarrowScreen && previewMode === 'mobile';
+  const useMobileLayout = isNarrowScreen || previewMode === 'mobile';
+
   // Sync theme class on <html> for Tailwind v4 @custom-variant dark
   useEffect(() => {
     const root = document.documentElement;
@@ -61,7 +79,6 @@ export default function App() {
     }
   }, [state.theme]);
 
-  // Persist every update locally
   useEffect(() => {
     saveAppState(state);
   }, [state]);
@@ -208,10 +225,7 @@ export default function App() {
   const handleAddChallenge = (challenge: Omit<LocalChallenge, 'id'>) => {
     setState((prev) => ({
       ...prev,
-      challenges: [
-        { ...challenge, id: `ch-${Date.now()}` },
-        ...prev.challenges,
-      ],
+      challenges: [{ ...challenge, id: `ch-${Date.now()}` }, ...prev.challenges],
     }));
     showToast('Challenge added');
   };
@@ -224,7 +238,10 @@ export default function App() {
           ? ch
           : {
               ...ch,
-              currentValue: Math.max(0, Math.min(ch.targetValue, Math.round((ch.currentValue + delta) * 10) / 10)),
+              currentValue: Math.max(
+                0,
+                Math.min(ch.targetValue, Math.round((ch.currentValue + delta) * 10) / 10),
+              ),
             },
       ),
     }));
@@ -248,10 +265,240 @@ export default function App() {
     setActiveWorkout(plan);
   };
 
+  const renderActiveContent = (mobile: boolean) => {
+    if (activeTab === 'today') {
+      return (
+        <TodayView
+          state={state}
+          isMobile={mobile}
+          onSetFocus={handleSetFocus}
+          onStartWorkout={(plan) => setActiveWorkout(plan)}
+          onOpenCalibration={() => setShowCalibration(true)}
+          onJumpToPath={handleJumpToPath}
+          onNavigateTab={setActiveTab}
+        />
+      );
+    }
+    if (activeTab === 'paths') {
+      return (
+        <PathsView
+          state={state}
+          isMobile={mobile}
+          activePath={activePath}
+          onChangePath={setActivePath}
+          onToggleSkillStep={handleToggleSkillStep}
+          onToggleCircuitComplete={handleToggleCircuitComplete}
+          onLogWeightedPr={handleLogWeightedPr}
+          onStartWorkout={(plan) => setActiveWorkout(plan)}
+        />
+      );
+    }
+    if (activeTab === 'progress') {
+      return (
+        <ProgressView
+          state={state}
+          isMobile={mobile}
+          onResetProgress={handleResetProgress}
+        />
+      );
+    }
+    return (
+      <CrewView
+        state={state}
+        isMobile={mobile}
+        onAddChallenge={handleAddChallenge}
+        onIncrementChallenge={handleIncrementChallenge}
+        onDeleteChallenge={handleDeleteChallenge}
+      />
+    );
+  };
+
+  // Quiet top-right switch for desktop screens to toggle Mobile vs Desktop view
+  const modeToggle = !isNarrowScreen ? (
+    <div className="fixed right-5 top-5 z-40 flex items-center gap-1 rounded-xl border border-neutral-300 bg-white/90 p-1 shadow-sm backdrop-blur-md dark:border-neutral-700 dark:bg-neutral-900/90">
+      <button
+        onClick={() => setPreviewMode('mobile')}
+        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+          previewMode === 'mobile'
+            ? 'bg-neutral-950 text-white dark:bg-[#E83F0E] dark:text-white'
+            : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
+        }`}
+      >
+        <Smartphone className="h-3.5 w-3.5" />
+        Mobile
+      </button>
+      <button
+        onClick={() => setPreviewMode('desktop')}
+        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+          previewMode === 'desktop'
+            ? 'bg-neutral-950 text-white dark:bg-[#E83F0E] dark:text-white'
+            : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
+        }`}
+      >
+        <Monitor className="h-3.5 w-3.5" />
+        Desktop
+      </button>
+    </div>
+  ) : null;
+
+  // ---------------- DEDICATED MOBILE APP SHELL ----------------
+  if (useMobileLayout) {
+    const mobileAppInner = (
+      <div
+        className={`relative flex flex-col bg-[#F2F3F5] text-neutral-950 dark:bg-[#0E1012] dark:text-white ${
+          showMobileFrame
+            ? 'h-[844px] max-h-[calc(100dvh-2.5rem)] w-[402px] overflow-hidden rounded-[40px] mobile-device-shadow'
+            : 'min-h-dvh w-full'
+        }`}
+      >
+        {/* Compact Mobile Top App Bar */}
+        <header
+          className={`${
+            showMobileFrame ? 'shrink-0' : 'pt-safe sticky top-0 z-30'
+          } border-b border-neutral-200/90 bg-[#F2F3F5]/95 backdrop-blur-md dark:border-neutral-800 dark:bg-[#0E1012]/95`}
+        >
+          {showMobileFrame && (
+            <div className="flex h-7 items-center justify-center">
+              <div className="h-1.5 w-16 rounded-full bg-neutral-300/80 dark:bg-neutral-800" />
+            </div>
+          )}
+          <div className="flex h-[50px] items-center justify-between px-4">
+            <button
+              onClick={() => setActiveTab('today')}
+              className="font-display text-2xl font-black leading-none text-neutral-950 whitespace-nowrap shrink-0 dark:text-white"
+            >
+              CaliLevel
+            </button>
+
+            <div className="flex items-center gap-2">
+              <span className="font-mono-num text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
+                LVL {levelInfo.level}
+              </span>
+              <button
+                aria-label={
+                  state.theme === 'daylight'
+                    ? 'Switch to night park mode'
+                    : 'Switch to daylight mode'
+                }
+                onClick={handleToggleTheme}
+                className="flex h-[40px] w-[40px] items-center justify-center rounded-xl text-neutral-700 transition-colors hover:bg-neutral-200/70 dark:text-neutral-300 dark:hover:bg-neutral-800"
+              >
+                {state.theme === 'daylight' ? (
+                  <Moon className="h-[18px] w-[18px]" />
+                ) : (
+                  <Sun className="h-[18px] w-[18px]" />
+                )}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* Scrollable Content Region */}
+        <main
+          className={`flex-1 px-4 pt-4 ${
+            showMobileFrame
+              ? 'no-scrollbar overflow-y-auto pb-5'
+              : 'pb-24'
+          }`}
+        >
+          {renderActiveContent(true)}
+        </main>
+
+        {/* Fixed Bottom Thumb Tab Bar */}
+        <nav
+          aria-label="Mobile navigation"
+          className={`${
+            showMobileFrame
+              ? 'shrink-0 pb-2'
+              : 'pb-safe fixed inset-x-0 bottom-0 z-30'
+          } border-t border-neutral-200 bg-white/95 backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-950/95`}
+        >
+          <div className="grid h-16 grid-cols-4 items-center">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  onClick={() => setActiveTab(item.key)}
+                  className={`flex h-full min-h-[44px] flex-col items-center justify-center gap-1 transition-colors ${
+                    active
+                      ? 'text-[#E83F0E]'
+                      : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
+                  }`}
+                >
+                  <Icon
+                    className={`h-[21px] w-[21px] ${active ? 'stroke-[2.4]' : 'stroke-[1.9]'}`}
+                  />
+                  <span className="text-[11px] font-semibold leading-none tracking-tight">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {showMobileFrame && (
+            <div className="mx-auto mt-1 h-1 w-28 rounded-full bg-neutral-900/15 dark:bg-white/20" />
+          )}
+        </nav>
+
+        {/* Focused Outdoor Workout Player (contained inside frame on desktop) */}
+        {activeWorkout && (
+          <WorkoutPlayer
+            plan={activeWorkout}
+            contained={showMobileFrame}
+            soundEnabled={state.soundEnabled}
+            onToggleSound={() =>
+              setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
+            }
+            onCancel={() => setActiveWorkout(null)}
+            onFinish={handleFinishWorkout}
+          />
+        )}
+
+        {/* Level Calibration Bottom Sheet */}
+        {showCalibration && (
+          <CalibrationSheet
+            profile={state.profile}
+            contained={showMobileFrame}
+            onClose={() => setShowCalibration(false)}
+            onSave={handleSaveCalibration}
+          />
+        )}
+
+        {/* Action Toast */}
+        {toast && (
+          <div
+            role="status"
+            className={`pointer-events-none left-1/2 z-50 -translate-x-1/2 rounded-xl bg-neutral-950 px-4 py-2 text-xs font-bold text-white shadow-lg whitespace-nowrap dark:bg-white dark:text-neutral-950 ${
+              showMobileFrame ? 'absolute top-20' : 'fixed top-16'
+            }`}
+          >
+            {toast}
+          </div>
+        )}
+      </div>
+    );
+
+    if (showMobileFrame) {
+      return (
+        <div className="concrete-grid flex min-h-dvh w-full items-center justify-center bg-[#E7E8EC] p-5 transition-colors dark:bg-[#070809]">
+          {modeToggle}
+          {mobileAppInner}
+        </div>
+      );
+    }
+
+    return mobileAppInner;
+  }
+
+  // ---------------- FULL DESKTOP WORKSPACE ----------------
   return (
     <div className="min-h-dvh bg-[#F2F3F5] text-neutral-950 transition-colors dark:bg-[#0E1012] dark:text-white">
+      {modeToggle}
+
       {/* Desktop Left Navigation Rail */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col justify-between border-r border-neutral-200 bg-white px-5 py-6 lg:flex dark:border-neutral-800 dark:bg-neutral-950">
+      <aside className="fixed inset-y-0 left-0 z-30 flex w-64 flex-col justify-between border-r border-neutral-200 bg-white px-5 py-6 dark:border-neutral-800 dark:bg-neutral-950">
         <div className="space-y-8">
           <div className="flex items-center justify-between">
             <button
@@ -292,7 +539,6 @@ export default function App() {
           </button>
         </div>
 
-        {/* Bottom Athlete Rank & Theme Switch */}
         <div className="space-y-3 border-t border-neutral-200 pt-4 dark:border-neutral-800">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-neutral-950 dark:text-white">
@@ -323,103 +569,12 @@ export default function App() {
         </div>
       </aside>
 
-      {/* Mobile Compact Sticky Top App Bar (52px) */}
-      <header className="pt-safe sticky top-0 z-30 border-b border-neutral-200/90 bg-[#F2F3F5]/90 backdrop-blur-md lg:hidden dark:border-neutral-800 dark:bg-[#0E1012]/90">
-        <div className="flex h-[52px] items-center justify-between px-4">
-          <button
-            onClick={() => setActiveTab('today')}
-            className="font-display text-2xl font-black leading-none text-neutral-950 whitespace-nowrap shrink-0 dark:text-white"
-          >
-            CaliLevel
-          </button>
-
-          <button
-            aria-label={
-              state.theme === 'daylight' ? 'Switch to night park mode' : 'Switch to daylight mode'
-            }
-            onClick={handleToggleTheme}
-            className="flex h-[44px] w-[44px] items-center justify-center rounded-xl text-neutral-700 transition-colors hover:bg-neutral-200/70 dark:text-neutral-300 dark:hover:bg-neutral-800"
-          >
-            {state.theme === 'daylight' ? (
-              <Moon className="h-5 w-5" />
-            ) : (
-              <Sun className="h-5 w-5" />
-            )}
-          </button>
-        </div>
-      </header>
-
-      {/* Main Scrollable Canvas */}
-      <main className="lg:pl-64">
-        <div className="mx-auto max-w-6xl px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
-          {activeTab === 'today' && (
-            <TodayView
-              state={state}
-              onSetFocus={handleSetFocus}
-              onStartWorkout={(plan) => setActiveWorkout(plan)}
-              onOpenCalibration={() => setShowCalibration(true)}
-              onJumpToPath={handleJumpToPath}
-              onNavigateTab={setActiveTab}
-            />
-          )}
-
-          {activeTab === 'paths' && (
-            <PathsView
-              state={state}
-              activePath={activePath}
-              onChangePath={setActivePath}
-              onToggleSkillStep={handleToggleSkillStep}
-              onToggleCircuitComplete={handleToggleCircuitComplete}
-              onLogWeightedPr={handleLogWeightedPr}
-              onStartWorkout={(plan) => setActiveWorkout(plan)}
-            />
-          )}
-
-          {activeTab === 'progress' && (
-            <ProgressView state={state} onResetProgress={handleResetProgress} />
-          )}
-
-          {activeTab === 'crew' && (
-            <CrewView
-              state={state}
-              onAddChallenge={handleAddChallenge}
-              onIncrementChallenge={handleIncrementChallenge}
-              onDeleteChallenge={handleDeleteChallenge}
-            />
-          )}
+      <main className="pl-64">
+        <div className="mx-auto max-w-6xl px-8 pb-12 pt-16">
+          {renderActiveContent(false)}
         </div>
       </main>
 
-      {/* Mobile Fixed Bottom Tab Bar (64px + safe area; combined sticky <= 15% viewport) */}
-      <nav
-        aria-label="Mobile navigation"
-        className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 backdrop-blur-md lg:hidden dark:border-neutral-800 dark:bg-neutral-950/95"
-      >
-        <div className="grid h-16 grid-cols-4 items-center">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.key;
-            return (
-              <button
-                key={item.key}
-                onClick={() => setActiveTab(item.key)}
-                className={`flex h-full min-h-[44px] flex-col items-center justify-center gap-1 transition-colors ${
-                  active
-                    ? 'text-[#E83F0E]'
-                    : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
-                }`}
-              >
-                <Icon className={`h-[21px] w-[21px] ${active ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
-                <span className="text-[11px] font-semibold leading-none tracking-tight">
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
-      {/* Focused Full-Screen Outdoor Workout Player */}
       {activeWorkout && (
         <WorkoutPlayer
           plan={activeWorkout}
@@ -432,7 +587,6 @@ export default function App() {
         />
       )}
 
-      {/* Interactive Level Calibration Sheet */}
       {showCalibration && (
         <CalibrationSheet
           profile={state.profile}
@@ -441,11 +595,10 @@ export default function App() {
         />
       )}
 
-      {/* Subtle Action Feedback Toast */}
       {toast && (
         <div
           role="status"
-          className="pointer-events-none fixed left-1/2 top-16 z-50 -translate-x-1/2 rounded-xl bg-neutral-950 px-4 py-2.5 text-xs font-bold text-white shadow-lg lg:top-6 dark:bg-white dark:text-neutral-950"
+          className="pointer-events-none fixed left-1/2 top-6 z-50 -translate-x-1/2 rounded-xl bg-neutral-950 px-4 py-2.5 text-xs font-bold text-white shadow-lg dark:bg-white dark:text-neutral-950"
         >
           {toast}
         </div>

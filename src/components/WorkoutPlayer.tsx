@@ -16,6 +16,7 @@ import { playRestComplete, playSetDone } from '../utils/audio';
 
 interface WorkoutPlayerProps {
   plan: WorkoutPlan;
+  contained?: boolean;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onCancel: () => void;
@@ -24,6 +25,7 @@ interface WorkoutPlayerProps {
 
 export function WorkoutPlayer({
   plan,
+  contained = false,
   soundEnabled,
   onToggleSound,
   onCancel,
@@ -236,11 +238,13 @@ export function WorkoutPlayer({
   );
   const progressPct = Math.round((completedSetsSoFar / Math.max(1, totalSetsPlanned)) * 100);
 
+  const overlayPos = contained ? 'absolute inset-0 z-50' : 'fixed inset-0 z-50';
+
   // ---------------- SUMMARY SCREEN ----------------
   if (summarySession) {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col justify-between bg-[#F2F3F5] p-6 dark:bg-[#0E1012]">
-        <div className="mx-auto flex h-full w-full max-w-lg flex-col justify-between py-6">
+      <div className={`${overlayPos} flex flex-col justify-between overflow-y-auto bg-[#F2F3F5] p-5 dark:bg-[#0E1012]`}>
+        <div className="mx-auto flex h-full w-full max-w-lg flex-col justify-between py-4">
           <div>
             <div className="text-xs font-semibold text-[#0D6E4C] dark:text-[#34D399]">
               Session logged
@@ -307,7 +311,7 @@ export function WorkoutPlayer({
   const ringOffset = ringCircumference * (1 - restPct);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#F2F3F5] text-neutral-950 dark:bg-[#0E1012] dark:text-white">
+    <div className={`${overlayPos} flex flex-col bg-[#F2F3F5] text-neutral-950 dark:bg-[#0E1012] dark:text-white`}>
       {/* Compact Outdoor Top Bar */}
       <div className="pt-safe border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">

@@ -5,6 +5,7 @@ import { AthleteProfile } from '../types';
 
 interface CalibrationSheetProps {
   profile: AthleteProfile;
+  contained?: boolean;
   onClose: () => void;
   onSave: (
     name: string,
@@ -15,7 +16,12 @@ interface CalibrationSheetProps {
   ) => void;
 }
 
-export function CalibrationSheet({ profile, onClose, onSave }: CalibrationSheetProps) {
+export function CalibrationSheet({
+  profile,
+  contained = false,
+  onClose,
+  onSave,
+}: CalibrationSheetProps) {
   const [name, setName] = useState(profile.name);
   const [bodyweightKg, setBodyweightKg] = useState(profile.bodyweightKg);
   const [maxPullUps, setMaxPullUps] = useState(profile.maxPullUps);
@@ -28,14 +34,26 @@ export function CalibrationSheet({ profile, onClose, onSave }: CalibrationSheetP
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4"
+      className={`${
+        contained
+          ? 'absolute inset-0 z-50 flex items-end justify-center'
+          : 'fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4'
+      } bg-black/55 backdrop-blur-sm`}
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-sheet-up max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-6 text-neutral-950 shadow-2xl sm:rounded-3xl dark:bg-neutral-900 dark:text-white"
+        className={`animate-sheet-up w-full overflow-y-auto bg-white p-5 pb-6 text-neutral-950 shadow-2xl dark:bg-neutral-900 dark:text-white ${
+          contained
+            ? 'max-h-[88%] rounded-t-3xl'
+            : 'max-h-[90dvh] max-w-lg rounded-t-3xl sm:rounded-3xl sm:p-6'
+        }`}
       >
-        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-neutral-300 sm:hidden dark:bg-neutral-700" />
+        <div
+          className={`mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-neutral-300 dark:bg-neutral-700 ${
+            contained ? '' : 'sm:hidden'
+          }`}
+        />
 
         <div className="flex items-start justify-between gap-4">
           <div>
