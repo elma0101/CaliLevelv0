@@ -53,7 +53,7 @@ test('a bad file is refused, and nothing changes', async ({ page }) => {
     ['hello', 'not a backup file'],
     [JSON.stringify({ ...good, format: 2 }), 'newer version'],
     [JSON.stringify({ ...good, state: { ...good.state, sessions: [{}] } }), 'is damaged'],
-    ['x'.repeat(5 * 1024 * 1024 + 1), 'larger than 5 MB'],
+    ['x'.repeat(20 * 1024 * 1024 + 1), 'larger than 20 MB'],
   ]) {
     await choose(page, text);
     await expect(page.getByText(message)).toBeVisible();
