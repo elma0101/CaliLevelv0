@@ -26,7 +26,7 @@ export function MediaFrame({
 
   return (
     <div
-      className={`relative overflow-hidden bg-neutral-900 ${className}`}
+      className={`relative overflow-hidden bg-photo ${className}`}
     >
       {!failed ? (
         <img
@@ -38,9 +38,9 @@ export function MediaFrame({
         />
       ) : (
         <div
-          className={`flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-neutral-800 to-neutral-950 p-6 text-center text-white/80 ${behind}`}
+          className={`flex h-full w-full flex-col items-center justify-center p-6 text-center text-on-photo ${behind}`}
         >
-          <Dumbbell className="mb-2 h-8 w-8 text-white/60" />
+          <Dumbbell className="mb-2 h-8 w-8 text-on-photo-muted" />
           <span className="font-display text-xl font-bold tracking-wide">{fallbackLabel}</span>
         </div>
       )}
@@ -48,13 +48,13 @@ export function MediaFrame({
       {scrim === 'bottom' && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-scrim/85 via-scrim/35 to-transparent"
         />
       )}
       {scrim === 'strong' && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 to-black/20"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-scrim/90 via-scrim/55 to-scrim/20"
         />
       )}
 

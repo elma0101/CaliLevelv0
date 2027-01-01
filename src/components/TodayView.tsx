@@ -111,27 +111,27 @@ export function TodayView({
 
   const pathTextColor = (path: PathKey) =>
     path === 'skills'
-      ? 'text-[#E83F0E]'
+      ? 'text-signal-text'
       : path === 'endurance'
-        ? 'text-[#0D6E4C] dark:text-[#34D399]'
-        : 'text-[#1B4D9B] dark:text-[#60A5FA]';
+        ? 'text-park'
+        : 'text-iron';
 
   return (
     <div className="animate-view-in space-y-5 pb-6">
       {/* Compact Mobile Title + Recalibrate */}
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-xs font-medium text-neutral-500 dark:text-neutral-400">
+          <p className="truncate text-xs font-medium text-muted">
             Level {levelInfo.level} · {getLevelTitle(levelInfo.level)}
           </p>
-          <h1 className="font-display mt-0.5 text-[38px] font-black leading-[0.94] text-neutral-950 dark:text-white">
+          <h1 className="font-display mt-0.5 text-[38px] font-black leading-[0.94] text-text">
             Ready to train
           </h1>
         </div>
         <button
           onClick={onOpenCalibration}
           aria-label="Recalibrate level"
-          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 text-xs font-semibold text-neutral-800 active:scale-[0.97] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 whitespace-nowrap shrink-0"
+          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-line-strong bg-card px-3 text-xs font-semibold text-text active:scale-[0.97] whitespace-nowrap shrink-0"
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
           Level
@@ -142,7 +142,7 @@ export function TodayView({
       <div
         role="tablist"
         aria-label="Training focus"
-        className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-neutral-200/80 p-1 dark:bg-neutral-800/90"
+        className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-control p-1"
       >
         {focusOptions.map((opt) => {
           const active = focus === opt.key;
@@ -154,8 +154,8 @@ export function TodayView({
               onClick={() => onSetFocus(opt.key)}
               className={`min-h-[40px] rounded-lg px-1.5 text-[12px] font-semibold transition-all whitespace-nowrap ${
                 active
-                  ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-950 dark:text-white'
-                  : 'text-neutral-600 dark:text-neutral-400'
+                  ? 'bg-signal-fill text-on-fill shadow-sm'
+                  : 'text-muted'
               }`}
             >
               {opt.label}
@@ -169,29 +169,29 @@ export function TodayView({
         src={heroImage}
         alt={`${workout.title} outdoor park setup`}
         scrim="strong"
-        className="min-h-[256px] rounded-2xl border border-neutral-200 shadow-sm dark:border-neutral-800"
+        className="min-h-[256px] rounded-2xl border border-line shadow-sm"
       >
         <div className="relative z-10 flex min-h-[256px] flex-col justify-between p-4">
-          <div className="flex items-center justify-between text-[11px] font-medium text-white/90">
+          <div className="flex items-center justify-between text-[11px] font-medium text-on-photo">
             <span>
               {workout.exercises.length} moves · {workout.estimatedMin} min
             </span>
-            <span className="font-mono-num font-bold text-white">+{workout.xpReward} XP</span>
+            <span className="font-mono-num font-bold text-on-photo">+{workout.xpReward} XP</span>
           </div>
 
           <div className="mt-8 space-y-3.5">
             <div>
-              <h2 className="font-display text-[36px] font-black leading-[0.94] text-white">
+              <h2 className="font-display text-[36px] font-black leading-[0.94] text-on-photo">
                 {workout.title}
               </h2>
-              <p className="mt-1 line-clamp-2 text-xs leading-snug text-white/85">
+              <p className="mt-1 line-clamp-2 text-xs leading-snug text-on-photo">
                 {workout.subtitle}
               </p>
             </div>
 
             <button
               onClick={() => onStartWorkout(workout)}
-              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#E83F0E] px-5 text-sm font-bold text-white shadow-lg shadow-black/30 transition-transform active:scale-[0.98]"
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-signal-fill px-5 text-sm font-bold text-on-fill shadow-lg transition-transform active:scale-[0.98]"
             >
               <Play className="h-4 w-4 fill-current" />
               Start workout
@@ -203,12 +203,12 @@ export function TodayView({
       {/* Horizontal Swipe/Tap 3-Path Cards */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
-          <h3 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">
+          <h3 className="font-display text-2xl font-extrabold text-text">
             Your paths
           </h3>
           <button
             onClick={() => onNavigateTab('paths')}
-            className="text-xs font-semibold text-neutral-600 dark:text-neutral-400"
+            className="text-xs font-semibold text-muted"
           >
             View all
           </button>
@@ -217,19 +217,19 @@ export function TodayView({
         <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
           <button
             onClick={() => onJumpToPath('skills')}
-            className="flex w-[206px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-4 text-left active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-900"
+            className="flex w-[206px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-line bg-card p-4 text-left active:scale-[0.98]"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#E83F0E]">Skills</span>
-              <ArrowRight className="h-3.5 w-3.5 text-neutral-400" />
+              <span className="text-xs font-semibold text-signal-text">Skills</span>
+              <ArrowRight className="h-3.5 w-3.5 text-muted" />
             </div>
             <div className="mt-3">
-              <div className="font-display text-2xl font-black leading-none text-neutral-950 dark:text-white">
+              <div className="font-display text-2xl font-black leading-none text-text">
                 {masteredSkillsCount} / {totalSkillSteps} steps
               </div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-control">
                 <div
-                  className="h-full rounded-full bg-[#E83F0E]"
+                  className="h-full rounded-full bg-signal"
                   style={{
                     width: `${Math.round((masteredSkillsCount / totalSkillSteps) * 100)}%`,
                   }}
@@ -240,19 +240,19 @@ export function TodayView({
 
           <button
             onClick={() => onJumpToPath('endurance')}
-            className="flex w-[206px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-4 text-left active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-900"
+            className="flex w-[206px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-line bg-card p-4 text-left active:scale-[0.98]"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#0D6E4C] dark:text-[#34D399]">
+              <span className="text-xs font-semibold text-park">
                 Endurance
               </span>
-              <ArrowRight className="h-3.5 w-3.5 text-neutral-400" />
+              <ArrowRight className="h-3.5 w-3.5 text-muted" />
             </div>
             <div className="mt-3">
-              <div className="font-display text-2xl font-black leading-none text-neutral-950 dark:text-white">
+              <div className="font-display text-2xl font-black leading-none text-text">
                 Tier {Math.max(1, highestCircuitTier)} / {ENDURANCE_CIRCUITS.length}
               </div>
-              <div className="mt-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+              <div className="mt-1.5 text-[11px] text-muted">
                 {state.completedCircuitIds.length} circuits cleared
               </div>
             </div>
@@ -260,19 +260,19 @@ export function TodayView({
 
           <button
             onClick={() => onJumpToPath('weighted')}
-            className="flex w-[206px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-4 text-left active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-900"
+            className="flex w-[206px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-line bg-card p-4 text-left active:scale-[0.98]"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#1B4D9B] dark:text-[#60A5FA]">
+              <span className="text-xs font-semibold text-iron">
                 Weighted
               </span>
-              <ArrowRight className="h-3.5 w-3.5 text-neutral-400" />
+              <ArrowRight className="h-3.5 w-3.5 text-muted" />
             </div>
             <div className="mt-3">
-              <div className="font-display text-2xl font-black leading-none text-neutral-950 dark:text-white">
+              <div className="font-display text-2xl font-black leading-none text-text">
                 +{bestPull.addedKg} / +{bestDip.addedKg}kg
               </div>
-              <div className="mt-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+              <div className="mt-1.5 text-[11px] text-muted">
                 Best Pull / Dip load
               </div>
             </div>
@@ -281,17 +281,17 @@ export function TodayView({
       </section>
 
       {/* Session Plan Accordion */}
-      <section className="rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
-        <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3.5 dark:border-neutral-800">
-          <h3 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">
+      <section className="rounded-2xl border border-line bg-card">
+        <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
+          <h3 className="font-display text-2xl font-extrabold text-text">
             Session plan
           </h3>
-          <span className="font-mono-num text-xs text-neutral-500 dark:text-neutral-400">
+          <span className="font-mono-num text-xs text-muted">
             {workout.exercises.reduce((acc, ex) => acc + ex.sets, 0)} sets
           </span>
         </div>
 
-        <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
+        <div className="divide-y divide-line">
           {workout.exercises.map((ex, idx) => {
             const isOpen = expandedExId === ex.id;
             const prescription = amountLabel(ex);
@@ -300,17 +300,17 @@ export function TodayView({
               <div key={ex.id}>
                 <button
                   onClick={() => setExpandedExId(isOpen ? null : ex.id)}
-                  className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-neutral-50 dark:active:bg-neutral-800/60"
+                  className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-page"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="font-mono-num w-5 shrink-0 text-xs font-bold text-neutral-400">
+                    <span className="font-mono-num w-5 shrink-0 text-xs font-bold text-muted">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-neutral-950 dark:text-white">
+                      <div className="truncate text-sm font-semibold text-text">
                         {ex.name}
                       </div>
-                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted">
                         <span className={`font-semibold ${pathTextColor(ex.path)}`}>
                           {pathLabel(ex.path)}
                         </span>
@@ -321,11 +321,11 @@ export function TodayView({
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="font-mono-num text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                    <span className="font-mono-num text-xs font-bold text-text">
                       {prescription}
                     </span>
                     <ChevronDown
-                      className={`h-4 w-4 text-neutral-400 transition-transform duration-150 ${
+                      className={`h-4 w-4 text-muted transition-transform duration-150 ${
                         isOpen ? 'rotate-180' : ''
                       }`}
                     />
@@ -333,8 +333,8 @@ export function TodayView({
                 </button>
 
                 {isOpen && (
-                  <div className="border-t border-neutral-100 bg-neutral-50 px-4 py-3 text-xs leading-relaxed text-neutral-700 dark:border-neutral-800 dark:bg-neutral-950/60 dark:text-neutral-300">
-                    <span className="font-semibold text-neutral-950 dark:text-white">
+                  <div className="border-t border-line bg-page px-4 py-3 text-xs leading-relaxed text-text">
+                    <span className="font-semibold text-text">
                       Form cue:{' '}
                     </span>
                     {ex.cue}
@@ -350,12 +350,12 @@ export function TodayView({
       </section>
 
       {/* Weekly Rhythm */}
-      <section className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+      <section className="rounded-2xl border border-line bg-card p-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">
+          <h3 className="font-display text-2xl font-extrabold text-text">
             This week
           </h3>
-          <span className="font-mono-num text-xs text-neutral-500 dark:text-neutral-400">
+          <span className="font-mono-num text-xs text-muted">
             {weekDays.filter((d) => d.done).length} / 7 days
           </span>
         </div>
@@ -369,25 +369,25 @@ export function TodayView({
                 onClick={() => setSelectedDayIso(day.iso)}
                 className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl border text-xs transition-all ${
                   selected
-                    ? 'border-neutral-950 bg-neutral-950 text-white dark:border-white dark:bg-white dark:text-neutral-950'
+                    ? 'border-strong bg-strong text-on-strong'
                     : day.done
-                      ? 'border-neutral-200 bg-neutral-100 text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white'
-                      : 'border-transparent text-neutral-500 dark:text-neutral-400'
+                      ? 'border-line bg-control text-text'
+                      : 'border-transparent text-muted'
                 }`}
               >
-                <span className="text-[10px] font-medium opacity-75">{day.label}</span>
+                <span className="text-[10px] font-medium">{day.label}</span>
                 <span className="font-mono-num text-xs font-bold">{day.dayNum}</span>
                 <span className="flex h-3 items-center justify-center">
                   {day.done ? (
                     <Check
                       className={`h-3 w-3 ${
-                        selected ? 'text-[#E83F0E]' : 'text-[#0D6E4C] dark:text-[#34D399]'
+                        selected ? 'text-signal' : 'text-park'
                       }`}
                     />
                   ) : day.isToday ? (
                     <span className="text-[8px] font-bold">Now</span>
                   ) : (
-                    <span className="text-[9px] opacity-30">—</span>
+                    <span className="text-[9px]">—</span>
                   )}
                 </span>
               </button>
@@ -395,25 +395,25 @@ export function TodayView({
           })}
         </div>
 
-        <div className="mt-3 border-t border-neutral-200 pt-3 text-xs dark:border-neutral-800">
+        <div className="mt-3 border-t border-line pt-3 text-xs">
           {selectedDaySessions.length > 0 ? (
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate font-semibold text-neutral-950 dark:text-white">
+              <span className="truncate font-semibold text-text">
                 {selectedDaySessions[0].title}
               </span>
               <button
                 onClick={() => onNavigateTab('progress')}
-                className="font-semibold text-[#E83F0E] whitespace-nowrap shrink-0"
+                className="font-semibold text-signal-text whitespace-nowrap shrink-0"
               >
                 See log
               </button>
             </div>
           ) : isTodaySelected ? (
-            <p className="text-neutral-600 dark:text-neutral-400">
-              Ready when you reach the bars. Tap <span className="font-semibold text-neutral-950 dark:text-white">Start workout</span> above.
+            <p className="text-muted">
+              Ready when you reach the bars. Tap <span className="font-semibold text-text">Start workout</span> above.
             </p>
           ) : (
-            <p className="text-neutral-500 dark:text-neutral-400">
+            <p className="text-muted">
               Recovery day. Wrist prep or light hangs.
             </p>
           )}
@@ -421,18 +421,18 @@ export function TodayView({
       </section>
 
       {/* Compact XP Progress Card */}
-      <section className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+      <section className="rounded-2xl border border-line bg-card p-4">
         <div className="flex items-baseline justify-between">
-          <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+          <span className="text-xs font-medium text-muted">
             To Level {Math.min(12, levelInfo.level + 1)}
           </span>
-          <span className="font-mono-num text-xs font-bold text-neutral-950 dark:text-white">
+          <span className="font-mono-num text-xs font-bold text-text">
             {levelInfo.xpInLevel} / {levelInfo.xpNeeded} XP ({levelInfo.progressPct}%)
           </span>
         </div>
-        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-control">
           <div
-            className="h-full rounded-full bg-neutral-950 transition-all dark:bg-[#E83F0E]"
+            className="h-full rounded-full bg-signal transition-all"
             style={{ width: `${levelInfo.progressPct}%` }}
           />
         </div>

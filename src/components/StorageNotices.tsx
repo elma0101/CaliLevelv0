@@ -15,7 +15,7 @@ export function UnreadDataScreen({ retried, onRetry }: { retried: boolean; onRet
       </p>
       <button
         onClick={onRetry}
-        className="min-h-[48px] w-full rounded-xl bg-[#E83F0E] px-4 text-sm font-bold text-white transition-colors hover:bg-[#CC340A] active:scale-[0.98]"
+        className="min-h-[48px] w-full rounded-xl bg-signal-fill px-4 text-sm font-bold text-on-fill transition-colors active:scale-[0.98]"
       >
         Try again
       </button>
@@ -27,7 +27,7 @@ export function DamagedDataNotice({ onClose }: { onClose: () => void }) {
   return (
     <section
       role="alert"
-      className="mb-4 rounded-xl border border-[#E83F0E] bg-white p-4 text-sm leading-relaxed dark:bg-neutral-900"
+      className="mb-4 rounded-xl border border-danger bg-card p-4 text-sm leading-relaxed"
     >
       <h2 className="font-bold">Some of your saved data was damaged</h2>
       <p className="mt-1">
@@ -35,7 +35,7 @@ export function DamagedDataNotice({ onClose }: { onClose: () => void }) {
       </p>
       <button
         onClick={onClose}
-        className="mt-3 min-h-[48px] rounded-xl border border-neutral-300 px-4 font-semibold dark:border-neutral-700"
+        className="mt-3 min-h-[48px] rounded-xl border border-line-strong px-4 font-semibold"
       >
         Got it
       </button>
@@ -49,7 +49,7 @@ export function SaveFailedNotice({ onRetry }: { onRetry: () => void }) {
   return (
     <section
       role="alert"
-      className="flex items-center gap-3 rounded-xl border border-[#E83F0E] bg-white p-3 text-sm leading-snug text-neutral-950 dark:bg-neutral-900 dark:text-white"
+      className="flex items-center gap-3 rounded-xl border border-danger bg-card p-3 text-sm leading-snug text-text"
     >
       <div className="grow">
         <h2 className="font-bold">{retried ? 'Still not saved' : 'Your last changes are not saved'}</h2>
@@ -60,7 +60,7 @@ export function SaveFailedNotice({ onRetry }: { onRetry: () => void }) {
           setRetried(true);
           onRetry();
         }}
-        className="min-h-[48px] shrink-0 rounded-xl bg-[#E83F0E] px-4 font-bold text-white transition-colors hover:bg-[#CC340A] active:scale-[0.98]"
+        className="min-h-[48px] shrink-0 rounded-xl bg-signal-fill px-4 font-bold text-on-fill transition-colors active:scale-[0.98]"
       >
         Try again
       </button>

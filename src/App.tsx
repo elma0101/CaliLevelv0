@@ -90,7 +90,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     setStatusBar(isDark);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', isDark ? '#0E1012' : '#F2F3F5');
+      meta.setAttribute('content', getComputedStyle(root).getPropertyValue('--color-page').trim());
     }
   }, [state.theme]);
 
@@ -385,22 +385,22 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
 
   return (
     <div
-      className="relative flex flex-col bg-[#F2F3F5] text-neutral-950 dark:bg-[#0E1012] dark:text-white app-width min-h-dvh"
+      className="relative flex flex-col bg-page text-text app-width min-h-dvh"
     >
       {/* Top App Bar */}
       <header
-        className="pt-safe sticky top-0 z-30 border-b border-neutral-200/90 bg-[#F2F3F5]/95 backdrop-blur-md dark:border-neutral-800 dark:bg-[#0E1012]/95"
+        className="pt-safe sticky top-0 z-30 border-b border-line bg-page backdrop-blur-md"
       >
         <div className="flex h-[50px] items-center justify-between px-4">
           <button
             onClick={() => setActiveTab('today')}
-            className="font-display text-2xl font-black leading-none text-neutral-950 whitespace-nowrap shrink-0 dark:text-white"
+            className="font-display text-2xl font-black leading-none text-text whitespace-nowrap shrink-0"
           >
             CaliLevel
           </button>
 
           <div className="flex items-center gap-2">
-            <span className="font-mono-num text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
+            <span className="font-mono-num text-[11px] font-bold text-muted">
               LVL {levelInfo.level}
             </span>
             <button
@@ -410,7 +410,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
                   : 'Switch to daylight mode'
               }
               onClick={handleToggleTheme}
-              className="flex h-[40px] w-[40px] items-center justify-center rounded-xl text-neutral-700 transition-colors hover:bg-neutral-200/70 dark:text-neutral-300 dark:hover:bg-neutral-800"
+              className="flex h-[40px] w-[40px] items-center justify-center rounded-xl text-text transition-colors hover:bg-control"
             >
               {state.theme === 'daylight' ? (
                 <Moon className="h-[18px] w-[18px]" />
@@ -434,7 +434,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
       {/* Fixed Bottom Thumb Tab Bar */}
       <nav
         aria-label="Main"
-        className="pb-safe app-width fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-950/95"
+        className="pb-safe app-width fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card backdrop-blur-md"
       >
         <div className="grid h-16 grid-cols-4 items-center">
           {NAV_ITEMS.map((item) => {
@@ -446,8 +446,8 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
                 onClick={() => setActiveTab(item.key)}
                 className={`flex h-full min-h-[44px] flex-col items-center justify-center gap-1 transition-colors ${
                   active
-                    ? 'text-[#E83F0E]'
-                    : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
+                    ? 'text-signal-text'
+                    : 'text-muted hover:text-text'
                 }`}
               >
                 <Icon
@@ -493,7 +493,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
       {toast && !saveFailed && (
         <div
           role="status"
-          className="pointer-events-none left-1/2 z-50 -translate-x-1/2 rounded-xl bg-neutral-950 px-4 py-2 text-xs font-bold text-white shadow-lg whitespace-nowrap dark:bg-white dark:text-neutral-950 fixed top-[calc(4rem+env(safe-area-inset-top))]"
+          className="pointer-events-none left-1/2 z-50 -translate-x-1/2 rounded-xl bg-strong px-4 py-2 text-xs font-bold text-on-strong shadow-lg whitespace-nowrap fixed top-[calc(4rem+env(safe-area-inset-top))]"
         >
           {toast}
         </div>
