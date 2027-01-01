@@ -17,6 +17,8 @@
     "@capacitor/android": "^9.2.1",
     "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.3",
     "@fontsource-variable/big-shoulders-display": "^6.0.2",
     "@fontsource-variable/dm-sans": "^6.0.2",
     "@fontsource-variable/jetbrains-mono": "^6.0.3",

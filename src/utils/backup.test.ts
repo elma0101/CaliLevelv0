@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { computeLevelFromXp, createInitialState } from '../data/calilevelData';
+import type { AppState } from '../types';
+import { makeBackup, mergeBackup, parseBackup } from './backup';
+
+const now = new Date(2027, 0, 2, 0, 30);
+const workout = (id: string, timestamp: number) => ({ ...createInitialState().sessions[0]!, id, timestamp, xpEarned: 100 });
+const pr = (id: string) => ({ ...createInitialState().weightedPrs[0]!, id });
+
+/** Somebody's own data, without the sample. */
+function own(changes: Partial<AppState> = {}): AppState {
+  const sample = createInitialState();
+  return { ...sample, profile: { ...sample.profile, name: 'Sam', xp: 1000, level: 3 }, sessions: [workout('sess-1', 1)], weightedPrs: [pr('pr-1700')], masteredStepIds: ['muscle-up/base'], completedCircuitIds: ['end-1'], challenges: [], ...changes };
+}
+
+const read = (state: AppState) => {
+  const result = parseBackup(makeBackup(state, now).text);
+  assert.ok(result.ok === true);
+  return result.state;
+};
+
+test('a new phone gets everything back, without the sample data', () => {
+  const before = own({ lastBackup: '2026-12-31' });
+  const { lastBackup: _, ...expected } = before;
+  const after = mergeBackup(createInitialState(), read(before));
+  assert.deepEqual(JSON.parse(JSON.stringify(after)), { ...expected, profile: { ...before.profile, level: computeLevelFromXp(1000).level } });
+});
+
+test('the file has the day of the phone in its name, and a mark at its start is fine', () => {
+  const { name, text } = makeBackup(own(), now);
+  assert.equal(name, 'calilevel-backup-2027-01-02.json');
+  assert.equal(parseBackup(`\uFEFF${text}`).ok, true);
+  assert.equal(read(createInitialState()).sessions.length, createInitialState().sessions.length, 'the sample data is a valid backup');
+});
+
+test('an older backup deletes nothing that was done since, and its XP counts', () => {
+  const here = own({ sessions: [workout('sess-2', 2), workout('sess-1', 1)], weightedPrs: [pr('pr-1700'), pr('pr-1800')], masteredStepIds: ['muscle-up/base', 'muscle-up/build'], completedCircuitIds: ['end-1', 'end-2'], challenges: [{ ...createInitialState().challenges[0]!, id: 'ch-1900' }], lastBackup: '2027-01-01' });
+  const after = mergeBackup(here, read(own()));
+  assert.deepEqual(after.sessions.map(({ id }) => id), ['sess-2', 'sess-1']);
+  assert.deepEqual(after.weightedPrs.map(({ id }) => id), ['pr-1700', 'pr-1800']);
+  assert.deepEqual([after.masteredStepIds, after.completedCircuitIds], [here.masteredStepIds, here.completedCircuitIds]);
+  assert.deepEqual([after.challenges.length, after.lastBackup], [1, '2027-01-01']);
+  assert.deepEqual([after.profile.xp, after.profile.level], [1000 + 100 + 40 + 80 + 60, computeLevelFromXp(1280).level]);
+});
+
+test('importing twice changes nothing more', () => {
+  const backup = read(own());
+  const once = mergeBackup(own({ sessions: [workout('sess-2', 2)] }), backup);
+  assert.deepEqual(mergeBackup(once, backup), once);
+});
+
+test('a file that is not a good backup is refused', () => {
+  const good = JSON.parse(makeBackup(own(), now).text) as { state: Record<string, unknown> };
+  const problem = (value: unknown) => {
+    const result = parseBackup(typeof value === 'string' ? value : JSON.stringify(value));
+    return result.ok === true ? 'ok' : result.problem;
+  };
+  for (const other of ['', '{', 'null', '[]', '3', '{"app":"calisthenics-app","format":1,"sessions":[]}', { ...good, format: 0 }]) assert.equal(problem(other), 'not_backup');
+  assert.equal(problem({ ...good, format: 2 }), 'newer');
+  const session = own().sessions[0]!;
+  const broken: Record<string, unknown>[] = [
+    { sessions: null },
+    { sessions: [session, null] },
+    { sessions: [{ ...session, timestamp: '1' }] },
+    { sessions: [{ ...session, date: '2027-13-45' }] },
+    { sessions: [{ ...session, exercises: [{ name: 'x' }] }] },
+    { weightedPrs: [{ ...pr('a'), lift: 'squat' }] },
+    { masteredStepIds: [1] },
+    { challenges: [{}] },
+    { profile: { ...own().profile, xp: null } },
+    { theme: 'pink' },
+  ];
+  for (const change of broken) assert.equal(problem({ ...good, state: { ...good.state, ...change } }), 'damaged', JSON.stringify(change));
+  assert.equal(problem({ ...good, state: undefined }), 'damaged');
+});

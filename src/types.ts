@@ -199,4 +199,6 @@ export interface AppState {
   weightedPrs: WeightedPrEntry[];
   sessions: CompletedSession[];
   challenges: LocalChallenge[];
+  /** YYYY-MM-DD, on this device. */
+  lastBackup?: string;
 }

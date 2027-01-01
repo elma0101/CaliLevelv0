@@ -38,6 +38,7 @@ import {
   WorkoutPlan,
   WorkoutProgress,
 } from './types';
+import { mergeBackup } from './utils/backup';
 import { clearWorkout, loadAppState, saveAppState, saveWorkout } from './utils/storage';
 import { minimizeApp, setStatusBar, useBackButton } from './utils/native';
 import { buildSession } from './utils/workout';
@@ -333,6 +334,11 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     showToast('Sample data restored');
   };
 
+  const handleImport = (backup: AppState) => {
+    setState((prev) => mergeBackup(prev, backup));
+    showToast('Backup imported');
+  };
+
   const quickStartWorkout = () => {
     const plan = generateTodayWorkout(state, state.profile.focus);
     handleStartWorkout(plan);
@@ -374,6 +380,8 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
           state={state}
           isMobile={mobile}
           onResetProgress={handleResetProgress}
+          onExported={(lastBackup) => setState((prev) => ({ ...prev, lastBackup }))}
+          onImport={handleImport}
         />
       );
     }
