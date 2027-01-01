@@ -21,7 +21,6 @@ interface WorkoutPlayerProps {
   plan: WorkoutPlan;
   /** Where to go on. */
   progress: WorkoutProgress | null;
-  contained?: boolean;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onCancel: () => void;
@@ -40,7 +39,6 @@ interface WorkoutPlayerProps {
 export function WorkoutPlayer({
   plan,
   progress,
-  contained = false,
   soundEnabled,
   onToggleSound,
   onCancel,
@@ -217,13 +215,13 @@ export function WorkoutPlayer({
   const completedSetsSoFar = countCompletedSets(records);
   const progressPct = Math.round((completedSetsSoFar / Math.max(1, totalSetsPlanned)) * 100);
 
-  const overlayPos = contained ? 'absolute inset-0 z-50' : 'fixed inset-0 z-50';
+  const overlayPos = 'app-width fixed inset-0 z-50';
 
   // ---------------- SUMMARY SCREEN ----------------
   if (summarySession) {
     return (
       <div className={`${overlayPos} flex flex-col justify-between overflow-y-auto bg-[#F2F3F5] pt-safe pb-safe px-5 dark:bg-[#0E1012]`}>
-        <div className="mx-auto flex h-full w-full max-w-lg flex-col justify-between py-4">
+        <div className="mx-auto flex h-full w-full flex-col justify-between py-4">
           <div>
             {!saveFailedNotice && (
               <div className="text-xs font-semibold text-[#0D6E4C] dark:text-[#34D399]">
@@ -299,7 +297,7 @@ export function WorkoutPlayer({
     <div className={`${overlayPos} flex flex-col bg-[#F2F3F5] text-neutral-950 dark:bg-[#0E1012] dark:text-white`}>
       {/* Compact Outdoor Top Bar */}
       <div className="pt-safe border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+        <div className="mx-auto flex items-center justify-between gap-3">
           <button
             onClick={() => {
               if (confirmExit) {
@@ -338,13 +336,13 @@ export function WorkoutPlayer({
         </div>
 
         {progressFailed && (
-          <p role="alert" className="mx-auto mt-2 max-w-2xl text-sm font-semibold text-[#CC340A] dark:text-[#FF8A66]">
+          <p role="alert" className="mx-auto mt-2 text-sm font-semibold text-[#CC340A] dark:text-[#FF8A66]">
             Your sets are not saved yet. Keep the app open: it tries again after every set.
           </p>
         )}
 
         {/* Hairline session progress bar */}
-        <div className="mx-auto mt-3 h-1.5 max-w-2xl overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+        <div className="mx-auto mt-3 h-1.5 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
           <div
             className="h-full rounded-full bg-[#E83F0E] transition-all duration-200"
             style={{ width: `${progressPct}%` }}
@@ -353,7 +351,7 @@ export function WorkoutPlayer({
       </div>
 
       {/* Main Outdoor Focus Area */}
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-between overflow-y-auto px-5 py-6">
+      <main className="mx-auto flex w-full flex-1 flex-col justify-between overflow-y-auto px-5 py-6">
         {restActive ? (
           <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
             <div className="text-xs font-semibold text-[#E83F0E]">
@@ -431,7 +429,7 @@ export function WorkoutPlayer({
                 </button>
               </div>
 
-              <h2 className="font-display mt-2 text-5xl font-black leading-[0.95] text-neutral-950 dark:text-white sm:text-6xl">
+              <h2 className="font-display mt-2 text-5xl font-black leading-[0.95] text-neutral-950 dark:text-white">
                 {currentEx.name}
               </h2>
               {currentEx.amount && (
@@ -558,7 +556,7 @@ export function WorkoutPlayer({
 
       {/* Pinned Thumb-Zone Primary Action */}
       <div className="pb-safe border-t border-neutral-200 bg-white px-5 py-4 dark:border-neutral-800 dark:bg-neutral-950">
-        <div className="mx-auto max-w-2xl">
+        <div className="mx-auto">
           {restActive ? (
             <button
               onClick={() => setRestActive(false)}

@@ -13,13 +13,12 @@ import { BackupSection } from './BackupSection';
 
 interface ProgressViewProps {
   state: AppState;
-  isMobile?: boolean;
   onResetProgress: () => void;
   onExported: (date: string) => void;
   onImport: (backup: AppState) => void;
 }
 
-export function ProgressView({ state, isMobile = false, onResetProgress, onExported, onImport }: ProgressViewProps) {
+export function ProgressView({ state, onResetProgress, onExported, onImport }: ProgressViewProps) {
   const [chartLift, setChartLift] = useState<LiftId>('pullup');
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -102,16 +101,14 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
   const sortedSessions = [...state.sessions].sort((a, b) => b.timestamp - a.timestamp);
 
   return (
-    <div className={`animate-view-in ${isMobile ? 'space-y-4 pb-6' : 'space-y-6 pb-8'}`}>
+    <div className="animate-view-in space-y-4 pb-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
             Reps, unlocked steps, and PRs
           </p>
           <h1
-            className={`font-display mt-0.5 font-black leading-[0.95] text-neutral-950 dark:text-white ${
-              isMobile ? 'text-[38px]' : 'text-[40px] sm:text-[52px]'
-            }`}
+            className="font-display mt-0.5 font-black leading-[0.95] text-neutral-950 dark:text-white text-[38px]"
           >
             Your progress
           </h1>
@@ -139,7 +136,7 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
       </div>
 
       {/* Rank KPIs */}
-      <section className={isMobile ? 'grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 gap-3 sm:grid-cols-4'}>
+      <section className="grid grid-cols-2 gap-2.5">
         <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
           <div className="text-xs text-neutral-500 dark:text-neutral-400">Rank</div>
           <div className="font-display mt-1 text-3xl font-black leading-none text-neutral-950 dark:text-white">
@@ -181,11 +178,9 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
         </div>
       </section>
 
-      <div className={isMobile ? 'space-y-4' : 'grid grid-cols-1 gap-6 lg:grid-cols-12'}>
+      <div className="space-y-4">
         <section
-          className={`rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900 ${
-            isMobile ? '' : 'lg:col-span-7'
-          }`}
+          className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -297,8 +292,8 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
           )}
         </section>
 
-        <div className={`space-y-4 ${isMobile ? '' : 'lg:col-span-5 lg:space-y-6'}`}>
-          <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="space-y-4">
+          <section className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
             <h2 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">
               Path balance
             </h2>
@@ -326,7 +321,7 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
             </div>
           </section>
 
-          <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
+          <section className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">
                 10-week consistency

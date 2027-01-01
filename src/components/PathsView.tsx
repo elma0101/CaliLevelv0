@@ -29,7 +29,6 @@ import { withEasier } from '../data/easier';
 import { FIRST_LOAD_KG, getWorkingLoad } from '../data/workingLoad';
 import { useBack } from '../utils/native';
 
-/** The element of the mobile layout that the step sheet covers. */
 /** `pct`: the part of a one-rep maximum, when the load comes from a record. */
 const SCHEMES = {
   strength: { label: 'Strength 5×5', pct: 0.78, sets: 5, reps: 5, rest: 180 },
@@ -37,13 +36,8 @@ const SCHEMES = {
   peak: { label: 'Peak 4×3', pct: 0.86, sets: 4, reps: 3, rest: 210 },
 };
 
-export const MOBILE_APP_ID = 'mobile-app';
-
 interface PathsViewProps {
   state: AppState;
-  isMobile?: boolean;
-  /** Inside the phone frame of a wide screen. */
-  contained?: boolean;
   activePath: PathKey;
   onChangePath: (path: PathKey) => void;
   onToggleSkillStep: (stepId: string) => void;
@@ -55,8 +49,6 @@ interface PathsViewProps {
 
 export function PathsView({
   state,
-  isMobile = false,
-  contained = false,
   activePath,
   onChangePath,
   onToggleSkillStep,
@@ -69,13 +61,13 @@ export function PathsView({
   const activeRoadmap =
     SKILL_ROADMAPS.find((r) => r.id === selectedSkillId) ?? SKILL_ROADMAPS[0];
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
-  const [mobileStepSheetOpen, setMobileStepSheetOpen] = useState(false);
+  const [stepSheetOpen, setStepSheetOpen] = useState(false);
 
-  useBack(isMobile && activePath === 'skills' && mobileStepSheetOpen, () => setMobileStepSheetOpen(false));
+  useBack(activePath === 'skills' && stepSheetOpen, () => setStepSheetOpen(false));
 
   // The notice about a failed save is behind the sheet.
   useEffect(() => {
-    if (saveFailed) setMobileStepSheetOpen(false);
+    if (saveFailed) setStepSheetOpen(false);
   }, [saveFailed]);
 
   const defaultActiveStep =
@@ -103,11 +95,11 @@ export function PathsView({
   const handleSelectSkill = (id: SkillId) => {
     setSelectedSkillId(id);
     setSelectedStepId(null);
-    setMobileStepSheetOpen(false);
+    setStepSheetOpen(false);
   };
 
   const startSingleSkillStep = () => {
-    setMobileStepSheetOpen(false);
+    setStepSheetOpen(false);
     onStartWorkout(withEasier(buildStepWorkout(activeRoadmap, activeStep, state.sessions), state.profile));
   };
 
@@ -152,17 +144,13 @@ export function PathsView({
   }));
 
   return (
-    <div className={`animate-view-in ${isMobile ? 'space-y-5 pb-6' : 'space-y-6 pb-8'}`}>
+    <div className="animate-view-in space-y-5 pb-6">
       <div>
         <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-          {isMobile
-            ? 'First pull-up to competition heat'
-            : 'Structured progression from first rep to competition heat'}
+          First pull-up to competition heat
         </p>
         <h1
-          className={`font-display mt-0.5 font-black leading-[0.95] text-neutral-950 dark:text-white ${
-            isMobile ? 'text-[38px]' : 'text-[40px] sm:text-[52px]'
-          }`}
+          className="font-display mt-0.5 font-black leading-[0.95] text-neutral-950 dark:text-white text-[38px]"
         >
           Training paths
         </h1>
@@ -188,7 +176,7 @@ export function PathsView({
               role="tab"
               aria-selected={active}
               onClick={() => {
-                setMobileStepSheetOpen(false);
+                setStepSheetOpen(false);
                 onChangePath(tab.key);
               }}
               className={`min-h-[44px] rounded-lg px-2 text-sm font-bold transition-all whitespace-nowrap ${
@@ -209,14 +197,10 @@ export function PathsView({
 
       {/* ---------------- SKILLS PATH ---------------- */}
       {activePath === 'skills' && (
-        <div className={isMobile ? 'space-y-4' : 'space-y-6'}>
+        <div className="space-y-4">
           {/* Skill Selector Cards */}
           <div
-            className={
-              isMobile
-                ? 'no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1'
-                : 'grid grid-cols-1 gap-3 sm:grid-cols-3'
-            }
+            className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1"
           >
             {SKILL_ROADMAPS.map((roadmap) => {
               const done = roadmap.steps.filter((s) =>
@@ -227,9 +211,7 @@ export function PathsView({
                 <button
                   key={roadmap.id}
                   onClick={() => handleSelectSkill(roadmap.id)}
-                  className={`group relative overflow-hidden rounded-2xl border text-left transition-all ${
-                    isMobile ? 'w-[228px] shrink-0 snap-start' : ''
-                  } ${
+                  className={`group relative overflow-hidden rounded-2xl border text-left transition-all w-[228px] shrink-0 snap-start ${
                     selected
                       ? 'border-[#E83F0E] ring-2 ring-[#E83F0E]/20'
                       : 'border-neutral-200 hover:border-neutral-400 dark:border-neutral-800 dark:hover:border-neutral-600'
@@ -239,7 +221,7 @@ export function PathsView({
                     src={roadmap.imageUrl}
                     alt={roadmap.name}
                     scrim="strong"
-                    className={isMobile ? 'h-28 w-full' : 'h-32 w-full sm:h-36'}
+                    className="h-28 w-full"
                   >
                     <div className="relative z-10 flex h-full flex-col justify-between p-3.5">
                       <span className="font-mono-num text-[11px] font-medium text-white/85">
@@ -264,24 +246,18 @@ export function PathsView({
           </div>
 
           <div
-            className={
-              isMobile ? 'space-y-4' : 'grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start'
-            }
+            className="space-y-4"
           >
             {/* Connected Step List */}
             <div
-              className={`rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 ${
-                isMobile ? '' : 'lg:col-span-7'
-              }`}
+              className="rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
             >
               <div className="border-b border-neutral-200 px-4 py-3.5 dark:border-neutral-800">
                 <h2 className="font-display text-2xl font-black text-neutral-950 dark:text-white">
                   {activeRoadmap.name}
                 </h2>
                 <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
-                  {isMobile
-                    ? 'Tap any step to view cues, train it, or mark mastered.'
-                    : activeRoadmap.subtitle}
+                  Tap any step to view cues, train it, or mark mastered.
                 </p>
               </div>
 
@@ -299,7 +275,7 @@ export function PathsView({
                       key={step.id}
                       onClick={() => {
                         setSelectedStepId(step.id);
-                        if (isMobile) setMobileStepSheetOpen(true);
+                        setStepSheetOpen(true);
                       }}
                       className={`flex min-h-[66px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors ${
                         isCurrentFocus
@@ -340,88 +316,17 @@ export function PathsView({
               {activeRoadmap.guide && <RoadmapGuideCard guide={activeRoadmap.guide} />}
             </div>
 
-            {/* Desktop Inline Detail Panel */}
-            {!isMobile && (
-              <aside className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900 lg:sticky lg:top-6 lg:col-span-5">
-                <div className="text-xs font-semibold text-[#E83F0E]">
-                  Step {activeStep.order} of {activeRoadmap.steps.length} ·{' '}
-                  {state.masteredStepIds.includes(activeStep.id) ? 'Mastered' : 'In progress'}
-                </div>
-                <h3 className="font-display mt-1 text-3xl font-black leading-tight text-neutral-950 dark:text-white">
-                  {activeStep.title}
-                </h3>
-
-                {'exercises' in activeStep ? (
-                  <StepContent
-                    step={activeStep}
-                    guide={activeRoadmap.guide}
-                    leftOut={leftOutToday(activeStep, state.sessions)}
-                  />
-                ) : (
-                  <>
-                    <dl className="mt-4 grid grid-cols-2 gap-3 border-y border-neutral-200 py-4 text-sm dark:border-neutral-800">
-                      <div>
-                        <dt className="text-xs text-neutral-500 dark:text-neutral-400">Target work</dt>
-                        <dd className="font-mono-num mt-0.5 font-bold text-neutral-950 dark:text-white">
-                          {activeStep.target}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-neutral-500 dark:text-neutral-400">Rest timer</dt>
-                        <dd className="font-mono-num mt-0.5 font-bold text-neutral-950 dark:text-white">
-                          {activeStep.restSec} sec
-                        </dd>
-                      </div>
-                    </dl>
-
-                    <div className="mt-4 space-y-3 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-                      <p>
-                        <strong className="font-semibold text-neutral-950 dark:text-white">
-                          Unlock standard:{' '}
-                        </strong>
-                        {activeStep.unlockCriteria}
-                      </p>
-                      <p>
-                        <strong className="font-semibold text-neutral-950 dark:text-white">
-                          Bar cue:{' '}
-                        </strong>
-                        {activeStep.cue}
-                      </p>
-                    </div>
-                  </>
-                )}
-
-                <div className="mt-6 flex flex-col gap-2.5">
-                  <button
-                    onClick={startSingleSkillStep}
-                    className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#E83F0E] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#CC340A] active:scale-[0.98]"
-                  >
-                    <Play className="h-4 w-4 fill-current" />
-                    Train this step
-                  </button>
-                  <button
-                    onClick={() => onToggleSkillStep(activeStep.id)}
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-100 active:scale-[0.98] dark:border-neutral-700 dark:bg-neutral-800 dark:text-white dark:hover:bg-neutral-700"
-                  >
-                    <Check className="h-4 w-4" />
-                    {state.masteredStepIds.includes(activeStep.id)
-                      ? 'Marked mastered (undo)'
-                      : 'Mark step mastered (+80 XP)'}
-                  </button>
-                </div>
-              </aside>
-            )}
           </div>
 
-          {/* Mobile Step Detail Bottom Sheet */}
-          {isMobile && mobileStepSheetOpen && createPortal(
+          {/* Step Detail Bottom Sheet */}
+          {stepSheetOpen && createPortal(
             <div
-              className={`${contained ? 'absolute' : 'fixed'} inset-0 z-40 flex items-end bg-black/55 backdrop-blur-[2px]`}
-              onClick={() => setMobileStepSheetOpen(false)}
+              className="fixed inset-0 z-40 flex items-end justify-center bg-black/55 backdrop-blur-[2px]"
+              onClick={() => setStepSheetOpen(false)}
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="animate-sheet-up max-h-[82%] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-neutral-950 shadow-2xl dark:bg-neutral-900 dark:text-white"
+                className="animate-sheet-up app-width max-h-[82%] overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-neutral-950 shadow-2xl dark:bg-neutral-900 dark:text-white"
               >
                 <div className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-neutral-300 dark:bg-neutral-700" />
                 <div className="flex items-start justify-between gap-3">
@@ -436,7 +341,7 @@ export function PathsView({
                   </div>
                   <button
                     aria-label="Close step sheet"
-                    onClick={() => setMobileStepSheetOpen(false)}
+                    onClick={() => setStepSheetOpen(false)}
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
                   >
                     <X className="h-4 w-4" />
@@ -499,37 +404,33 @@ export function PathsView({
                 </div>
               </div>
             </div>,
-            document.getElementById(MOBILE_APP_ID)!,
+            document.body,
           )}
         </div>
       )}
 
       {/* ---------------- ENDURANCE PATH ---------------- */}
       {activePath === 'endurance' && (
-        <div className={isMobile ? 'space-y-4' : 'space-y-6'}>
+        <div className="space-y-4">
           <MediaFrame
             src={IMAGES.endurancePark}
             alt="Outdoor calisthenics park circuit rig"
             scrim="strong"
-            className={`rounded-2xl border border-neutral-200 dark:border-neutral-800 ${
-              isMobile ? 'h-36' : 'h-44 sm:h-52'
-            }`}
+            className="rounded-2xl border border-neutral-200 dark:border-neutral-800 h-36"
           >
-            <div className="relative z-10 flex h-full flex-col justify-end p-4 sm:p-6">
+            <div className="relative z-10 flex h-full flex-col justify-end p-4">
               <div className="text-[11px] font-medium text-white/85">
                 {state.completedCircuitIds.length} of {ENDURANCE_CIRCUITS.length} tiers cleared
               </div>
               <h2
-                className={`font-display mt-0.5 font-black leading-none text-white ${
-                  isMobile ? 'text-3xl' : 'text-4xl sm:text-5xl'
-                }`}
+                className="font-display mt-0.5 font-black leading-none text-white text-3xl"
               >
                 Build your competition engine
               </h2>
             </div>
           </MediaFrame>
 
-          <div className={isMobile ? 'space-y-3.5' : 'grid grid-cols-1 gap-4 lg:grid-cols-2'}>
+          <div className="space-y-3.5">
             {ENDURANCE_CIRCUITS.map((circuit) => {
               const cleared = state.completedCircuitIds.includes(circuit.id);
               const locked =
@@ -610,7 +511,7 @@ export function PathsView({
 
       {/* ---------------- WEIGHTED PATH ---------------- */}
       {activePath === 'weighted' && (
-        <div className={isMobile ? 'space-y-4' : 'space-y-6'}>
+        <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2.5">
             {(['pullup', 'dip'] as LiftId[]).map((lift) => {
               const info = WEIGHTED_PROGRAMS[lift];
@@ -644,14 +545,10 @@ export function PathsView({
           </div>
 
           <div
-            className={
-              isMobile ? 'space-y-4' : 'grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start'
-            }
+            className="space-y-4"
           >
             <section
-              className={`rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900 ${
-                isMobile ? '' : 'lg:col-span-6'
-              }`}
+              className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900"
             >
               <h2 className="font-display text-2xl font-black text-neutral-950 dark:text-white">
                 {WEIGHTED_PROGRAMS[activeLift].name} calculator
@@ -660,7 +557,7 @@ export function PathsView({
                 Calibrated at {state.profile.bodyweightKg}kg bodyweight
               </p>
 
-              <div className={`mt-4 grid gap-3 ${isMobile ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'}`}>
+              <div className="mt-4 grid gap-3 grid-cols-2">
                 <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950">
                   <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
                     Load (kg)
@@ -747,7 +644,7 @@ export function PathsView({
               )}
             </section>
 
-            <div className={`space-y-4 ${isMobile ? '' : 'lg:col-span-6'}`}>
+            <div className="space-y-4">
               <section className="rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
                 <div className="border-b border-neutral-200 px-4 py-3.5 dark:border-neutral-800">
                   <h3 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">

@@ -56,14 +56,12 @@ const HANDSTAND = [
 
 interface CalibrationSheetProps {
   profile: AthleteProfile;
-  contained?: boolean;
   onClose: () => void;
   onSave: (answers: Calibration) => void;
 }
 
 export function CalibrationSheet({
   profile,
-  contained = false,
   onClose,
   onSave,
 }: CalibrationSheetProps) {
@@ -85,25 +83,15 @@ export function CalibrationSheet({
 
   return (
     <div
-      className={`${
-        contained
-          ? 'absolute inset-0 z-50 flex items-end justify-center'
-          : 'fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4'
-      } bg-black/55 backdrop-blur-sm`}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`animate-sheet-up w-full overflow-y-auto bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-neutral-950 shadow-2xl dark:bg-neutral-900 dark:text-white ${
-          contained
-            ? 'max-h-[88%] rounded-t-3xl'
-            : 'max-h-[90dvh] max-w-lg rounded-t-3xl sm:rounded-3xl sm:p-6'
-        }`}
+        className="animate-sheet-up app-width overflow-y-auto bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-neutral-950 shadow-2xl dark:bg-neutral-900 dark:text-white max-h-[90dvh] rounded-t-3xl"
       >
         <div
-          className={`mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-neutral-300 dark:bg-neutral-700 ${
-            contained ? '' : 'sm:hidden'
-          }`}
+          className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-neutral-300 dark:bg-neutral-700"
         />
 
         <div className="flex items-start justify-between gap-4">

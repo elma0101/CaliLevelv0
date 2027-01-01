@@ -11,7 +11,6 @@ import { AppState, LocalChallenge, PathKey } from '../types';
 
 interface CrewViewProps {
   state: AppState;
-  isMobile?: boolean;
   onAddChallenge: (challenge: Omit<LocalChallenge, 'id'>) => void;
   onIncrementChallenge: (id: string, delta: number) => void;
   onDeleteChallenge: (id: string) => void;
@@ -19,7 +18,6 @@ interface CrewViewProps {
 
 export function CrewView({
   state,
-  isMobile = false,
   onAddChallenge,
   onIncrementChallenge,
   onDeleteChallenge,
@@ -73,29 +71,23 @@ export function CrewView({
   };
 
   return (
-    <div className={`animate-view-in ${isMobile ? 'space-y-4 pb-6' : 'space-y-6 pb-8'}`}>
+    <div className="animate-view-in space-y-4 pb-6">
       <div>
         <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
           Your benchmark card and park goals
         </p>
         <h1
-          className={`font-display mt-0.5 font-black leading-[0.95] text-neutral-950 dark:text-white ${
-            isMobile ? 'text-[38px]' : 'text-[40px] sm:text-[52px]'
-          }`}
+          className="font-display mt-0.5 font-black leading-[0.95] text-neutral-950 dark:text-white text-[38px]"
         >
           Crew & benchmarks
         </h1>
       </div>
 
       <div
-        className={
-          isMobile ? 'space-y-4' : 'grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start'
-        }
+        className="space-y-4"
       >
         <section
-          className={`concrete-grid rounded-2xl border border-neutral-900 bg-neutral-950 p-5 text-white ${
-            isMobile ? '' : 'p-6 lg:col-span-5'
-          }`}
+          className="concrete-grid rounded-2xl border border-neutral-900 bg-neutral-950 p-5 text-white"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -143,9 +135,7 @@ export function CrewView({
         </section>
 
         <section
-          className={`rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 ${
-            isMobile ? '' : 'lg:col-span-7'
-          }`}
+          className="rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
         >
           <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3.5 dark:border-neutral-800">
             <div>
@@ -310,7 +300,7 @@ export function CrewView({
         </section>
       </div>
 
-      <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
+      <section className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
         <div className="flex items-start gap-3.5">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-white">
             <Users className="h-5 w-5" />

@@ -48,7 +48,7 @@ export function BackupSection({ state, onExported, onImport }: BackupSectionProp
   const dates = chosen ? chosen.sessions.map(({ date }) => date).sort() : [];
 
   return (
-    <section className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm leading-relaxed text-neutral-700 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
+    <section className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm leading-relaxed text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
       <h2 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">Backup</h2>
       <p>Your workouts are only on this device. Export a backup to keep a copy or to move to another phone.</p>
       <p className="mt-1 font-semibold">Last backup: {state.lastBackup ?? 'never'}</p>
@@ -75,7 +75,7 @@ export function BackupSection({ state, onExported, onImport }: BackupSectionProp
           </button>
         </div>
       ) : (
-        <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+        <div className="mt-3 grid gap-2.5">
           <button onClick={() => void exportData()} disabled={busy} className={PLAIN}>
             Export a backup
           </button>
