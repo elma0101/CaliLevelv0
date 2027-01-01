@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { CompletedSession, SetRecord, WorkoutPlan, WorkoutProgress } from '../types';
 import { playRestComplete, playSetDone } from '../utils/audio';
+import { minimizeApp, useBack } from '../utils/native';
 import { buildSession, countCompletedSets } from '../utils/workout';
 import { SafetyNotes } from './RoadmapContent';
 
@@ -80,6 +81,9 @@ export function WorkoutPlayer({
   // As if it started now, without the time that the app was closed.
   const startTimeRef = useRef<number>(Date.now() - (progress?.elapsedSec ?? 0) * 1000);
   const idRef = useRef(progress?.id ?? `sess-${Date.now()}`);
+
+  // Never ends the workout by accident: that is what "Exit" is for.
+  useBack(true, () => (summarySession ? onFinish(summarySession) : minimizeApp()));
 
   const currentEx = plan.exercises[exIndex];
   const currentSet = records[exIndex]?.[setIndex] ?? {
@@ -218,7 +222,7 @@ export function WorkoutPlayer({
   // ---------------- SUMMARY SCREEN ----------------
   if (summarySession) {
     return (
-      <div className={`${overlayPos} flex flex-col justify-between overflow-y-auto bg-[#F2F3F5] p-5 dark:bg-[#0E1012]`}>
+      <div className={`${overlayPos} flex flex-col justify-between overflow-y-auto bg-[#F2F3F5] pt-safe pb-safe px-5 dark:bg-[#0E1012]`}>
         <div className="mx-auto flex h-full w-full max-w-lg flex-col justify-between py-4">
           <div>
             {!saveFailedNotice && (

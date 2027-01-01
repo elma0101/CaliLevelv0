@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CaliLevel</string>
+    <string name="title_activity_main">CaliLevel</string>
+    <string name="package_name">com.elma0101.calilevel</string>
+    <string name="custom_url_scheme">com.elma0101.calilevel</string>
+</resources>

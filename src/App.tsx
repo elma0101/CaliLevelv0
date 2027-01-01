@@ -39,6 +39,7 @@ import {
   WorkoutProgress,
 } from './types';
 import { clearWorkout, loadAppState, saveAppState, saveWorkout } from './utils/storage';
+import { minimizeApp, setStatusBar, useBackButton } from './utils/native';
 import { buildSession } from './utils/workout';
 
 const NAV_ITEMS: { key: TabKey; label: string; icon: typeof Activity }[] = [
@@ -107,6 +108,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     const root = document.documentElement;
     const isDark = state.theme === 'night';
     root.classList.toggle('dark', isDark);
+    setStatusBar(isDark);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute('content', isDark ? '#0E1012' : '#F2F3F5');
@@ -125,6 +127,8 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   useLayoutEffect(() => {
     if (state !== initialState) persist(state);
   }, [state, initialState]);
+
+  useBackButton(() => (activeTab === 'today' ? minimizeApp() : setActiveTab('today')));
 
   const showToast = (message: string) => {
     setToast(message);
@@ -499,7 +503,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
           className={`flex-1 px-4 pt-4 ${
             showMobileFrame
               ? 'no-scrollbar overflow-y-auto pb-5'
-              : 'pb-24'
+              : 'pb-[calc(6rem+env(safe-area-inset-bottom))]'
           }`}
         >
           {damagedNotice}
@@ -578,7 +582,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
           <div
             role="status"
             className={`pointer-events-none left-1/2 z-50 -translate-x-1/2 rounded-xl bg-neutral-950 px-4 py-2 text-xs font-bold text-white shadow-lg whitespace-nowrap dark:bg-white dark:text-neutral-950 ${
-              showMobileFrame ? 'absolute top-20' : 'fixed top-16'
+              showMobileFrame ? 'absolute top-20' : 'fixed top-[calc(4rem+env(safe-area-inset-top))]'
             }`}
           >
             {toast}
