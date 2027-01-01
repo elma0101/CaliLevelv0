@@ -16,7 +16,7 @@ test('a workout from the first set to the summary, and then it is in the history
 
   await tabButton(page, 'Progress').click();
   await page.getByRole('button', { name: /Full Park Session/ }).click();
-  await expect(page.getByText('Weighted Pull-Up')).toBeVisible();
+  await expect(page.getByText('Weighted Pull-Up').filter({ visible: true })).toBeVisible();
   const state = await savedState(page);
   expect([state?.sessions.length, state?.sessions[0]?.totalSetsCompleted, state?.profile.xp]).toEqual([1, 18, 1385]);
   expect(await savedWorkout(page)).toBeNull();
@@ -87,7 +87,7 @@ test('a workout that cannot be saved says so, and can be saved later', async ({ 
 
 test('weighted: it starts at 5 kg, and goes up only when every rep was done', async ({ page }) => {
   await openApp(page, { profile: { focus: 'weighted' } });
-  await expect(page.getByText('5×5 · +5kg')).toHaveCount(2);
+  await expect(page.getByText('5×5 · +5 kg')).toHaveCount(2);
   for (const missed of [false, true]) {
     await startWorkout(page);
     for (let set = 0; set < 10; set++) {
@@ -96,15 +96,15 @@ test('weighted: it starts at 5 kg, and goes up only when every rep was done', as
     }
     await skipToSummary(page);
     await page.getByRole('button', { name: 'Back to Today' }).click();
-    await expect(page.getByText('5×5 · +7.5kg')).toHaveCount(missed ? 1 : 2);
+    await expect(page.getByText('5×5 · +7.5 kg')).toHaveCount(missed ? 1 : 2);
   }
-  await expect(page.getByText('5×5 · +10kg')).toHaveCount(1);
+  await expect(page.getByText('5×5 · +10 kg')).toHaveCount(1);
 });
 
 test('no dip yet: the easier version', async ({ page }) => {
   await openApp(page, { profile: { maxDips: 0, training: 'bodyweight' } });
   await startWorkout(page);
-  await page.getByRole('button', { name: 'Skip move' }).click();
+  await page.getByRole('button', { name: 'Skip exercise' }).click();
   await expect(page.getByRole('heading', { name: 'Parallel Dip (easier)' })).toBeVisible();
   await expect(page.getByText('Band-assisted dip.')).toBeVisible();
 });

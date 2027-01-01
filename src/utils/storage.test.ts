@@ -3,7 +3,7 @@ import { beforeEach, test, type TestContext } from 'node:test';
 import { createInitialState } from '../data/calilevelData';
 import { createSampleState } from '../test/sampleState';
 import type { AppState } from '../types';
-import { COPY_KEY, loadAppState, saveAppState, STORAGE_KEY } from './storage';
+import { COPY_KEY, deleteCopies, loadAppState, saveAppState, STORAGE_KEY } from './storage';
 
 const saved = new Map<string, string>();
 const broken = { read: false, write: false };
@@ -20,6 +20,7 @@ beforeEach(() => {
       if (broken.write) throw new Error('full');
       saved.set(key, value);
     },
+    removeItem: (key: string) => void saved.delete(key),
   };
   Object.assign(globalThis, { window: { localStorage } });
 });
@@ -125,4 +126,10 @@ test('a save that fails says so, and what was saved before stays', (t) => {
   assert.equal(saved.get(STORAGE_KEY), before);
   broken.write = false;
   assert.equal(saveAppState(createInitialState()), true);
+});
+
+test('delete everything: every copy of damaged data goes away, and nothing else', () => {
+  for (const key of [`${COPY_KEY}_1`, `${COPY_KEY}_2`, STORAGE_KEY]) saved.set(key, 'x');
+  deleteCopies();
+  assert.deepEqual([...saved.keys()], [STORAGE_KEY]);
 });

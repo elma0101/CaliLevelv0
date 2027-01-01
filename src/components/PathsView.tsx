@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Check,
   CheckCircle2,
@@ -57,6 +58,7 @@ export function PathsView({
   saveFailed,
   onStartWorkout,
 }: PathsViewProps) {
+  const { t } = useTranslation(['paths', 'common']);
   const [selectedSkillId, setSelectedSkillId] = useState<SkillId>('muscle_up');
   const activeRoadmap =
     SKILL_ROADMAPS.find((r) => r.id === selectedSkillId) ?? SKILL_ROADMAPS[0];
@@ -88,7 +90,7 @@ export function PathsView({
 
   const handleSavePr = () => {
     onLogWeightedPr(activeLift, calcLoadKg, calcReps);
-    setPrSavedNotice(`Saved +${calcLoadKg}kg × ${calcReps} ${WEIGHTED_PROGRAMS[activeLift].shortName}`);
+    setPrSavedNotice(t('weighted.logged', { kg: calcLoadKg, reps: calcReps, lift: t(`common:lift.${activeLift}`) }));
     setTimeout(() => setPrSavedNotice(null), 2600);
   };
 
@@ -140,56 +142,50 @@ export function PathsView({
     key,
     title: SCHEMES[key].label,
     load: schemeLoad(key),
-    rest: `${SCHEMES[key].rest / 60} min rest`,
+    rest: t('weighted.restMinutes', { count: SCHEMES[key].rest / 60 }),
   }));
 
   return (
     <div className="animate-view-in space-y-5 pb-6">
       <div>
         <p className="text-xs font-medium text-muted">
-          First pull-up to competition heat
+          {t('subtitle')}
         </p>
         <h1
           className="font-display mt-0.5 font-black leading-[0.95] text-text text-[38px]"
         >
-          Training paths
+          {t('title')}
         </h1>
       </div>
 
       {/* Primary 3-Path Switcher */}
       <div
         role="tablist"
-        aria-label="Training path"
+        aria-label={t('choose')}
         className="grid grid-cols-3 gap-1 rounded-xl bg-control p-1"
       >
-        {(
-          [
-            { key: 'skills', label: 'Skills' },
-            { key: 'endurance', label: 'Endurance' },
-            { key: 'weighted', label: 'Weighted' },
-          ] as { key: PathKey; label: string }[]
-        ).map((tab) => {
-          const active = activePath === tab.key;
+        {(['skills', 'endurance', 'weighted'] as const).map((path) => {
+          const active = activePath === path;
           return (
             <button
-              key={tab.key}
+              key={path}
               role="tab"
               aria-selected={active}
               onClick={() => {
                 setStepSheetOpen(false);
-                onChangePath(tab.key);
+                onChangePath(path);
               }}
               className={`min-h-[44px] rounded-lg px-2 text-sm font-bold transition-all whitespace-nowrap ${
                 active
-                  ? tab.key === 'skills'
+                  ? path === 'skills'
                     ? 'bg-signal-fill text-on-fill shadow-sm'
-                    : tab.key === 'endurance'
+                    : path === 'endurance'
                       ? 'bg-park-fill text-on-fill shadow-sm'
                       : 'bg-iron-fill text-on-fill shadow-sm'
                   : 'text-muted hover:text-text'
               }`}
             >
-              {tab.label}
+              {t(`common:path.${path}`)}
             </button>
           );
         })}
@@ -225,7 +221,7 @@ export function PathsView({
                   >
                     <div className="relative z-10 flex h-full flex-col justify-between p-3.5">
                       <span className="font-mono-num text-[11px] font-medium text-on-photo">
-                        {done} / {roadmap.steps.length} steps
+                        {t('steps', { done, count: roadmap.steps.length })}
                       </span>
                       <div>
                         <div className="font-display text-3xl font-black leading-none text-on-photo">
@@ -257,7 +253,7 @@ export function PathsView({
                   {activeRoadmap.name}
                 </h2>
                 <p className="mt-0.5 text-xs text-muted">
-                  Tap any step to view cues, train it, or mark mastered.
+                  {t('stepsHint')}
                 </p>
               </div>
 
@@ -300,7 +296,7 @@ export function PathsView({
                             {step.title}
                           </div>
                           <div className="mt-0.5 text-[11px] text-muted">
-                            {mastered ? 'Mastered' : isNextTarget ? 'Current step' : `Step ${step.order}`}{' '}
+                            {mastered ? t('mastered') : isNextTarget ? t('current') : t('step', { order: step.order })}{' '}
                             · {'exercises' in step ? step.exercises.map((ex) => ex.name).join(', ') : step.equipment}
                           </div>
                         </div>
@@ -332,15 +328,15 @@ export function PathsView({
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="text-xs font-semibold text-signal-text">
-                      Step {activeStep.order} of {activeRoadmap.steps.length} ·{' '}
-                      {state.masteredStepIds.includes(activeStep.id) ? 'Mastered' : 'In progress'}
+                      {t('stepOf', { order: activeStep.order, count: activeRoadmap.steps.length })} ·{' '}
+                      {state.masteredStepIds.includes(activeStep.id) ? t('mastered') : t('inProgress')}
                     </div>
                     <h3 className="font-display mt-0.5 text-3xl font-black leading-none">
                       {activeStep.title}
                     </h3>
                   </div>
                   <button
-                    aria-label="Close step sheet"
+                    aria-label={t('closeStep')}
                     onClick={() => setStepSheetOpen(false)}
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-control text-text"
                   >
@@ -358,25 +354,25 @@ export function PathsView({
                   <>
                     <dl className="mt-4 grid grid-cols-2 gap-3 border-y border-line py-3 text-xs">
                       <div>
-                        <dt className="text-muted">Target work</dt>
+                        <dt className="text-muted">{t('target')}</dt>
                         <dd className="font-mono-num mt-0.5 text-sm font-bold">{activeStep.target}</dd>
                       </div>
                       <div>
-                        <dt className="text-muted">Rest timer</dt>
-                        <dd className="font-mono-num mt-0.5 text-sm font-bold">{activeStep.restSec}s</dd>
+                        <dt className="text-muted">{t('rest')}</dt>
+                        <dd className="font-mono-num mt-0.5 text-sm font-bold">{t('seconds', { count: activeStep.restSec })}</dd>
                       </div>
                     </dl>
 
                     <div className="mt-4 space-y-2.5 text-sm leading-snug text-text">
                       <p>
                         <strong className="font-semibold text-text">
-                          Unlock:{' '}
+                          {t('unlock')}{' '}
                         </strong>
                         {activeStep.unlockCriteria}
                       </p>
                       <p>
                         <strong className="font-semibold text-text">
-                          Cue:{' '}
+                          {t('cue')}{' '}
                         </strong>
                         {activeStep.cue}
                       </p>
@@ -390,7 +386,7 @@ export function PathsView({
                     className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-signal-fill px-5 text-sm font-bold text-on-fill active:scale-[0.98]"
                   >
                     <Play className="h-4 w-4 fill-current" />
-                    Train this step
+                    {t('train')}
                   </button>
                   <button
                     onClick={() => onToggleSkillStep(activeStep.id)}
@@ -398,8 +394,8 @@ export function PathsView({
                   >
                     <Check className="h-4 w-4" />
                     {state.masteredStepIds.includes(activeStep.id)
-                      ? 'Undo mastered'
-                      : 'Mark mastered (+80 XP)'}
+                      ? t('unmark')
+                      : t('mark')}
                   </button>
                 </div>
               </div>
@@ -414,18 +410,18 @@ export function PathsView({
         <div className="space-y-4">
           <MediaFrame
             src={IMAGES.endurancePark}
-            alt="Outdoor calisthenics park circuit rig"
+            alt={t('endurance.picture')}
             scrim="strong"
             className="rounded-2xl border border-line h-36"
           >
             <div className="relative z-10 flex h-full flex-col justify-end p-4">
               <div className="text-[11px] font-medium text-on-photo">
-                {state.completedCircuitIds.length} of {ENDURANCE_CIRCUITS.length} tiers cleared
+                {t('endurance.cleared', { done: state.completedCircuitIds.length, count: ENDURANCE_CIRCUITS.length })}
               </div>
               <h2
                 className="font-display mt-0.5 font-black leading-none text-on-photo text-3xl"
               >
-                Build your competition engine
+                {t('endurance.title')}
               </h2>
             </div>
           </MediaFrame>
@@ -450,7 +446,7 @@ export function PathsView({
                         {circuit.tierLabel}
                       </span>
                       <span className="font-mono-num text-muted">
-                        {circuit.rounds} rds · {circuit.timeCapMin}m
+                        {t('endurance.rounds', { count: circuit.rounds, minutes: circuit.timeCapMin })}
                       </span>
                     </div>
 
@@ -461,13 +457,13 @@ export function PathsView({
                       {cleared && (
                         <span className="inline-flex items-center gap-1 text-xs font-semibold text-park">
                           <CheckCircle2 className="h-4 w-4" />
-                          Cleared
+                          {t('endurance.done')}
                         </span>
                       )}
                       {locked && (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-muted">
                           <Lock className="h-3.5 w-3.5" />
-                          Lvl 7+
+                          {t('endurance.locked')}
                         </span>
                       )}
                     </div>
@@ -480,7 +476,7 @@ export function PathsView({
                         >
                           <span className="text-text">{ex.name}</span>
                           <span className="font-mono-num font-bold text-text">
-                            {ex.amount} {ex.unit}
+                            {t(`common:amount.${ex.unit}`, { count: ex.amount })}
                           </span>
                         </li>
                       ))}
@@ -493,13 +489,13 @@ export function PathsView({
                       className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-park-fill px-4 text-sm font-bold text-on-fill active:scale-[0.98]"
                     >
                       <Play className="h-4 w-4 fill-current" />
-                      {locked ? 'Try heat' : 'Start circuit'}
+                      {locked ? t('endurance.try') : t('endurance.start')}
                     </button>
                     <button
                       onClick={() => onToggleCircuitComplete(circuit.id)}
                       className="inline-flex min-h-[46px] items-center justify-center rounded-xl border border-line-strong px-3.5 text-xs font-semibold text-text whitespace-nowrap shrink-0"
                     >
-                      {cleared ? 'Undo' : 'Cleared'}
+                      {cleared ? t('endurance.undo') : t('endurance.done')}
                     </button>
                   </div>
                 </article>
@@ -514,7 +510,6 @@ export function PathsView({
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2.5">
             {(['pullup', 'dip'] as LiftId[]).map((lift) => {
-              const info = WEIGHTED_PROGRAMS[lift];
               const pr = getBestPr(state.weightedPrs, lift, state.profile.bodyweightKg);
               const selected = activeLift === lift;
               return (
@@ -531,13 +526,13 @@ export function PathsView({
                   }`}
                 >
                   <div className="text-xs font-semibold text-iron">
-                    {info.shortName}
+                    {t(`common:lift.${lift}`)}
                   </div>
                   <div className="font-display mt-1 text-3xl font-black leading-none text-text">
-                    +{pr.addedKg}kg
+                    {t('common:load', { kg: pr.addedKg })}
                   </div>
                   <div className="mt-1 font-mono-num text-[11px] text-muted">
-                    1RM +{pr.est1RmAdded}kg
+                    {t('weighted.max', { kg: pr.est1RmAdded })}
                   </div>
                 </button>
               );
@@ -551,20 +546,20 @@ export function PathsView({
               className="rounded-2xl border border-line bg-card p-4"
             >
               <h2 className="font-display text-2xl font-black text-text">
-                {WEIGHTED_PROGRAMS[activeLift].name} calculator
+                {t('weighted.calculator', { lift: WEIGHTED_PROGRAMS[activeLift].name })}
               </h2>
               <p className="mt-0.5 text-xs text-muted">
-                Calibrated at {state.profile.bodyweightKg}kg bodyweight
+                {t('weighted.bodyweight', { kg: state.profile.bodyweightKg })}
               </p>
 
               <div className="mt-4 grid gap-3 grid-cols-2">
                 <div className="rounded-xl border border-line bg-page p-3">
                   <div className="text-[11px] font-medium text-muted">
-                    Load (kg)
+                    {t('weighted.load')}
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-1">
                     <button
-                      aria-label="Decrease weight"
+                      aria-label={t('weighted.lessLoad')}
                       onClick={() => setCalcLoadKg((v) => Math.max(0, Math.round((v - 2.5) * 10) / 10))}
                       className="flex h-10 w-10 items-center justify-center rounded-lg border border-line-strong bg-card text-text active:scale-95"
                     >
@@ -574,7 +569,7 @@ export function PathsView({
                       +{calcLoadKg}
                     </span>
                     <button
-                      aria-label="Increase weight"
+                      aria-label={t('weighted.moreLoad')}
                       onClick={() => setCalcLoadKg((v) => Math.min(120, Math.round((v + 2.5) * 10) / 10))}
                       className="flex h-10 w-10 items-center justify-center rounded-lg border border-line-strong bg-card text-text active:scale-95"
                     >
@@ -585,11 +580,11 @@ export function PathsView({
 
                 <div className="rounded-xl border border-line bg-page p-3">
                   <div className="text-[11px] font-medium text-muted">
-                    Reps
+                    {t('weighted.reps')}
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-1">
                     <button
-                      aria-label="Decrease reps"
+                      aria-label={t('weighted.fewerReps')}
                       onClick={() => setCalcReps((v) => Math.max(1, v - 1))}
                       className="flex h-10 w-10 items-center justify-center rounded-lg border border-line-strong bg-card text-text active:scale-95"
                     >
@@ -599,7 +594,7 @@ export function PathsView({
                       {calcReps}
                     </span>
                     <button
-                      aria-label="Increase reps"
+                      aria-label={t('weighted.moreReps')}
                       onClick={() => setCalcReps((v) => Math.min(20, v + 1))}
                       className="flex h-10 w-10 items-center justify-center rounded-lg border border-line-strong bg-card text-text active:scale-95"
                     >
@@ -611,21 +606,21 @@ export function PathsView({
 
               <div className="mt-4 grid grid-cols-3 gap-2 border-y border-line py-3 text-center">
                 <div>
-                  <div className="text-[10px] text-muted">Added 1RM</div>
+                  <div className="text-[10px] text-muted">{t('weighted.addedMax')}</div>
                   <div className="font-mono-num text-base font-bold text-text">
-                    +{previewEst1RmAdded}kg
+                    {t('common:load', { kg: previewEst1RmAdded })}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-muted">Total</div>
+                  <div className="text-[10px] text-muted">{t('weighted.total')}</div>
                   <div className="font-mono-num text-base font-bold text-text">
-                    {previewTotal1Rm}kg
+                    {t('weighted.totalKg', { kg: previewTotal1Rm })}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-muted">% BW</div>
+                  <div className="text-[10px] text-muted">{t('weighted.ratio')}</div>
                   <div className="font-mono-num text-base font-bold text-iron">
-                    {previewBwRatio}%
+                    {t('weighted.percent', { percent: previewBwRatio })}
                   </div>
                 </div>
               </div>
@@ -634,7 +629,7 @@ export function PathsView({
                 onClick={handleSavePr}
                 className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-iron-fill px-5 text-sm font-bold text-on-fill active:scale-[0.98]"
               >
-                Log +{calcLoadKg}kg × {calcReps} PR
+                {t('weighted.log', { kg: calcLoadKg, reps: calcReps })}
               </button>
 
               {prSavedNotice && !saveFailed && (
@@ -648,7 +643,7 @@ export function PathsView({
               <section className="rounded-2xl border border-line bg-card">
                 <div className="border-b border-line px-4 py-3.5">
                   <h3 className="font-display text-2xl font-extrabold text-text">
-                    Prescribed sessions
+                    {t('weighted.workouts')}
                   </h3>
                 </div>
                 <div className="divide-y divide-line">
@@ -662,7 +657,7 @@ export function PathsView({
                           {row.title}
                         </div>
                         <div className="text-xs text-muted">
-                          {row.rest} · <span className="font-mono-num font-semibold text-text">+{row.load}kg</span>
+                          {row.rest} · <span className="font-mono-num font-semibold text-text">{t('common:load', { kg: row.load })}</span>
                         </div>
                       </div>
                       <button
@@ -670,7 +665,7 @@ export function PathsView({
                         className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-strong px-3.5 text-xs font-bold text-on-strong whitespace-nowrap shrink-0"
                       >
                         <Play className="h-3 w-3 fill-current" />
-                        Start
+                        {t('weighted.start')}
                       </button>
                     </div>
                   ))}
@@ -685,7 +680,7 @@ export function PathsView({
               >
                 <div className="relative z-10 flex h-full flex-col justify-end p-4">
                   <div className="text-[11px] font-medium text-on-photo">
-                    Standards at {state.profile.bodyweightKg}kg BW
+                    {t('weighted.standards', { kg: state.profile.bodyweightKg })}
                   </div>
                   <div className="mt-2 grid grid-cols-4 gap-2 text-on-photo">
                     {WEIGHTED_PROGRAMS[activeLift].benchmarkRatios.map((b) => {
@@ -699,7 +694,7 @@ export function PathsView({
                           }`}
                         >
                           <div className="text-[10px] text-on-photo">{b.label}</div>
-                          <div className="font-mono-num text-xs font-bold">+{targetKg}kg</div>
+                          <div className="font-mono-num text-xs font-bold">{t('common:load', { kg: targetKg })}</div>
                         </div>
                       );
                     })}

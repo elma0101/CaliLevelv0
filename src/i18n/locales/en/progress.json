@@ -1,0 +1,63 @@
+{
+  "title": "Your progress",
+  "subtitle": "Reps, unlocked steps, and records",
+  "empty": "Your workouts, records and the last ten weeks appear here after your first workout.",
+  "toToday": "Go to Today",
+  "level": "Level",
+  "workouts": "Workouts",
+  "skills": "Skills",
+  "skillsDone": "{{percent, number}}% done",
+  "record": "Weighted record",
+  "recordLifts": "Pull-up / dip",
+  "chart": {
+    "title": "Strength curve",
+    "subtitle": "Top belt load (kg)",
+    "lift": "Lift of the chart",
+    "empty": "Log a weighted set in Paths to build your chart.",
+    "pullup_one": "Weighted pull-up: {{count, number}} record, {{last}}.",
+    "pullup_other": "Weighted pull-up: {{count, number}} records, from {{first}} to {{last}}. The best is {{best}}.",
+    "dip_one": "Weighted dip: {{count, number}} record, {{last}}.",
+    "dip_other": "Weighted dip: {{count, number}} records, from {{first}} to {{last}}. The best is {{best}}.",
+    "point": "+{{kg, number}} kg on {{day}}"
+  },
+  "goals": {
+    "title": "My goals",
+    "new": "New goal",
+    "none": "No goals yet.",
+    "personal": "Personal target",
+    "done": "Done",
+    "remove": "Remove {{title}}",
+    "removeTitle": "Remove this goal?",
+    "removeText": "“{{title}}” and its count are deleted. This cannot be undone.",
+    "removeYes": "Remove the goal",
+    "less": "{{title}}: {{count, number}} less",
+    "more": "{{title}}: {{count, number}} more",
+    "name": "Goal name",
+    "nameExample": "e.g. 200 push-ups today",
+    "nameMissing": "Give your goal a name.",
+    "target": "Target",
+    "targetWrong": "Enter a whole number of 1 or more.",
+    "unit": "Unit",
+    "path": "Path",
+    "add": "Add goal"
+  },
+  "balance": "Path balance",
+  "percent": "{{percent, number}}%",
+  "weeks": {
+    "title": "10-week consistency",
+    "days": "70 days",
+    "start": "10 weeks ago",
+    "end": "Today",
+    "none": "No workout",
+    "one": "1 workout",
+    "more": "2 or more",
+    "summary_one": "In the last ten weeks you trained on {{count, number}} day.",
+    "summary_other": "In the last ten weeks you trained on {{count, number}} days.",
+    "twice_one": "On {{count, number}} of them you did 2 or more workouts.",
+    "twice_other": "On {{count, number}} of them you did 2 or more workouts."
+  },
+  "history": {
+    "title": "Recent workouts",
+    "none": "No workouts completed yet."
+  }
+}

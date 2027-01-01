@@ -12,13 +12,6 @@ export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 export type BackupProblem = 'not_backup' | 'newer' | 'too_large' | 'damaged';
 export type ParsedBackup = { ok: true; state: AppState } | { ok: false; problem: BackupProblem };
 
-export const PROBLEMS: Record<BackupProblem, string> = {
-  not_backup: 'This is not a backup file of this app. Nothing was changed.',
-  newer: 'This file comes from a newer version of the app. Update the app, then import it again. Nothing was changed.',
-  too_large: 'This file is larger than 5 MB, so it cannot be imported. Nothing was changed.',
-  damaged: 'This file is damaged, so it cannot be imported. Nothing was changed.',
-};
-
 export function localDate(date: Date): string {
   const two = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;

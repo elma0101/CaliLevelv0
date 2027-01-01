@@ -5,7 +5,7 @@ import { STORAGE_KEY, WORKOUT_KEY } from './storageKeys';
 import { parseProgress } from './workout';
 
 export { STORAGE_KEY, WORKOUT_KEY };
-/** With a number behind it: saved data that was damaged. A copy is never replaced. */
+/** With a number behind it: saved data that was damaged. A copy is never replaced, and goes away only with "Delete everything". */
 export const COPY_KEY = `${STORAGE_KEY}_damaged`;
 
 /**
@@ -120,6 +120,15 @@ function keepCopy(raw: string): void {
       window.localStorage.setItem(key, raw);
       return;
     }
+  }
+}
+
+/** For "Delete everything". */
+export function deleteCopies(): void {
+  try {
+    for (let n = 1; window.localStorage.getItem(`${COPY_KEY}_${n}`) !== null; n++) window.localStorage.removeItem(`${COPY_KEY}_${n}`);
+  } catch (error) {
+    console.error(error);
   }
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Check,
   ChevronRight,
@@ -48,6 +49,7 @@ export function WorkoutPlayer({
   onComplete,
   onFinish,
 }: WorkoutPlayerProps) {
+  const { t } = useTranslation(['player', 'common']);
   const [exIndex, setExIndex] = useState(progress?.exIndex ?? 0);
   const [setIndex, setSetIndex] = useState(progress?.setIndex ?? 0);
   const [elapsedSec, setElapsedSec] = useState(progress?.elapsedSec ?? 0);
@@ -225,35 +227,35 @@ export function WorkoutPlayer({
           <div>
             {!saveFailedNotice && (
               <div className="text-xs font-semibold text-park">
-                Session logged
+                {t('summary.logged')}
               </div>
             )}
             <h1 className="font-display mt-1 text-6xl font-black leading-[0.9] text-text">
-              Work done.
+              {t('summary.title')}
             </h1>
             {saveFailedNotice ? (
               <div className="mt-4">{saveFailedNotice}</div>
             ) : (
               <p className="mt-2 text-sm text-muted">
-                {summarySession.title} saved to your history. Keep building momentum.
+                {t('summary.saved', { title: summarySession.title })}
               </p>
             )}
 
             <div className="mt-8 grid grid-cols-3 gap-3 border-y border-line py-6">
               <div>
-                <div className="text-xs text-muted">Time</div>
+                <div className="text-xs text-muted">{t('summary.time')}</div>
                 <div className="font-display font-mono-num mt-1 text-4xl font-black text-text">
                   {formatTime(summarySession.durationSec)}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted">Sets</div>
+                <div className="text-xs text-muted">{t('summary.sets')}</div>
                 <div className="font-display font-mono-num mt-1 text-4xl font-black text-text">
                   {summarySession.totalSetsCompleted}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted">XP earned</div>
+                <div className="text-xs text-muted">{t('summary.xp')}</div>
                 <div className="font-display font-mono-num mt-1 text-4xl font-black text-signal-text">
                   +{summarySession.xpEarned}
                 </div>
@@ -268,8 +270,7 @@ export function WorkoutPlayer({
                 >
                   <span className="font-semibold text-text">{ex.name}</span>
                   <span className="font-mono-num text-xs text-muted">
-                    {ex.setsCompleted} sets ·{' '}
-                    {ex.unit === 'kg' ? `+${ex.bestValue}kg` : `${ex.bestValue} ${ex.unit}`}
+                    {t('common:sets', { count: ex.setsCompleted })} · {t(`common:amount.${ex.unit}`, { count: ex.bestValue })}
                   </span>
                 </div>
               ))}
@@ -280,7 +281,7 @@ export function WorkoutPlayer({
             onClick={() => onFinish(summarySession)}
             className="mt-6 inline-flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-signal-fill px-6 text-base font-bold text-on-fill transition-transform active:scale-[0.98]"
           >
-            Back to Today
+            {t('summary.back')}
           </button>
         </div>
       </div>
@@ -314,7 +315,7 @@ export function WorkoutPlayer({
             }`}
           >
             <X className="h-4 w-4" />
-            {confirmExit ? 'Tap to exit' : 'Exit'}
+            {confirmExit ? t('exitSure') : t('exit')}
           </button>
 
           <div className="text-center">
@@ -322,12 +323,12 @@ export function WorkoutPlayer({
               {formatTime(elapsedSec)}
             </div>
             <div className="text-[11px] text-muted">
-              {completedSetsSoFar} / {totalSetsPlanned} sets
+              {t('sets', { done: completedSetsSoFar, count: totalSetsPlanned })}
             </div>
           </div>
 
           <button
-            aria-label={soundEnabled ? 'Mute timer sound' : 'Enable timer sound'}
+            aria-label={soundEnabled ? t('mute') : t('unmute')}
             onClick={onToggleSound}
             className="flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-control text-text hover:bg-control"
           >
@@ -337,11 +338,11 @@ export function WorkoutPlayer({
 
         {progressFailed && (
           <p role="alert" className="mx-auto mt-2 text-sm font-semibold text-danger">
-            Your sets are not saved yet. Keep the app open: it tries again after every set.
+            {t('notSaved')}
           </p>
         )}
 
-        {/* Hairline session progress bar */}
+        {/* Hairline workout progress bar */}
         <div className="mx-auto mt-3 h-1.5 overflow-hidden rounded-full bg-control">
           <div
             className="h-full rounded-full bg-signal transition-all duration-200"
@@ -355,10 +356,10 @@ export function WorkoutPlayer({
         {restActive ? (
           <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
             <div className="text-xs font-semibold text-signal-text">
-              Rest · Next up: {currentEx.name}
+              {t('next', { name: currentEx.name })}
             </div>
             <div className="text-xs text-muted mt-1">
-              Set {setIndex + 1} of {currentEx.sets}
+              {t('set', { set: setIndex + 1, count: currentEx.sets })}
             </div>
 
             <div className="relative my-8 flex h-[228px] w-[228px] items-center justify-center">
@@ -388,7 +389,7 @@ export function WorkoutPlayer({
                   {restRemaining}
                 </span>
                 <span className="text-xs font-medium text-muted">
-                  seconds left
+                  {t('secondsLeft')}
                 </span>
               </div>
             </div>
@@ -398,7 +399,7 @@ export function WorkoutPlayer({
                 onClick={() => setRestRemaining((v) => Math.max(0, v - 15))}
                 className="min-h-[50px] min-w-[82px] rounded-xl border border-line-strong bg-card px-4 text-sm font-bold text-text active:scale-95"
               >
-                −15s
+                {t('less')}
               </button>
               <button
                 onClick={() => {
@@ -407,7 +408,7 @@ export function WorkoutPlayer({
                 }}
                 className="min-h-[50px] min-w-[82px] rounded-xl border border-line-strong bg-card px-4 text-sm font-bold text-text active:scale-95"
               >
-                +15s
+                {t('more')}
               </button>
             </div>
           </div>
@@ -416,14 +417,13 @@ export function WorkoutPlayer({
             <div>
               <div className="flex items-center justify-between text-xs font-medium text-muted">
                 <span>
-                  Move {exIndex + 1} of {plan.exercises.length} · Set {setIndex + 1} of{' '}
-                  {currentEx.sets}
+                  {t('position', { exercise: exIndex + 1, exercises: plan.exercises.length, set: setIndex + 1, count: currentEx.sets })}
                 </span>
                 <button
                   onClick={handleSkipExercise}
                   className="inline-flex min-h-[36px] items-center gap-0.5 font-semibold text-text hover:text-text"
                 >
-                  Skip move
+                  {t('skip')}
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -437,7 +437,7 @@ export function WorkoutPlayer({
 
               <EasierNote text={currentEx.easier} />
               <p className="mt-3 rounded-xl border border-line bg-card px-4 py-3 text-sm leading-snug text-text">
-                <strong className="font-semibold text-text">Cue: </strong>
+                <strong className="font-semibold text-text">{t('cue')} </strong>
                 {currentEx.cue}
               </p>
               <SafetyNotes items={currentEx.safety} />
@@ -467,10 +467,10 @@ export function WorkoutPlayer({
             {currentEx.kind === 'hold' ? (
               <div className="rounded-2xl border border-line bg-card p-6 text-center">
                 <div className="text-xs font-medium text-muted">
-                  Target hold: {currentEx.targetText ?? currentEx.targetValue}s
+                  {t('hold', { seconds: currentEx.targetText ?? currentEx.targetValue })}
                 </div>
                 <div className="font-mono-num my-4 text-7xl font-bold text-text">
-                  {holdRemaining}s
+                  {t('seconds', { count: holdRemaining })}
                 </div>
                 <div className="flex items-center justify-center gap-3">
                   <button
@@ -478,10 +478,10 @@ export function WorkoutPlayer({
                     className="inline-flex min-h-[54px] min-w-[140px] items-center justify-center gap-2 rounded-xl bg-strong px-5 text-sm font-bold text-on-strong active:scale-95"
                   >
                     {holdRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
-                    {holdRunning ? 'Pause' : 'Start hold'}
+                    {holdRunning ? t('pause') : t('startHold')}
                   </button>
                   <button
-                    aria-label="Reset hold timer"
+                    aria-label={t('resetHold')}
                     onClick={() => {
                       setHoldRunning(false);
                       setHoldRemaining(currentEx.targetValue);
@@ -497,7 +497,7 @@ export function WorkoutPlayer({
                 {/* Reps Stepper */}
                 <div className="flex items-center justify-between rounded-2xl border border-line bg-card p-4">
                   <button
-                    aria-label="Decrease reps"
+                    aria-label={t('fewerReps')}
                     onClick={() => adjustValue(-1)}
                     className="flex h-14 w-14 items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
                   >
@@ -508,11 +508,11 @@ export function WorkoutPlayer({
                       {currentSet.value}
                     </div>
                     <div className="text-xs font-medium text-muted">
-                      {currentEx.targetText ? `reps logged · target ${currentEx.targetText}` : 'reps logged'}
+                      {currentEx.targetText ? t('repsTarget', { target: currentEx.targetText }) : t('reps')}
                     </div>
                   </div>
                   <button
-                    aria-label="Increase reps"
+                    aria-label={t('moreReps')}
                     onClick={() => adjustValue(1)}
                     className="flex h-14 w-14 items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
                   >
@@ -520,11 +520,11 @@ export function WorkoutPlayer({
                   </button>
                 </div>
 
-                {/* Optional Load Stepper for Weighted Moves */}
+                {/* Optional Load Stepper for weighted exercises */}
                 {currentEx.kind === 'weighted' && (
                   <div className="flex items-center justify-between rounded-2xl border border-line bg-card p-4">
                     <button
-                      aria-label="Decrease weight"
+                      aria-label={t('lessLoad')}
                       onClick={() => adjustLoad(-2.5)}
                       className="flex h-14 w-14 items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
                     >
@@ -535,11 +535,11 @@ export function WorkoutPlayer({
                         +{currentSet.loadKg ?? 0}
                       </div>
                       <div className="text-xs font-medium text-muted">
-                        added kg on belt
+                        {t('load')}
                       </div>
                     </div>
                     <button
-                      aria-label="Increase weight"
+                      aria-label={t('moreLoad')}
                       onClick={() => adjustLoad(2.5)}
                       className="flex h-14 w-14 items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
                     >
@@ -561,7 +561,7 @@ export function WorkoutPlayer({
               onClick={() => setRestActive(false)}
               className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-strong px-6 text-base font-bold text-on-strong transition-transform active:scale-[0.98]"
             >
-              Skip rest · Start next set
+              {t('skipRest')}
             </button>
           ) : (
             <button
@@ -570,8 +570,8 @@ export function WorkoutPlayer({
             >
               <Check className="h-5 w-5 stroke-[3]" />
               {exIndex === plan.exercises.length - 1 && setIndex === currentEx.sets - 1
-                ? 'Finish workout'
-                : 'Complete set'}
+                ? t('finish')
+                : t('complete')}
             </button>
           )}
         </div>

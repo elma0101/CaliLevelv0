@@ -1,4 +1,4 @@
-import { ArrowRight, Activity, BarChart3, Compass, Play, Sun, Trash2, Users, X } from 'lucide-react';
+import { ArrowRight, Activity, BarChart3, Compass, Play, Sun, Trash2, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { IMAGES } from '../../data/calilevelData';
 import { useBack } from '../../utils/native';
@@ -27,9 +27,8 @@ const TABS = [
   { key: 'today', label: 'Today', icon: Activity },
   { key: 'paths', label: 'Paths', icon: Compass },
   { key: 'progress', label: 'Progress', icon: BarChart3 },
-  { key: 'crew', label: 'Crew', icon: Users },
 ];
-const ARABIC_TABS = ['اليوم', 'المسارات', 'التقدم', 'الفريق'].map((label, index) => ({ ...TABS[index]!, label }));
+const ARABIC_TABS = ['اليوم', 'المسارات', 'التقدم'].map((label, index) => ({ ...TABS[index]!, label }));
 /** The hardest case for white text. */
 const WHITE_PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9" fill="white"/></svg>')}`;
 const LONG = 'Chest-to-bar pull-up with a slow way down and a full stop at the bottom';

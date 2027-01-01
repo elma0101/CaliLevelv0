@@ -5,7 +5,7 @@
  * never write, reword or complete one without the owner. muscleUp.test.ts notices every change.
  */
 import type { ContentStep, SkillRoadmap, StepExercise } from '../types';
-import content from './muscleUp.json';
+import content from './muscleUp.json' with { type: 'json' };
 
 interface Amount {
   exerciseId: string;

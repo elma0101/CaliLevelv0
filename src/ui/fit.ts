@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 /** Measures again after every change: of the words, the width, the text size and the font. */
-function useMeasured<T extends HTMLElement>(measure: (element: T) => void): RefObject<T | null> {
+export function useMeasured<T extends HTMLElement>(measure: (element: T) => void): RefObject<T | null> {
   const ref = useRef<T>(null);
   useLayoutEffect(() => {
     if (ref.current) measure(ref.current);

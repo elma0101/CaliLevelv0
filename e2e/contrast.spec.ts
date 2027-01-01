@@ -1,4 +1,4 @@
-import { expect, openApp, startWorkout, tabButton, test } from './helpers';
+import { expect, openApp, openProfile, startWorkout, tabButton, test } from './helpers';
 import { weakTexts } from './rules';
 
 for (const theme of ['daylight', 'night'] as const) {
@@ -10,7 +10,7 @@ for (const theme of ['daylight', 'night'] as const) {
       await expect.poll(() => weakTexts(page), { message: screen }).toEqual([]);
     };
     await check('Today');
-    await page.getByRole('button', { name: 'Recalibrate level' }).click();
+    await page.getByRole('button', { name: 'Find your level' }).click();
     await check('level form');
     await page.keyboard.press('Escape');
     await tabButton(page, 'Paths').click();
@@ -20,8 +20,8 @@ for (const theme of ['daylight', 'night'] as const) {
     }
     await tabButton(page, 'Progress').click();
     await check('Progress');
-    await tabButton(page, 'Crew').click();
-    await check('Crew');
+    await openProfile(page);
+    await check('Profile');
     await tabButton(page, 'Today').click();
     await startWorkout(page);
     await check('workout');

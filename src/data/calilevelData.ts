@@ -640,10 +640,10 @@ export function buildCircuitWorkout(circuit: EnduranceCircuit): WorkoutPlan {
   };
 }
 
-/** "4×5–8", "3×20–30s", "4×5 · +25kg" */
+/** "4×5–8", "3×20–30s", "4×5 · +25 kg" */
 export function amountLabel(ex: WorkoutExercise, times = '×'): string {
   const value = `${ex.sets}${times}${ex.targetText ?? ex.targetValue}`;
-  return ex.kind === 'weighted' ? `${value} · +${ex.targetLoadKg}kg` : ex.kind === 'hold' ? `${value}s` : value;
+  return ex.kind === 'weighted' ? `${value} · +${ex.targetLoadKg} kg` : ex.kind === 'hold' ? `${value}s` : value;
 }
 
 /** Empty. With `calibrated: false` the app asks for the level first. */

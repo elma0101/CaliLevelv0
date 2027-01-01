@@ -1,4 +1,4 @@
-import { expect, expectNoSidewaysScroll, levelForm, openApp, savedState, tabButton, test } from './helpers';
+import { expect, expectNoSidewaysScroll, levelForm, openApp, openProfile, savedState, tabButton, test } from './helpers';
 
 test('the first start asks for the level, and then the app is empty', async ({ page }) => {
   await page.goto('/');
@@ -36,7 +36,7 @@ test('a level form that was closed comes back at the next start', async ({ page 
 
 test('each tab opens', async ({ page }) => {
   await openApp(page);
-  for (const [tab, title] of [['Paths', 'Training paths'], ['Progress', 'Your progress'], ['Crew', 'Crew & benchmarks'], ['Today', 'Ready to train']] as const) {
+  for (const [tab, title] of [['Paths', 'Training paths'], ['Progress', 'Your progress'], ['Today', 'Ready to train']] as const) {
     await tabButton(page, tab).click();
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expectNoSidewaysScroll(page);
@@ -59,7 +59,8 @@ test('each path opens, and back closes a step', async ({ page }) => {
 
 test('night mode stays after a restart', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Switch to night park mode' }).click();
+  await openProfile(page);
+  await page.getByRole('button', { name: 'Dark' }).click();
   await expect(page.locator('html')).toHaveClass(/dark/);
   await page.reload();
   await expect(page.locator('html')).toHaveClass(/dark/);
