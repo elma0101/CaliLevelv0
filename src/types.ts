@@ -6,7 +6,8 @@ export type ThemeMode = 'daylight' | 'night';
 export type SkillId = 'muscle_up' | 'handstand' | 'front_lever';
 export type LiftId = 'pullup' | 'dip';
 
-export interface SkillStep {
+/** A step of one exercise. */
+export interface SimpleStep {
   id: string;
   order: number;
   title: string;
@@ -20,14 +21,54 @@ export interface SkillStep {
   equipment: string;
 }
 
+/** An exercise of a roadmap with coaching content (src/content). */
+export interface StepExercise {
+  name: string;
+  /** "4 sets of 5–8 reps" */
+  amount: string;
+  how: string;
+  cues: string[];
+  mistakes: string[];
+  easier: string;
+  harder: string;
+  safety: string[];
+  equipment: string[];
+  joints: string[];
+  notOnConsecutiveDays: boolean;
+  workout: WorkoutExercise;
+}
+
+/** A step of several exercises, complete when its standard is met. */
+export interface ContentStep {
+  id: string;
+  order: number;
+  title: string;
+  target: string;
+  note: string | null;
+  /** "8 strict pull-ups and 10 parallel-bar dips" */
+  standard: string;
+  exercises: StepExercise[];
+}
+
+export type SkillStep = SimpleStep | ContentStep;
+
+/** What belongs to every session of a roadmap, and its rules. */
+export interface RoadmapGuide {
+  warmUp: StepExercise[];
+  jointWork: StepExercise[];
+  stepRule: string;
+  setRule: string;
+  painRule: string;
+}
+
 export interface SkillRoadmap {
   id: SkillId;
   name: string;
   shortName: string;
   subtitle: string;
   imageUrl: string;
-  equipment: string;
   steps: SkillStep[];
+  guide?: RoadmapGuide;
 }
 
 export interface CircuitExercise {
@@ -68,9 +109,14 @@ export interface WorkoutExercise {
   kind: 'reps' | 'hold' | 'weighted';
   sets: number;
   targetValue: number; // reps or seconds
+  /** Instead of `targetValue` on the screen: "5–8" */
+  targetText?: string;
+  /** "4 sets of 5–8 reps" */
+  amount?: string;
   targetLoadKg?: number;
-  restSec: number;
+  restSec: number; // 0: no rest timer
   cue: string;
+  safety?: string[];
   skillStepId?: string;
 }
 
