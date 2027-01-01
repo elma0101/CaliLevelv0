@@ -13,13 +13,12 @@ import { BackupSection } from './BackupSection';
 
 interface ProgressViewProps {
   state: AppState;
-  isMobile?: boolean;
   onResetProgress: () => void;
   onExported: (date: string) => void;
   onImport: (backup: AppState) => void;
 }
 
-export function ProgressView({ state, isMobile = false, onResetProgress, onExported, onImport }: ProgressViewProps) {
+export function ProgressView({ state, onResetProgress, onExported, onImport }: ProgressViewProps) {
   const [chartLift, setChartLift] = useState<LiftId>('pullup');
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -102,16 +101,14 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
   const sortedSessions = [...state.sessions].sort((a, b) => b.timestamp - a.timestamp);
 
   return (
-    <div className={`animate-view-in ${isMobile ? 'space-y-4 pb-6' : 'space-y-6 pb-8'}`}>
+    <div className="animate-view-in space-y-4 pb-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+          <p className="text-xs font-medium text-muted">
             Reps, unlocked steps, and PRs
           </p>
           <h1
-            className={`font-display mt-0.5 font-black leading-[0.95] text-neutral-950 dark:text-white ${
-              isMobile ? 'text-[38px]' : 'text-[40px] sm:text-[52px]'
-            }`}
+            className="font-display mt-0.5 font-black leading-[0.95] text-text text-[38px]"
           >
             Your progress
           </h1>
@@ -129,8 +126,8 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
           }}
           className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
             confirmReset
-              ? 'border-[#E83F0E] bg-[#E83F0E] text-white'
-              : 'border-neutral-300 bg-white text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300'
+              ? 'border-danger bg-danger text-on-danger'
+              : 'border-line-strong bg-card text-text'
           }`}
         >
           <RotateCcw className="h-3.5 w-3.5" />
@@ -139,72 +136,70 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
       </div>
 
       {/* Rank KPIs */}
-      <section className={isMobile ? 'grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 gap-3 sm:grid-cols-4'}>
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400">Rank</div>
-          <div className="font-display mt-1 text-3xl font-black leading-none text-neutral-950 dark:text-white">
+      <section className="grid grid-cols-2 gap-2.5">
+        <div className="rounded-2xl border border-line bg-card p-4">
+          <div className="text-xs text-muted">Rank</div>
+          <div className="font-display mt-1 text-3xl font-black leading-none text-text">
             Lvl {levelInfo.level}
           </div>
-          <div className="mt-1 text-[11px] font-medium text-[#E83F0E]">
+          <div className="mt-1 text-[11px] font-medium text-signal-text">
             {getLevelTitle(levelInfo.level)}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400">Sessions</div>
-          <div className="font-display font-mono-num mt-1 text-3xl font-black leading-none text-neutral-950 dark:text-white">
+        <div className="rounded-2xl border border-line bg-card p-4">
+          <div className="text-xs text-muted">Sessions</div>
+          <div className="font-display font-mono-num mt-1 text-3xl font-black leading-none text-text">
             {totalSessions}
           </div>
-          <div className="mt-1 font-mono-num text-[11px] text-neutral-500 dark:text-neutral-400">
+          <div className="mt-1 font-mono-num text-[11px] text-muted">
             {totalMinutes} min
           </div>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400">Skills</div>
-          <div className="font-display font-mono-num mt-1 text-3xl font-black leading-none text-neutral-950 dark:text-white">
+        <div className="rounded-2xl border border-line bg-card p-4">
+          <div className="text-xs text-muted">Skills</div>
+          <div className="font-display font-mono-num mt-1 text-3xl font-black leading-none text-text">
             {countMasteredSteps(state.masteredStepIds)}/{totalSkillSteps}
           </div>
-          <div className="mt-1 font-mono-num text-[11px] text-neutral-500 dark:text-neutral-400">
+          <div className="mt-1 font-mono-num text-[11px] text-muted">
             {skillPct}% done
           </div>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400">Weighted PR</div>
-          <div className="font-display font-mono-num mt-1 text-3xl font-black leading-none text-neutral-950 dark:text-white">
+        <div className="rounded-2xl border border-line bg-card p-4">
+          <div className="text-xs text-muted">Weighted PR</div>
+          <div className="font-display font-mono-num mt-1 text-3xl font-black leading-none text-text">
             +{bestPull.addedKg}/{bestDip.addedKg}
           </div>
-          <div className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
+          <div className="mt-1 text-[11px] text-muted">
             kg Pull / Dip
           </div>
         </div>
       </section>
 
-      <div className={isMobile ? 'space-y-4' : 'grid grid-cols-1 gap-6 lg:grid-cols-12'}>
+      <div className="space-y-4">
         <section
-          className={`rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900 ${
-            isMobile ? '' : 'lg:col-span-7'
-          }`}
+          className="rounded-2xl border border-line bg-card p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">
+              <h2 className="font-display text-2xl font-extrabold text-text">
                 Strength curve
               </h2>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="text-xs text-muted">
                 Top belt load (kg)
               </p>
             </div>
-            <div className="flex rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800">
+            <div className="flex rounded-lg bg-control p-1">
               {(['pullup', 'dip'] as LiftId[]).map((lift) => (
                 <button
                   key={lift}
                   onClick={() => setChartLift(lift)}
                   className={`min-h-[34px] rounded-md px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
                     chartLift === lift
-                      ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-950 dark:text-white'
-                      : 'text-neutral-500 dark:text-neutral-400'
+                      ? 'bg-signal-fill text-on-fill shadow-sm'
+                      : 'text-muted'
                   }`}
                 >
                   {lift === 'pullup' ? 'Pull-Up' : 'Dip'}
@@ -236,14 +231,14 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
                         y1={y}
                         x2={chartData.width - chartData.padX}
                         y2={y}
-                        className="stroke-neutral-200 dark:stroke-neutral-800"
+                        className="stroke-line"
                         strokeDasharray="3 4"
                       />
                       <text
                         x={chartData.padX - 8}
                         y={y + 4}
                         textAnchor="end"
-                        className="fill-neutral-400 font-mono text-[11px]"
+                        className="fill-muted font-mono text-[11px]"
                       >
                         {val}
                       </text>
@@ -251,11 +246,11 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
                   );
                 })}
 
-                <path d={chartData.areaPath} fill="#1B4D9B" fillOpacity="0.10" />
+                <path d={chartData.areaPath} className="fill-iron/10" />
                 <path
                   d={chartData.linePath}
                   fill="none"
-                  stroke="#1B4D9B"
+                  className="stroke-iron"
                   strokeWidth="3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -267,14 +262,14 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
                       cx={p.x}
                       cy={p.y}
                       r="5"
-                      className="fill-white stroke-[#1B4D9B] dark:fill-neutral-900"
+                      className="fill-card stroke-iron"
                       strokeWidth="3"
                     />
                     <text
                       x={p.x}
                       y={p.y - 12}
                       textAnchor="middle"
-                      className="fill-neutral-900 font-mono text-[12px] font-bold dark:fill-white"
+                      className="fill-text font-mono text-[12px] font-bold"
                     >
                       +{p.entry.addedKg}
                     </text>
@@ -282,7 +277,7 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
                       x={p.x}
                       y={chartData.height - 4}
                       textAnchor="middle"
-                      className="fill-neutral-400 font-mono text-[11px]"
+                      className="fill-muted font-mono text-[11px]"
                     >
                       {p.entry.date.slice(5)}
                     </text>
@@ -291,31 +286,31 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
               </svg>
             </div>
           ) : (
-            <p className="mt-5 text-sm text-neutral-500 dark:text-neutral-400">
+            <p className="mt-5 text-sm text-muted">
               Log a weighted set in Paths to build your chart.
             </p>
           )}
         </section>
 
-        <div className={`space-y-4 ${isMobile ? '' : 'lg:col-span-5 lg:space-y-6'}`}>
-          <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
-            <h2 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">
+        <div className="space-y-4">
+          <section className="rounded-2xl border border-line bg-card p-4">
+            <h2 className="font-display text-2xl font-extrabold text-text">
               Path balance
             </h2>
             <div className="mt-3 space-y-3">
               {[
-                { label: 'Skills', pct: skillPct, color: 'bg-[#E83F0E]' },
-                { label: 'Endurance', pct: endurancePct, color: 'bg-[#0D6E4C]' },
-                { label: 'Weighted', pct: weightedPct, color: 'bg-[#1B4D9B]' },
+                { label: 'Skills', pct: skillPct, color: 'bg-signal' },
+                { label: 'Endurance', pct: endurancePct, color: 'bg-park' },
+                { label: 'Weighted', pct: weightedPct, color: 'bg-iron' },
               ].map((bar) => (
                 <div key={bar.label}>
                   <div className="flex items-center justify-between text-xs font-semibold">
-                    <span className="text-neutral-800 dark:text-neutral-200">{bar.label}</span>
-                    <span className="font-mono-num text-neutral-500 dark:text-neutral-400">
+                    <span className="text-text">{bar.label}</span>
+                    <span className="font-mono-num text-muted">
                       {bar.pct}%
                     </span>
                   </div>
-                  <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+                  <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-control">
                     <div
                       className={`h-full rounded-full ${bar.color} transition-all`}
                       style={{ width: `${Math.max(4, bar.pct)}%` }}
@@ -326,12 +321,12 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
             </div>
           </section>
 
-          <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
+          <section className="rounded-2xl border border-line bg-card p-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">
+              <h2 className="font-display text-2xl font-extrabold text-text">
                 10-week consistency
               </h2>
-              <span className="font-mono-num text-xs text-neutral-500 dark:text-neutral-400">
+              <span className="font-mono-num text-xs text-muted">
                 70 days
               </span>
             </div>
@@ -342,15 +337,15 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
                   title={`${cell.label}: ${cell.count} session${cell.count === 1 ? '' : 's'}`}
                   className={`aspect-square rounded-[4px] ${
                     cell.count >= 2
-                      ? 'bg-[#E83F0E]'
+                      ? 'bg-signal'
                       : cell.count === 1
-                        ? 'bg-neutral-900 dark:bg-[#E83F0E]/85'
-                        : 'bg-neutral-200/80 dark:bg-neutral-800'
+                        ? 'bg-signal'
+                        : 'bg-control'
                   }`}
                 />
               ))}
             </div>
-            <div className="mt-2.5 flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
+            <div className="mt-2.5 flex items-center justify-between text-[11px] text-muted">
               <span>10 weeks ago</span>
               <span>Today</span>
             </div>
@@ -359,32 +354,32 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
       </div>
 
       {/* Session History */}
-      <section className="rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
-        <div className="border-b border-neutral-200 px-4 py-3.5 dark:border-neutral-800">
-          <h2 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">
+      <section className="rounded-2xl border border-line bg-card">
+        <div className="border-b border-line px-4 py-3.5">
+          <h2 className="font-display text-2xl font-extrabold text-text">
             Recent sessions
           </h2>
         </div>
 
         {sortedSessions.length === 0 ? (
-          <div className="px-4 py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+          <div className="px-4 py-8 text-center text-sm text-muted">
             No sessions completed yet.
           </div>
         ) : (
-          <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
+          <div className="divide-y divide-line">
             {sortedSessions.map((session) => {
               const isOpen = expandedSessionId === session.id;
               return (
                 <div key={session.id}>
                   <button
                     onClick={() => setExpandedSessionId(isOpen ? null : session.id)}
-                    className="flex min-h-[64px] w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-neutral-50 dark:active:bg-neutral-800/50"
+                    className="flex min-h-[64px] w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-page"
                   >
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-bold text-neutral-950 dark:text-white">
+                      <div className="truncate text-sm font-bold text-text">
                         {session.title}
                       </div>
-                      <div className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+                      <div className="mt-0.5 text-[11px] text-muted">
                         <span className="font-mono-num">{session.date}</span>
                         <span aria-hidden="true"> · </span>
                         <span>{Math.max(1, Math.round(session.durationSec / 60))}m</span>
@@ -394,11 +389,11 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="font-mono-num text-xs font-bold text-[#E83F0E]">
+                      <span className="font-mono-num text-xs font-bold text-signal-text">
                         +{session.xpEarned} XP
                       </span>
                       <ChevronDown
-                        className={`h-4 w-4 text-neutral-400 transition-transform ${
+                        className={`h-4 w-4 text-muted transition-transform ${
                           isOpen ? 'rotate-180' : ''
                         }`}
                       />
@@ -406,17 +401,17 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
                   </button>
 
                   {isOpen && (
-                    <div className="border-t border-neutral-100 bg-neutral-50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950/50">
+                    <div className="border-t border-line bg-page px-4 py-3">
                       {session.highlights.length > 0 && (
-                        <p className="mb-1.5 text-xs font-semibold text-[#0D6E4C] dark:text-[#34D399]">
+                        <p className="mb-1.5 text-xs font-semibold text-park">
                           {session.highlights.join(' · ')}
                         </p>
                       )}
-                      <ul className="space-y-1 text-xs text-neutral-700 dark:text-neutral-300">
+                      <ul className="space-y-1 text-xs text-text">
                         {session.exercises.map((ex, i) => (
                           <li key={i} className="flex items-center justify-between gap-2">
                             <span>{ex.name}</span>
-                            <span className="font-mono-num text-neutral-500 dark:text-neutral-400">
+                            <span className="font-mono-num text-muted">
                               {ex.setsCompleted} sets · {ex.unit === 'kg' ? `+${ex.bestValue}kg` : `${ex.bestValue} ${ex.unit}`}
                             </span>
                           </li>

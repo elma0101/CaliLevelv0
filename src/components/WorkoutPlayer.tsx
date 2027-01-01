@@ -21,7 +21,6 @@ interface WorkoutPlayerProps {
   plan: WorkoutPlan;
   /** Where to go on. */
   progress: WorkoutProgress | null;
-  contained?: boolean;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onCancel: () => void;
@@ -40,7 +39,6 @@ interface WorkoutPlayerProps {
 export function WorkoutPlayer({
   plan,
   progress,
-  contained = false,
   soundEnabled,
   onToggleSound,
   onCancel,
@@ -217,46 +215,46 @@ export function WorkoutPlayer({
   const completedSetsSoFar = countCompletedSets(records);
   const progressPct = Math.round((completedSetsSoFar / Math.max(1, totalSetsPlanned)) * 100);
 
-  const overlayPos = contained ? 'absolute inset-0 z-50' : 'fixed inset-0 z-50';
+  const overlayPos = 'app-width fixed inset-0 z-50';
 
   // ---------------- SUMMARY SCREEN ----------------
   if (summarySession) {
     return (
-      <div className={`${overlayPos} flex flex-col justify-between overflow-y-auto bg-[#F2F3F5] pt-safe pb-safe px-5 dark:bg-[#0E1012]`}>
-        <div className="mx-auto flex h-full w-full max-w-lg flex-col justify-between py-4">
+      <div className={`${overlayPos} flex flex-col justify-between overflow-y-auto bg-page pt-safe pb-safe px-5`}>
+        <div className="mx-auto flex h-full w-full flex-col justify-between py-4">
           <div>
             {!saveFailedNotice && (
-              <div className="text-xs font-semibold text-[#0D6E4C] dark:text-[#34D399]">
+              <div className="text-xs font-semibold text-park">
                 Session logged
               </div>
             )}
-            <h1 className="font-display mt-1 text-6xl font-black leading-[0.9] text-neutral-950 dark:text-white">
+            <h1 className="font-display mt-1 text-6xl font-black leading-[0.9] text-text">
               Work done.
             </h1>
             {saveFailedNotice ? (
               <div className="mt-4">{saveFailedNotice}</div>
             ) : (
-              <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+              <p className="mt-2 text-sm text-muted">
                 {summarySession.title} saved to your history. Keep building momentum.
               </p>
             )}
 
-            <div className="mt-8 grid grid-cols-3 gap-3 border-y border-neutral-300 py-6 dark:border-neutral-800">
+            <div className="mt-8 grid grid-cols-3 gap-3 border-y border-line py-6">
               <div>
-                <div className="text-xs text-neutral-500 dark:text-neutral-400">Time</div>
-                <div className="font-display font-mono-num mt-1 text-4xl font-black text-neutral-950 dark:text-white">
+                <div className="text-xs text-muted">Time</div>
+                <div className="font-display font-mono-num mt-1 text-4xl font-black text-text">
                   {formatTime(summarySession.durationSec)}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-neutral-500 dark:text-neutral-400">Sets</div>
-                <div className="font-display font-mono-num mt-1 text-4xl font-black text-neutral-950 dark:text-white">
+                <div className="text-xs text-muted">Sets</div>
+                <div className="font-display font-mono-num mt-1 text-4xl font-black text-text">
                   {summarySession.totalSetsCompleted}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-neutral-500 dark:text-neutral-400">XP earned</div>
-                <div className="font-display font-mono-num mt-1 text-4xl font-black text-[#E83F0E]">
+                <div className="text-xs text-muted">XP earned</div>
+                <div className="font-display font-mono-num mt-1 text-4xl font-black text-signal-text">
                   +{summarySession.xpEarned}
                 </div>
               </div>
@@ -266,10 +264,10 @@ export function WorkoutPlayer({
               {summarySession.exercises.map((ex, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm dark:border-neutral-800 dark:bg-neutral-900"
+                  className="flex items-center justify-between rounded-xl border border-line bg-card px-4 py-3 text-sm"
                 >
-                  <span className="font-semibold text-neutral-950 dark:text-white">{ex.name}</span>
-                  <span className="font-mono-num text-xs text-neutral-500 dark:text-neutral-400">
+                  <span className="font-semibold text-text">{ex.name}</span>
+                  <span className="font-mono-num text-xs text-muted">
                     {ex.setsCompleted} sets ·{' '}
                     {ex.unit === 'kg' ? `+${ex.bestValue}kg` : `${ex.bestValue} ${ex.unit}`}
                   </span>
@@ -280,7 +278,7 @@ export function WorkoutPlayer({
 
           <button
             onClick={() => onFinish(summarySession)}
-            className="mt-6 inline-flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-neutral-950 px-6 text-base font-bold text-white transition-transform active:scale-[0.98] dark:bg-[#E83F0E]"
+            className="mt-6 inline-flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-signal-fill px-6 text-base font-bold text-on-fill transition-transform active:scale-[0.98]"
           >
             Back to Today
           </button>
@@ -296,10 +294,10 @@ export function WorkoutPlayer({
   const ringOffset = ringCircumference * (1 - restPct);
 
   return (
-    <div className={`${overlayPos} flex flex-col bg-[#F2F3F5] text-neutral-950 dark:bg-[#0E1012] dark:text-white`}>
+    <div className={`${overlayPos} flex flex-col bg-page text-text`}>
       {/* Compact Outdoor Top Bar */}
-      <div className="pt-safe border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+      <div className="pt-safe border-b border-line bg-card px-4 py-3">
+        <div className="mx-auto flex items-center justify-between gap-3">
           <button
             onClick={() => {
               if (confirmExit) {
@@ -311,8 +309,8 @@ export function WorkoutPlayer({
             }}
             className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
               confirmExit
-                ? 'bg-[#E83F0E] text-white'
-                : 'bg-neutral-100 text-neutral-800 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-200'
+                ? 'bg-danger text-on-danger'
+                : 'bg-control text-text hover:bg-control'
             }`}
           >
             <X className="h-4 w-4" />
@@ -320,10 +318,10 @@ export function WorkoutPlayer({
           </button>
 
           <div className="text-center">
-            <div className="font-mono-num text-sm font-bold text-neutral-950 dark:text-white">
+            <div className="font-mono-num text-sm font-bold text-text">
               {formatTime(elapsedSec)}
             </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] text-muted">
               {completedSetsSoFar} / {totalSetsPlanned} sets
             </div>
           </div>
@@ -331,35 +329,35 @@ export function WorkoutPlayer({
           <button
             aria-label={soundEnabled ? 'Mute timer sound' : 'Enable timer sound'}
             onClick={onToggleSound}
-            className="flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-neutral-100 text-neutral-800 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-200"
+            className="flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-control text-text hover:bg-control"
           >
             {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
         </div>
 
         {progressFailed && (
-          <p role="alert" className="mx-auto mt-2 max-w-2xl text-sm font-semibold text-[#CC340A] dark:text-[#FF8A66]">
+          <p role="alert" className="mx-auto mt-2 text-sm font-semibold text-danger">
             Your sets are not saved yet. Keep the app open: it tries again after every set.
           </p>
         )}
 
         {/* Hairline session progress bar */}
-        <div className="mx-auto mt-3 h-1.5 max-w-2xl overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+        <div className="mx-auto mt-3 h-1.5 overflow-hidden rounded-full bg-control">
           <div
-            className="h-full rounded-full bg-[#E83F0E] transition-all duration-200"
+            className="h-full rounded-full bg-signal transition-all duration-200"
             style={{ width: `${progressPct}%` }}
           />
         </div>
       </div>
 
       {/* Main Outdoor Focus Area */}
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-between overflow-y-auto px-5 py-6">
+      <main className="mx-auto flex w-full flex-1 flex-col justify-between overflow-y-auto px-5 py-6">
         {restActive ? (
           <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
-            <div className="text-xs font-semibold text-[#E83F0E]">
+            <div className="text-xs font-semibold text-signal-text">
               Rest · Next up: {currentEx.name}
             </div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+            <div className="text-xs text-muted mt-1">
               Set {setIndex + 1} of {currentEx.sets}
             </div>
 
@@ -370,7 +368,7 @@ export function WorkoutPlayer({
                   cy="110"
                   r={ringRadius}
                   fill="none"
-                  className="stroke-neutral-200 dark:stroke-neutral-800"
+                  className="stroke-control"
                   strokeWidth="12"
                 />
                 <circle
@@ -378,19 +376,18 @@ export function WorkoutPlayer({
                   cy="110"
                   r={ringRadius}
                   fill="none"
-                  stroke="#E83F0E"
-                  strokeWidth="12"
+                                    strokeWidth="12"
                   strokeLinecap="round"
                   strokeDasharray={ringCircumference}
                   strokeDashoffset={ringOffset}
-                  className="transition-all duration-300"
+                  className="stroke-signal transition-all duration-300"
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-mono-num text-6xl font-bold text-neutral-950 dark:text-white">
+                <span className="font-mono-num text-6xl font-bold text-text">
                   {restRemaining}
                 </span>
-                <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                <span className="text-xs font-medium text-muted">
                   seconds left
                 </span>
               </div>
@@ -399,7 +396,7 @@ export function WorkoutPlayer({
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setRestRemaining((v) => Math.max(0, v - 15))}
-                className="min-h-[50px] min-w-[82px] rounded-xl border border-neutral-300 bg-white px-4 text-sm font-bold text-neutral-900 active:scale-95 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                className="min-h-[50px] min-w-[82px] rounded-xl border border-line-strong bg-card px-4 text-sm font-bold text-text active:scale-95"
               >
                 −15s
               </button>
@@ -408,7 +405,7 @@ export function WorkoutPlayer({
                   setRestTotal((t) => Math.max(t, restRemaining + 15));
                   setRestRemaining((v) => v + 15);
                 }}
-                className="min-h-[50px] min-w-[82px] rounded-xl border border-neutral-300 bg-white px-4 text-sm font-bold text-neutral-900 active:scale-95 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                className="min-h-[50px] min-w-[82px] rounded-xl border border-line-strong bg-card px-4 text-sm font-bold text-text active:scale-95"
               >
                 +15s
               </button>
@@ -417,30 +414,30 @@ export function WorkoutPlayer({
         ) : (
           <div className="flex flex-1 flex-col justify-between gap-6">
             <div>
-              <div className="flex items-center justify-between text-xs font-medium text-neutral-500 dark:text-neutral-400">
+              <div className="flex items-center justify-between text-xs font-medium text-muted">
                 <span>
                   Move {exIndex + 1} of {plan.exercises.length} · Set {setIndex + 1} of{' '}
                   {currentEx.sets}
                 </span>
                 <button
                   onClick={handleSkipExercise}
-                  className="inline-flex min-h-[36px] items-center gap-0.5 font-semibold text-neutral-700 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white"
+                  className="inline-flex min-h-[36px] items-center gap-0.5 font-semibold text-text hover:text-text"
                 >
                   Skip move
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
 
-              <h2 className="font-display mt-2 text-5xl font-black leading-[0.95] text-neutral-950 dark:text-white sm:text-6xl">
+              <h2 className="font-display mt-2 text-5xl font-black leading-[0.95] text-text">
                 {currentEx.name}
               </h2>
               {currentEx.amount && (
-                <p className="mt-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300">{currentEx.amount}</p>
+                <p className="mt-2 text-sm font-semibold text-text">{currentEx.amount}</p>
               )}
 
               <EasierNote text={currentEx.easier} />
-              <p className="mt-3 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm leading-snug text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
-                <strong className="font-semibold text-neutral-950 dark:text-white">Cue: </strong>
+              <p className="mt-3 rounded-xl border border-line bg-card px-4 py-3 text-sm leading-snug text-text">
+                <strong className="font-semibold text-text">Cue: </strong>
                 {currentEx.cue}
               </p>
               <SafetyNotes items={currentEx.safety} />
@@ -455,10 +452,10 @@ export function WorkoutPlayer({
                       key={i}
                       className={`h-2 flex-1 rounded-full transition-colors ${
                         done
-                          ? 'bg-[#0D6E4C]'
+                          ? 'bg-park'
                           : active
-                            ? 'bg-[#E83F0E]'
-                            : 'bg-neutral-300 dark:bg-neutral-800'
+                            ? 'bg-signal'
+                            : 'bg-control'
                       }`}
                     />
                   );
@@ -468,17 +465,17 @@ export function WorkoutPlayer({
 
             {/* Huge Outdoor Controls */}
             {currentEx.kind === 'hold' ? (
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-center dark:border-neutral-800 dark:bg-neutral-900">
-                <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+              <div className="rounded-2xl border border-line bg-card p-6 text-center">
+                <div className="text-xs font-medium text-muted">
                   Target hold: {currentEx.targetText ?? currentEx.targetValue}s
                 </div>
-                <div className="font-mono-num my-4 text-7xl font-bold text-neutral-950 dark:text-white">
+                <div className="font-mono-num my-4 text-7xl font-bold text-text">
                   {holdRemaining}s
                 </div>
                 <div className="flex items-center justify-center gap-3">
                   <button
                     onClick={() => setHoldRunning((v) => !v)}
-                    className="inline-flex min-h-[54px] min-w-[140px] items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 text-sm font-bold text-white active:scale-95 dark:bg-white dark:text-neutral-950"
+                    className="inline-flex min-h-[54px] min-w-[140px] items-center justify-center gap-2 rounded-xl bg-strong px-5 text-sm font-bold text-on-strong active:scale-95"
                   >
                     {holdRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
                     {holdRunning ? 'Pause' : 'Start hold'}
@@ -489,7 +486,7 @@ export function WorkoutPlayer({
                       setHoldRunning(false);
                       setHoldRemaining(currentEx.targetValue);
                     }}
-                    className="flex h-[54px] w-[54px] items-center justify-center rounded-xl border border-neutral-300 bg-neutral-50 text-neutral-800 active:scale-95 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                    className="flex h-[54px] w-[54px] items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
                   >
                     <RotateCcw className="h-5 w-5" />
                   </button>
@@ -498,26 +495,26 @@ export function WorkoutPlayer({
             ) : (
               <div className="space-y-3">
                 {/* Reps Stepper */}
-                <div className="flex items-center justify-between rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+                <div className="flex items-center justify-between rounded-2xl border border-line bg-card p-4">
                   <button
                     aria-label="Decrease reps"
                     onClick={() => adjustValue(-1)}
-                    className="flex h-14 w-14 items-center justify-center rounded-xl border border-neutral-300 bg-neutral-50 text-neutral-950 active:scale-95 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                    className="flex h-14 w-14 items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
                   >
                     <Minus className="h-6 w-6" />
                   </button>
                   <div className="text-center">
-                    <div className="font-mono-num text-5xl font-bold text-neutral-950 dark:text-white">
+                    <div className="font-mono-num text-5xl font-bold text-text">
                       {currentSet.value}
                     </div>
-                    <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                    <div className="text-xs font-medium text-muted">
                       {currentEx.targetText ? `reps logged · target ${currentEx.targetText}` : 'reps logged'}
                     </div>
                   </div>
                   <button
                     aria-label="Increase reps"
                     onClick={() => adjustValue(1)}
-                    className="flex h-14 w-14 items-center justify-center rounded-xl border border-neutral-300 bg-neutral-50 text-neutral-950 active:scale-95 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                    className="flex h-14 w-14 items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
                   >
                     <Plus className="h-6 w-6" />
                   </button>
@@ -525,26 +522,26 @@ export function WorkoutPlayer({
 
                 {/* Optional Load Stepper for Weighted Moves */}
                 {currentEx.kind === 'weighted' && (
-                  <div className="flex items-center justify-between rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+                  <div className="flex items-center justify-between rounded-2xl border border-line bg-card p-4">
                     <button
                       aria-label="Decrease weight"
                       onClick={() => adjustLoad(-2.5)}
-                      className="flex h-14 w-14 items-center justify-center rounded-xl border border-neutral-300 bg-neutral-50 text-neutral-950 active:scale-95 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                      className="flex h-14 w-14 items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
                     >
                       <Minus className="h-6 w-6" />
                     </button>
                     <div className="text-center">
-                      <div className="font-mono-num text-4xl font-bold text-[#1B4D9B] dark:text-[#60A5FA]">
+                      <div className="font-mono-num text-4xl font-bold text-iron">
                         +{currentSet.loadKg ?? 0}
                       </div>
-                      <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                      <div className="text-xs font-medium text-muted">
                         added kg on belt
                       </div>
                     </div>
                     <button
                       aria-label="Increase weight"
                       onClick={() => adjustLoad(2.5)}
-                      className="flex h-14 w-14 items-center justify-center rounded-xl border border-neutral-300 bg-neutral-50 text-neutral-950 active:scale-95 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                      className="flex h-14 w-14 items-center justify-center rounded-xl border border-line-strong bg-page text-text active:scale-95"
                     >
                       <Plus className="h-6 w-6" />
                     </button>
@@ -557,19 +554,19 @@ export function WorkoutPlayer({
       </main>
 
       {/* Pinned Thumb-Zone Primary Action */}
-      <div className="pb-safe border-t border-neutral-200 bg-white px-5 py-4 dark:border-neutral-800 dark:bg-neutral-950">
-        <div className="mx-auto max-w-2xl">
+      <div className="pb-safe border-t border-line bg-card px-5 py-4">
+        <div className="mx-auto">
           {restActive ? (
             <button
               onClick={() => setRestActive(false)}
-              className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-neutral-950 px-6 text-base font-bold text-white transition-transform active:scale-[0.98] dark:bg-white dark:text-neutral-950"
+              className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-strong px-6 text-base font-bold text-on-strong transition-transform active:scale-[0.98]"
             >
               Skip rest · Start next set
             </button>
           ) : (
             <button
               onClick={handleCompleteSet}
-              className="inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl bg-[#E83F0E] px-6 text-base font-bold text-white shadow-lg shadow-[#E83F0E]/20 transition-transform hover:bg-[#CC340A] active:scale-[0.98]"
+              className="inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl bg-signal-fill px-6 text-base font-bold text-on-fill shadow-lg transition-transform active:scale-[0.98]"
             >
               <Check className="h-5 w-5 stroke-[3]" />
               {exIndex === plan.exercises.length - 1 && setIndex === currentEx.sets - 1

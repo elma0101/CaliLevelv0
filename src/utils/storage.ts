@@ -1,11 +1,10 @@
 import { createInitialState } from '../data/calilevelData';
 import { AppState, WorkoutProgress } from '../types';
 import { removeSamples } from './samples';
+import { STORAGE_KEY, WORKOUT_KEY } from './storageKeys';
 import { parseProgress } from './workout';
 
-export const STORAGE_KEY = 'calilevel_state_v1';
-/** The workout that is not finished, apart from the rest: it is saved after every set. */
-export const WORKOUT_KEY = 'calilevel_workout_v1';
+export { STORAGE_KEY, WORKOUT_KEY };
 /** With a number behind it: saved data that was damaged. A copy is never replaced. */
 export const COPY_KEY = `${STORAGE_KEY}_damaged`;
 

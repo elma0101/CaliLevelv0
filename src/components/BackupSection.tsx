@@ -11,7 +11,7 @@ interface BackupSectionProps {
 }
 
 const BUTTON = 'min-h-[48px] w-full rounded-xl px-4 text-sm font-bold active:scale-[0.98] disabled:opacity-60';
-const PLAIN = `${BUTTON} border border-neutral-300 bg-white text-neutral-950 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white`;
+const PLAIN = `${BUTTON} border border-line-strong bg-card text-text`;
 
 export function BackupSection({ state, onExported, onImport }: BackupSectionProps) {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -48,14 +48,14 @@ export function BackupSection({ state, onExported, onImport }: BackupSectionProp
   const dates = chosen ? chosen.sessions.map(({ date }) => date).sort() : [];
 
   return (
-    <section className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm leading-relaxed text-neutral-700 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
-      <h2 className="font-display text-2xl font-extrabold text-neutral-950 dark:text-white">Backup</h2>
+    <section className="rounded-2xl border border-line bg-card p-4 text-sm leading-relaxed text-text">
+      <h2 className="font-display text-2xl font-extrabold text-text">Backup</h2>
       <p>Your workouts are only on this device. Export a backup to keep a copy or to move to another phone.</p>
       <p className="mt-1 font-semibold">Last backup: {state.lastBackup ?? 'never'}</p>
 
       {chosen ? (
-        <div className="mt-3 space-y-2.5 rounded-xl border border-[#E83F0E] p-3.5">
-          <h3 className="font-bold text-neutral-950 dark:text-white">Import this backup?</h3>
+        <div className="mt-3 space-y-2.5 rounded-xl border border-signal p-3.5">
+          <h3 className="font-bold text-text">Import this backup?</h3>
           <p>
             {chosen.profile.name}, {chosen.sessions.length} {chosen.sessions.length === 1 ? 'workout' : 'workouts'}
             {dates.length > 0 && `, from ${dates[0]} to ${dates.at(-1)}`}.
@@ -66,7 +66,7 @@ export function BackupSection({ state, onExported, onImport }: BackupSectionProp
               onImport(chosen);
               setChosen(null);
             }}
-            className={`${BUTTON} bg-[#E83F0E] text-white hover:bg-[#CC340A]`}
+            className={`${BUTTON} bg-signal-fill text-on-fill`}
           >
             Import
           </button>
@@ -75,7 +75,7 @@ export function BackupSection({ state, onExported, onImport }: BackupSectionProp
           </button>
         </div>
       ) : (
-        <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+        <div className="mt-3 grid gap-2.5">
           <button onClick={() => void exportData()} disabled={busy} className={PLAIN}>
             Export a backup
           </button>
@@ -96,7 +96,7 @@ export function BackupSection({ state, onExported, onImport }: BackupSectionProp
           if (file) void chooseFile(file);
         }}
       />
-      <p role="status" className="mt-2 font-semibold text-neutral-950 empty:hidden dark:text-white">
+      <p role="status" className="mt-2 font-semibold text-text empty:hidden">
         {message}
       </p>
     </section>
