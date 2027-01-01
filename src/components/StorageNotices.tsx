@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 /** Instead of the app, as long as the saved data cannot be read: nothing can be saved over it. */
 export function UnreadDataScreen({ retried, onRetry }: { retried: boolean; onRetry: () => void }) {
   return (
@@ -36,6 +38,31 @@ export function DamagedDataNotice({ onClose }: { onClose: () => void }) {
         className="mt-3 min-h-[48px] rounded-xl border border-neutral-300 px-4 font-semibold dark:border-neutral-700"
       >
         Got it
+      </button>
+    </section>
+  );
+}
+
+/** Stays until a save works. */
+export function SaveFailedNotice({ onRetry }: { onRetry: () => void }) {
+  const [retried, setRetried] = useState(false);
+  return (
+    <section
+      role="alert"
+      className="flex items-center gap-3 rounded-xl border border-[#E83F0E] bg-white p-3 text-sm leading-snug text-neutral-950 dark:bg-neutral-900 dark:text-white"
+    >
+      <div className="grow">
+        <h2 className="font-bold">{retried ? 'Still not saved' : 'Your last changes are not saved'}</h2>
+        <p className="mt-0.5">The storage may be full. Keep the app open, free some space, then try again.</p>
+      </div>
+      <button
+        onClick={() => {
+          setRetried(true);
+          onRetry();
+        }}
+        className="min-h-[48px] shrink-0 rounded-xl bg-[#E83F0E] px-4 font-bold text-white transition-colors hover:bg-[#CC340A] active:scale-[0.98]"
+      >
+        Try again
       </button>
     </section>
   );

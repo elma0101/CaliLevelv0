@@ -32,12 +32,15 @@ export function loadAppState(): LoadResult {
   }
 }
 
-export function saveAppState(state: AppState): void {
-  if (typeof window === 'undefined') return;
+/** False when it was not saved, for example because the storage is full. What was saved before stays. */
+export function saveAppState(state: AppState): boolean {
+  if (typeof window === 'undefined') return false;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Ignore storage quota issues
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
   }
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Check,
   ChevronRight,
@@ -20,7 +20,12 @@ interface WorkoutPlayerProps {
   soundEnabled: boolean;
   onToggleSound: () => void;
   onCancel: () => void;
-  onFinish: (session: CompletedSession, completedStepIds: string[]) => void;
+  /** Shown in the summary when the workout could not be saved. */
+  saveFailedNotice: ReactNode;
+  /** When the last set is done, before the summary: saves the workout. */
+  onComplete: (session: CompletedSession) => void;
+  /** Leaves the summary. */
+  onFinish: (session: CompletedSession) => void;
 }
 
 export function WorkoutPlayer({
@@ -29,6 +34,8 @@ export function WorkoutPlayer({
   soundEnabled,
   onToggleSound,
   onCancel,
+  saveFailedNotice,
+  onComplete,
   onFinish,
 }: WorkoutPlayerProps) {
   const [exIndex, setExIndex] = useState(0);
@@ -188,6 +195,12 @@ export function WorkoutPlayer({
     };
   };
 
+  const complete = (nextRecords: SetRecord[][]) => {
+    const session = buildCompletedSession(nextRecords);
+    setSummarySession(session);
+    onComplete(session);
+  };
+
   const handleCompleteSet = () => {
     playSetDone(soundEnabled);
     setHoldRunning(false);
@@ -203,7 +216,7 @@ export function WorkoutPlayer({
     const isLastEx = exIndex >= plan.exercises.length - 1;
 
     if (isLastSetOfEx && isLastEx) {
-      setSummarySession(buildCompletedSession(nextRecords));
+      complete(nextRecords);
       return;
     }
 
@@ -224,7 +237,7 @@ export function WorkoutPlayer({
     setRestActive(false);
     setHoldRunning(false);
     if (exIndex >= plan.exercises.length - 1) {
-      setSummarySession(buildCompletedSession(records));
+      complete(records);
     } else {
       setExIndex((v) => v + 1);
       setSetIndex(0);
@@ -246,15 +259,21 @@ export function WorkoutPlayer({
       <div className={`${overlayPos} flex flex-col justify-between overflow-y-auto bg-[#F2F3F5] p-5 dark:bg-[#0E1012]`}>
         <div className="mx-auto flex h-full w-full max-w-lg flex-col justify-between py-4">
           <div>
-            <div className="text-xs font-semibold text-[#0D6E4C] dark:text-[#34D399]">
-              Session logged
-            </div>
+            {!saveFailedNotice && (
+              <div className="text-xs font-semibold text-[#0D6E4C] dark:text-[#34D399]">
+                Session logged
+              </div>
+            )}
             <h1 className="font-display mt-1 text-6xl font-black leading-[0.9] text-neutral-950 dark:text-white">
               Work done.
             </h1>
-            <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-              {summarySession.title} saved to your history. Keep building momentum.
-            </p>
+            {saveFailedNotice ? (
+              <div className="mt-4">{saveFailedNotice}</div>
+            ) : (
+              <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+                {summarySession.title} saved to your history. Keep building momentum.
+              </p>
+            )}
 
             <div className="mt-8 grid grid-cols-3 gap-3 border-y border-neutral-300 py-6 dark:border-neutral-800">
               <div>
@@ -294,7 +313,7 @@ export function WorkoutPlayer({
           </div>
 
           <button
-            onClick={() => onFinish(summarySession, [])}
+            onClick={() => onFinish(summarySession)}
             className="mt-6 inline-flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-neutral-950 px-6 text-base font-bold text-white transition-transform active:scale-[0.98] dark:bg-[#E83F0E]"
           >
             Back to Today
