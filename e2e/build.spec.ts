@@ -13,6 +13,12 @@ test('a normal build does not contain the component page or the test language', 
   expect(filesWithThePage('dist-test').length).toBeGreaterThan(1);
   expect(filesWithThePage('dist')).toEqual([]);
 
+  // The same for "Check storage".
+  const withTheCheck = (folder: string) =>
+    readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) => /StorageCheck/.test(file) || (file.endsWith('.js') && /Check storage|calilevel_check/.test(readFileSync(`${folder}/${file}`, 'utf8'))));
+  expect(withTheCheck('dist-test').length).toBeGreaterThan(0);
+  expect(withTheCheck('dist')).toEqual([]);
+
   // The same for the test language.
   const withTheLanguage = (folder: string) =>
     readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.js') && readFileSync(`${folder}/${file}`, 'utf8').includes('en-XB'));

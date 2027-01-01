@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Notice } from '../ui';
 
@@ -27,6 +27,31 @@ export function DamagedDataNotice({ onClose }: { onClose: () => void }) {
         {t('storage.damaged')}
       </Notice>
     </div>
+  );
+}
+
+/** The app goes on with the old storage. */
+export function NotMovedNotice({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Notice kind="danger" title={t('storage.notMovedTitle')} action={<Button onClick={onClose}>{t('storage.gotIt')}</Button>}>
+      {t('storage.notMoved')}
+    </Notice>
+  );
+}
+
+/** Opening takes a moment. Only when it takes longer, there is a text. */
+export function OpeningScreen() {
+  const { t } = useTranslation();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setSlow(true), 800);
+    return () => window.clearTimeout(id);
+  }, []);
+  return (
+    <main role="status" className="app-width flex min-h-dvh flex-col justify-center px-4 text-center text-base text-muted">
+      {slow && t('storage.opening')}
+    </main>
   );
 }
 

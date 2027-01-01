@@ -1,4 +1,5 @@
 import { Activity, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { Activity as TodayIcon, ArrowLeft, BarChart3, CircleUser, Compass } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LevelForm, type LevelAnswers } from './components/LevelForm';
@@ -6,7 +7,7 @@ import { PathsView } from './components/PathsView';
 import { ProfileView } from './components/ProfileView';
 import { ProgressView } from './components/ProgressView';
 import { StepPage, findStep } from './components/StepPage';
-import { DamagedDataNotice, SaveFailedNotice, UnreadDataScreen } from './components/StorageNotices';
+import { DamagedDataNotice, NotMovedNotice, OpeningScreen, SaveFailedNotice, UnreadDataScreen } from './components/StorageNotices';
 import { TodayView } from './components/TodayView';
 import { UnfinishedWorkoutScreen } from './components/UnfinishedWorkoutScreen';
 import { WorkoutPlayer } from './components/WorkoutPlayer';
@@ -16,6 +17,9 @@ import {
   computeLevelFromXp,
   createInitialState,
 } from './data/calilevelData';
+import type { AppStorage } from './storage/appStorage';
+import { openStorage } from './storage/openStorage';
+import type { Opened } from './storage/phoneStorage';
 import {
   AppState,
   CompletedSession,
@@ -30,7 +34,6 @@ import {
 import { Button, IconButton, TabBar, Toast, TopBar } from './ui';
 import { mergeBackup } from './utils/backup';
 import { localDate } from './utils/date';
-import { clearWorkout, deleteCopies, loadAppState, saveAppState, saveWorkout } from './utils/storage';
 import { minimizeApp, setStatusBar, useBack, useBackButton } from './utils/native';
 import { buildSession } from './utils/workout';
 
@@ -46,36 +49,49 @@ type Screen = TabKey | Page | 'workout';
 /** In `npm run dev` and in the test app. A normal build does not contain it: e2e/build.spec.ts checks that. */
 const ComponentPage =
   import.meta.env.DEV || import.meta.env.MODE === 'test-app' ? lazy(() => import('./ui/page/ComponentPage')) : null;
+/** Only on the phone: a browser does not have this storage. */
+const StorageCheck = import.meta.env.DEV || import.meta.env.MODE === 'test-app' ? lazy(() => import('./storage/StorageCheck')) : null;
 
 export default function App() {
-  const [loaded, setLoaded] = useState(loadAppState);
+  const [opened, setOpened] = useState<Opened | null>(null);
   const [retried, setRetried] = useState(false);
+  const open = () => void openStorage().then(setOpened);
+  useEffect(open, []);
 
-  if (loaded.status === 'unread') {
+  if (!opened) return <OpeningScreen />;
+  const { storage, result, notMoved } = opened;
+  if (result.status === 'unread') {
     return (
       <UnreadDataScreen
         retried={retried}
         onRetry={() => {
           setRetried(true);
-          setLoaded(loadAppState());
+          open();
         }}
       />
     );
   }
-  return <LoadedApp initialState={loaded.state} damaged={loaded.damaged} initialUnfinished={loaded.unfinished} />;
+  return <LoadedApp storage={storage} initialState={result.state} damaged={result.damaged} notMoved={notMoved} initialUnfinished={result.unfinished} />;
 }
 
 interface LoadedAppProps {
+  storage: AppStorage;
   initialState: AppState;
   damaged: boolean;
+  notMoved: boolean;
   initialUnfinished: WorkoutProgress | null;
 }
 
-function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps) {
+function LoadedApp({ storage, initialState, damaged, notMoved, initialUnfinished }: LoadedAppProps) {
   const { t } = useTranslation(['common', 'paths', 'levelForm']);
   const [state, setState] = useState<AppState>(initialState);
   const [showDamaged, setShowDamaged] = useState(damaged);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [showNotMoved, setShowNotMoved] = useState(notMoved);
+  const [saving, setSaving] = useState<'saved' | 'saving' | 'failed'>('saved');
+  const saveFailed = saving === 'failed';
+  const lastSave = useRef(0);
+  /** "Delete everything" was pressed, and the copies are still there. */
+  const deletingRef = useRef(false);
   const [activeTab, setActiveTab] = useState<TabKey>('today');
   /** The newest last. */
   const [pages, setPages] = useState<Page[]>(initialState.profile.calibrated ? [] : ['levelForm']);
@@ -108,17 +124,21 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     }
   }, [state.theme]);
 
-  const persist = (next: AppState): boolean => {
-    const saved = saveAppState(next);
-    setSaveFailed(!saved);
-    if (saved && !progressRef.current) clearWorkout();
+  const persist = async (next: AppState): Promise<boolean> => {
+    const turn = ++lastSave.current;
+    setSaving((now) => (now === 'failed' ? now : 'saving'));
+    const deleteCopies = deletingRef.current;
+    const saved = await storage.save(next, { endWorkout: !progressRef.current, deleteCopies });
+    if (saved && deleteCopies) deletingRef.current = false;
+    // A newer save has its own answer.
+    if (turn === lastSave.current) setSaving(saved ? 'saved' : 'failed');
     return saved;
   };
 
   // Opening the app saves nothing: only a change does.
-  // A layout effect, so that a message of success is never seen when the save failed.
+  // A layout effect, so that a message of success is never seen before it is saved.
   useLayoutEffect(() => {
-    if (state !== initialState) persist(state);
+    if (state !== initialState) void persist(state);
   }, [state, initialState]);
 
   const keepPlace = () => {
@@ -161,8 +181,8 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     }, 2400);
   };
 
-  const handleRetrySave = () => {
-    if (persist(state)) showToast(t('toast.allSaved'));
+  const handleRetrySave = async () => {
+    if (await persist(state)) showToast(t('toast.allSaved'));
   };
 
   const levelInfo = computeLevelFromXp(state.profile.xp);
@@ -258,12 +278,12 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
 
   const handleProgress = (progress: WorkoutProgress) => {
     progressRef.current = progress;
-    setProgressFailed(!saveWorkout(progress));
+    void storage.saveWorkout(progress).then((saved) => setProgressFailed(!saved));
   };
 
   const handleCancelWorkout = () => {
     progressRef.current = null;
-    clearWorkout();
+    void storage.clearWorkout();
     pageClosed.current = true;
     setActiveWorkout(null);
   };
@@ -349,7 +369,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
 
   const handleDeleteAll = () => {
     const fresh = createInitialState();
-    deleteCopies();
+    deletingRef.current = true;
     setShowDamaged(false);
     setState({ ...fresh, theme: state.theme });
     openPage('levelForm');
@@ -383,7 +403,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
         }}
         onToggleCircuitComplete={handleToggleCircuitComplete}
         onLogWeightedPr={handleLogWeightedPr}
-        saveFailed={saveFailed}
+        saved={saving === 'saved'}
         onStartWorkout={handleStartWorkout}
       />
     ),
@@ -448,7 +468,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   // The title of a step is in the page itself: it may be long.
   const PageTitle = page === 'step' ? 'p' : 'h1';
 
-  const saveFailedNotice = saveFailed ? <SaveFailedNotice onRetry={handleRetrySave} /> : null;
+  const saveFailedNotice = saveFailed ? <SaveFailedNotice onRetry={() => void handleRetrySave()} /> : null;
 
   return (
     <div className="app-width relative flex min-h-dvh flex-col bg-page text-text">
@@ -478,6 +498,12 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
           notice={saveFailedNotice}
         />
 
+        {showNotMoved && (
+          <div className="px-4 pt-4">
+            <NotMovedNotice onClose={() => setShowNotMoved(false)} />
+          </div>
+        )}
+
         {showDamaged && (
           <div className="px-4 pt-4">
             <DamagedDataNotice onClose={() => setShowDamaged(false)} />
@@ -497,6 +523,11 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
               <Button className="mb-6 w-full" onClick={() => setShowComponents(true)}>
                 Component page (test app only)
               </Button>
+            )}
+            {StorageCheck && page === 'profile' && Capacitor.isNativePlatform() && (
+              <Suspense>
+                <StorageCheck />
+              </Suspense>
             )}
           </main>
           <TabBar
@@ -533,6 +564,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
             setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
           }
           onCancel={handleCancelWorkout}
+          saved={saving === 'saved'}
           saveFailedNotice={saveFailedNotice}
           onComplete={handleCompleteWorkout}
           onNothingDone={handleNothingDone}
@@ -540,7 +572,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
         />
       )}
 
-      {toast && !saveFailed && <Toast>{toast}</Toast>}
+      {toast && saving === 'saved' && <Toast>{toast}</Toast>}
     </div>
   );
 }
