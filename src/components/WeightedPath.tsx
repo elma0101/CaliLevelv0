@@ -63,10 +63,7 @@ export function WeightedPath({ state, onLogRecord, saveFailed, onStartWorkout }:
           lift,
           targetLoadKg: schemeLoad(scheme),
           restSec: config.rest,
-          cue:
-            lift === 'pullup'
-              ? 'Pause dead hang every rep. Drive elbows down cleanly.'
-              : 'Drop smoothly below 90°, press fast to hard lockout.',
+          cue: WEIGHTED_PROGRAMS[lift].cue,
         },
       ],
     });

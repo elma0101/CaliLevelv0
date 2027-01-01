@@ -8,20 +8,13 @@ export function UnreadDataScreen({ retried, onRetry }: { retried: boolean; onRet
   return (
     <main
       role="alert"
-      className="pt-safe pb-safe mx-auto flex min-h-dvh max-w-md flex-col items-start justify-center gap-4 px-6"
+      className="pt-safe pb-safe app-width flex min-h-dvh flex-col justify-center gap-4 px-4 text-text"
     >
-      <h1 className="font-display text-3xl font-black leading-none">{t('storage.unreadTitle')}</h1>
-      <p className="text-sm leading-relaxed">
-        {retried
-          ? t('storage.stillUnread')
-          : t('storage.unread')}
-      </p>
-      <button
-        onClick={onRetry}
-        className="min-h-[48px] w-full rounded-xl bg-signal-fill px-4 text-sm font-bold text-on-fill transition-colors active:scale-[0.98]"
-      >
+      <h1 className="font-display text-title font-black">{t('storage.unreadTitle')}</h1>
+      <p className="text-base leading-relaxed">{retried ? t('storage.stillUnread') : t('storage.unread')}</p>
+      <Button kind="main" onClick={onRetry}>
         {t('storage.tryAgain')}
-      </button>
+      </Button>
     </main>
   );
 }

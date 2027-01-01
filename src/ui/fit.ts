@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 
 /** Measures again after every change: of the words, the width, the text size and the font. */
 export function useMeasured<T extends HTMLElement>(measure: (element: T) => void): RefObject<T | null> {
@@ -21,14 +21,19 @@ export function useMeasured<T extends HTMLElement>(measure: (element: T) => void
   return ref;
 }
 
-function shrink(element: HTMLElement): void {
+function shrink(element: HTMLElement, highest: number): void {
   element.style.fontSize = '';
-  const part = element.parentElement!.clientWidth / element.scrollWidth;
-  if (part < 1) element.style.fontSize = `${Math.floor(part * 100)}%`;
+  let percent = Math.min(100, Math.floor((element.parentElement!.clientWidth / element.scrollWidth) * 100));
+  if (percent < 100) element.style.fontSize = `${percent}%`;
+  while (element.offsetHeight > highest && percent > 40) element.style.fontSize = `${(percent -= 5)}%`;
 }
 
-/** For a text on one line, in a flex box with nothing else: it gets smaller when it is wider than its parent. */
-export const useShrink = () => useMeasured<HTMLSpanElement>(shrink);
+/**
+ * For a text in a box with nothing else: it gets smaller when it, or its longest word, is wider than the box.
+ * With `highest`, in px, also when it is higher. That is for a text that is very large already: the text setting
+ * of the phone must not make it push everything else away.
+ */
+export const useShrink = (highest = Infinity) => useMeasured<HTMLSpanElement>(useCallback((element) => shrink(element, highest), [highest]));
 
 function stack(element: HTMLElement): void {
   element.dataset.list = 'false';

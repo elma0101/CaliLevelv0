@@ -19,15 +19,15 @@ A component uses only these tokens, for example `bg-card` or `text-muted`. Each 
 | `signal-fill` | Behind white text: the main button, the selected choice |
 | `signal-text` | Orange text, the active tab |
 | `park`, `iron` | Endurance, weighted: text, icons, borders |
-| `park-fill`, `iron-fill` | Endurance, weighted: behind white text |
-| `on-fill` | Text on `signal-fill`, `park-fill` and `iron-fill` |
-| `signal-soft`, `park-soft`, `iron-soft` | Soft backgrounds |
-| `danger`, `on-danger` | Delete, errors, safety, and the text on it |
+| `park-fill` | What is done: behind a white check |
+| `on-fill` | Text on `signal-fill` and `park-fill` |
+| `signal-soft` | Behind the current step |
+| `danger` | Delete, errors, safety |
 | `photo`, `on-photo`, `on-photo-muted`, `on-photo-park`, `on-photo-signal`, `scrim` | Pictures and dark panels, the same in light and dark |
 
 - Text needs 4.5 : 1. Icons, and borders that are the only sign of something, need 3 : 1.
 - A new pair of text and background goes into the list in `src/theme.test.ts`.
-- `e2e/contrast.spec.ts` measures every text of the tabs, the level form and the workout where it really is. `e2e/design.spec.ts` does it for every screen except the workout, and for the components, also on pictures.
+- `e2e/contrast.spec.ts` measures every text of the tabs, the level form and the workout where it really is. `e2e/design.spec.ts` does it for every screen and for the components, also on pictures.
 
 ## Rules
 
@@ -65,7 +65,7 @@ In `src/ui/`. Look at them with `npm run dev` at `/#components`, or in the test 
 | `ProgressBar` | `signal`, `park` or `iron` |
 | `Label` | What something belongs to |
 | `Choices` | 2 to 4 choices. It becomes a list when the words do not fit |
-| `Stepper` | − and + |
+| `Stepper` | − and +. `large` in the workout |
 | `TextField` | With a hint or an error. An example is a hint: a placeholder is cut with large text |
 | `TopBar`, `TabBar` | The frame of the app |
 | `ActionBar` | The main button of a page without tabs. Always visible, also above the keyboard |
@@ -74,7 +74,7 @@ In `src/ui/`. Look at them with `npm run dev` at `/#components`, or in the test 
 | `Toast` | Goes away by itself |
 | `Timer`, `SetMarks` | Training |
 
-Every screen uses them, except the workout: it follows in part C of step 3.
+Every screen uses them.
 
 ## Layout
 
@@ -85,3 +85,14 @@ Every screen uses them, except the workout: it follows in part C of step 3.
 - A safety warning is never folded away, and comes before the instructions.
 - Back closes what is open first, then goes to Today, then leaves the app.
 - The top bar and the tab bar are `sticky`, so they have their own room in the page and never cover its end.
+
+## The workout
+
+People use it out of breath, in the sun, with chalk on their hands. `e2e/player.spec.ts` checks these rules.
+
+- The number, the exercise, the set and the time left are the largest things on the screen: 30 px and more. With large text they stop growing before they push each other away: `useShrink(highest)`.
+- The main button is at the bottom, at least 64 px high, and always visible. − and + are 64 px, everything else at least 48 px. Exit, sound and skip are at the top, at least 200 px from the main button.
+- The set and the numbers stay above the main button. When the text of an exercise does not fit, only the text scrolls.
+- The next set is the main button. Skipping the rest is not: it is a `secondary` button.
+- Leaving asks with a sheet, and says how many sets would be lost. Back never ends a workout.
+- Nothing of the app is behind it: what cannot be seen cannot be pressed or read aloud.

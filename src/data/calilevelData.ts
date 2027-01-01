@@ -407,6 +407,7 @@ export const WEIGHTED_PROGRAMS: Record<
     shortName: string;
     subtitle: string;
     imageUrl: string;
+    cue: string;
     benchmarkRatios: { label: string; ratio: number }[];
   }
 > = {
@@ -415,6 +416,7 @@ export const WEIGHTED_PROGRAMS: Record<
     shortName: 'Pull-Up',
     subtitle: 'Heavy strict dead-hang pulls for back thickness and muscle-up height.',
     imageUrl: IMAGES.muscleUp,
+    cue: 'Pause dead hang every rep. Drive elbows down cleanly.',
     benchmarkRatios: [
       { label: 'Solid', ratio: 0.25 },
       { label: 'Strong', ratio: 0.5 },
@@ -427,6 +429,7 @@ export const WEIGHTED_PROGRAMS: Record<
     shortName: 'Dip',
     subtitle: 'Belt-loaded parallel bar dips building raw lockout and pressing power.',
     imageUrl: IMAGES.weightedDips,
+    cue: 'Drop smoothly below 90°, press fast to hard lockout.',
     benchmarkRatios: [
       { label: 'Solid', ratio: 0.35 },
       { label: 'Strong', ratio: 0.65 },

@@ -103,7 +103,7 @@ test('train a step, leave, and the list is there again', async ({ page }) => {
   await page.getByRole('button', { name: 'Train this step' }).click();
   await expect(page.getByText('Exercise 1 of 6')).toBeVisible();
   await page.getByRole('button', { name: 'Exit' }).click();
-  await page.getByRole('button', { name: 'Tap to exit' }).click();
+  await page.getByRole('button', { name: 'Leave without saving' }).click();
   await expect(heading(page, 'Training paths')).toBeVisible();
 });
 
@@ -161,7 +161,7 @@ test('the level form: a weight that does not fit is said, not changed', async ({
   await expect(wrong).toHaveCount(0);
   for (const weight of ['500', '34', '', 'heavy']) {
     await field.fill(weight);
-    await page.getByRole('button', { name: 'Check your bodyweight' }).click();
+    await page.getByRole('button', { name: weight === '' ? 'Enter your bodyweight' : 'Check your bodyweight' }).click();
     await expect(wrong).toBeInViewport();
     await expect(field).toBeFocused();
     await expect(save).toHaveCount(0);

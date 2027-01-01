@@ -6,9 +6,9 @@ const LENGTH = 2 * Math.PI * RADIUS;
 
 /** `left`: the part of the time that is left, from 0 to 1. The ring grows with the text. */
 export function Timer({ text, label, left }: { text: string; label: string; left: number }) {
-  const ref = useShrink();
+  const ref = useShrink(88);
   return (
-    <div role="timer" className="relative mx-auto flex aspect-square w-fit max-w-full min-w-60 flex-col items-center justify-center p-10 text-center text-text">
+    <div role="timer" className="relative mx-auto flex aspect-square w-fit max-w-full min-w-60 flex-col items-center justify-center p-8 text-center text-text">
       <svg viewBox="0 0 220 220" aria-hidden="true" className="absolute inset-0 size-full -rotate-90">
         <circle cx="110" cy="110" r={RADIUS} fill="none" strokeWidth="12" className="stroke-control" />
         <circle
