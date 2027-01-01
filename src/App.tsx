@@ -14,6 +14,7 @@ import { CalibrationSheet } from './components/CalibrationSheet';
 import { CrewView } from './components/CrewView';
 import { PathsView } from './components/PathsView';
 import { ProgressView } from './components/ProgressView';
+import { DamagedDataNotice, UnreadDataScreen } from './components/StorageNotices';
 import { TodayView } from './components/TodayView';
 import { WorkoutPlayer } from './components/WorkoutPlayer';
 import {
@@ -45,7 +46,26 @@ const NAV_ITEMS: { key: TabKey; label: string; icon: typeof Activity }[] = [
 ];
 
 export default function App() {
-  const [state, setState] = useState<AppState>(() => loadAppState());
+  const [loaded, setLoaded] = useState(loadAppState);
+  const [retried, setRetried] = useState(false);
+
+  if (loaded.status === 'unread') {
+    return (
+      <UnreadDataScreen
+        retried={retried}
+        onRetry={() => {
+          setRetried(true);
+          setLoaded(loadAppState());
+        }}
+      />
+    );
+  }
+  return <LoadedApp initialState={loaded.state} damaged={loaded.damaged} />;
+}
+
+function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged: boolean }) {
+  const [state, setState] = useState<AppState>(initialState);
+  const [showDamaged, setShowDamaged] = useState(damaged);
   const [activeTab, setActiveTab] = useState<TabKey>('today');
   const [activePath, setActivePath] = useState<PathKey>('skills');
   const [activeWorkout, setActiveWorkout] = useState<WorkoutPlan | null>(null);
@@ -79,9 +99,10 @@ export default function App() {
     }
   }, [state.theme]);
 
+  // Opening the app saves nothing: only a change does.
   useEffect(() => {
-    saveAppState(state);
-  }, [state]);
+    if (state !== initialState) saveAppState(state);
+  }, [state, initialState]);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -313,6 +334,10 @@ export default function App() {
     );
   };
 
+  const damagedNotice = showDamaged ? (
+    <DamagedDataNotice onClose={() => setShowDamaged(false)} />
+  ) : null;
+
   // Quiet top-right switch for desktop screens to toggle Mobile vs Desktop view
   const modeToggle = !isNarrowScreen ? (
     <div className="fixed right-5 top-5 z-40 flex items-center gap-1 rounded-xl border border-neutral-300 bg-white/90 p-1 shadow-sm backdrop-blur-md dark:border-neutral-700 dark:bg-neutral-900/90">
@@ -401,6 +426,7 @@ export default function App() {
               : 'pb-24'
           }`}
         >
+          {damagedNotice}
           {renderActiveContent(true)}
         </main>
 
@@ -571,6 +597,7 @@ export default function App() {
 
       <main className="pl-64">
         <div className="mx-auto max-w-6xl px-8 pb-12 pt-16">
+          {damagedNotice}
           {renderActiveContent(false)}
         </div>
       </main>
