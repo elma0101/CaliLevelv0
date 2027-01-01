@@ -25,6 +25,7 @@ import {
 import { AppState, LiftId, PathKey, SkillId, WorkoutPlan } from '../types';
 import { MediaFrame } from './MediaFrame';
 import { RoadmapGuideCard, StepContent } from './RoadmapContent';
+import { useBack } from '../utils/native';
 
 /** The element of the mobile layout that the step sheet covers. */
 export const MOBILE_APP_ID = 'mobile-app';
@@ -60,6 +61,8 @@ export function PathsView({
     SKILL_ROADMAPS.find((r) => r.id === selectedSkillId) ?? SKILL_ROADMAPS[0];
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const [mobileStepSheetOpen, setMobileStepSheetOpen] = useState(false);
+
+  useBack(isMobile && activePath === 'skills' && mobileStepSheetOpen, () => setMobileStepSheetOpen(false));
 
   // The notice about a failed save is behind the sheet.
   useEffect(() => {
@@ -427,7 +430,7 @@ export function PathsView({
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="animate-sheet-up max-h-[82%] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-6 text-neutral-950 shadow-2xl dark:bg-neutral-900 dark:text-white"
+                className="animate-sheet-up max-h-[82%] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-neutral-950 shadow-2xl dark:bg-neutral-900 dark:text-white"
               >
                 <div className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-neutral-300 dark:bg-neutral-700" />
                 <div className="flex items-start justify-between gap-3">

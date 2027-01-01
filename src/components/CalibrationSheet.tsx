@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Minus, Plus, X } from 'lucide-react';
 import { calculateCalibration, getLevelTitle } from '../data/calilevelData';
 import { AthleteProfile } from '../types';
+import { useBack } from '../utils/native';
 
 interface CalibrationSheetProps {
   profile: AthleteProfile;
@@ -30,6 +31,8 @@ export function CalibrationSheet({
     profile.handstandBaseline,
   );
 
+  useBack(true, onClose);
+
   const preview = calculateCalibration(maxPullUps, maxDips, handstandBaseline);
 
   return (
@@ -43,7 +46,7 @@ export function CalibrationSheet({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`animate-sheet-up w-full overflow-y-auto bg-white p-5 pb-6 text-neutral-950 shadow-2xl dark:bg-neutral-900 dark:text-white ${
+        className={`animate-sheet-up w-full overflow-y-auto bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-neutral-950 shadow-2xl dark:bg-neutral-900 dark:text-white ${
           contained
             ? 'max-h-[88%] rounded-t-3xl'
             : 'max-h-[90dvh] max-w-lg rounded-t-3xl sm:rounded-3xl sm:p-6'
