@@ -1,15 +1,9 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  Activity,
-  BarChart3,
-  Compass,
-  Moon,
-  Sun,
-  Users,
-} from 'lucide-react';
+import { Activity, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Activity as TodayIcon, ArrowLeft, BarChart3, CircleUser, Compass } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { CalibrationSheet, type Calibration } from './components/CalibrationSheet';
-import { CrewView } from './components/CrewView';
 import { PathsView } from './components/PathsView';
+import { ProfileView } from './components/ProfileView';
 import { ProgressView } from './components/ProgressView';
 import { DamagedDataNotice, SaveFailedNotice, UnreadDataScreen } from './components/StorageNotices';
 import { TodayView } from './components/TodayView';
@@ -35,15 +29,16 @@ import {
 import { Button, IconButton, TabBar, Toast, TopBar } from './ui';
 import { mergeBackup } from './utils/backup';
 import { clearWorkout, loadAppState, saveAppState, saveWorkout } from './utils/storage';
-import { minimizeApp, setStatusBar, useBackButton } from './utils/native';
+import { minimizeApp, setStatusBar, useBack, useBackButton } from './utils/native';
 import { buildSession } from './utils/workout';
 
-const NAV_ITEMS: { key: TabKey; label: string; icon: typeof Activity }[] = [
-  { key: 'today', label: 'Today', icon: Activity },
-  { key: 'paths', label: 'Paths', icon: Compass },
-  { key: 'progress', label: 'Progress', icon: BarChart3 },
-  { key: 'crew', label: 'Crew', icon: Users },
-];
+const TABS = [
+  { key: 'today', icon: TodayIcon },
+  { key: 'paths', icon: Compass },
+  { key: 'progress', icon: BarChart3 },
+] as const;
+/** What is in the middle of the app. The profile lies over the tab. */
+type Screen = TabKey | 'profile';
 
 /** In `npm run dev` and in the test app. A normal build does not contain it: e2e/build.spec.ts checks that. */
 const ComponentPage =
@@ -74,10 +69,16 @@ interface LoadedAppProps {
 }
 
 function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps) {
+  const { t } = useTranslation();
   const [state, setState] = useState<AppState>(initialState);
   const [showDamaged, setShowDamaged] = useState(damaged);
   const [saveFailed, setSaveFailed] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('today');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const screen: Screen = profileOpen ? 'profile' : activeTab;
+  /** A tab that was opened stays there, hidden: with what is open in it, and its place. */
+  const [openedTabs, setOpenedTabs] = useState<TabKey[]>(['today']);
+  const scrolledTo = useRef<Partial<Record<Screen, number>>>({});
   const [activePath, setActivePath] = useState<PathKey>('skills');
   const [activeWorkout, setActiveWorkout] = useState<WorkoutPlan | null>(null);
   const [unfinished, setUnfinished] = useState(initialUnfinished);
@@ -113,7 +114,23 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     if (state !== initialState) persist(state);
   }, [state, initialState]);
 
-  useBackButton(() => (activeTab === 'today' ? minimizeApp() : setActiveTab('today')));
+  const show = (next: Screen) => {
+    scrolledTo.current[screen] = window.scrollY;
+    setProfileOpen(next === 'profile');
+    if (next === 'profile') {
+      scrolledTo.current.profile = 0;
+      return;
+    }
+    setActiveTab(next);
+    setOpenedTabs((opened) => (opened.includes(next) ? opened : [...opened, next]));
+  };
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, scrolledTo.current[screen] ?? 0);
+  }, [screen]);
+
+  useBack(profileOpen, () => show(activeTab));
+  useBackButton(() => (activeTab === 'today' ? minimizeApp() : show('today')));
 
   const showToast = (message: string) => {
     setToast(message);
@@ -123,17 +140,10 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   };
 
   const handleRetrySave = () => {
-    if (persist(state)) showToast('Everything is saved');
+    if (persist(state)) showToast(t('toast.allSaved'));
   };
 
   const levelInfo = computeLevelFromXp(state.profile.xp);
-
-  const handleToggleTheme = () => {
-    setState((prev) => ({
-      ...prev,
-      theme: prev.theme === 'daylight' ? 'night' : 'daylight',
-    }));
-  };
 
   const handleSetFocus = (focus: FocusMode) => {
     setState((prev) => ({
@@ -143,8 +153,11 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
   };
 
   const handleJumpToPath = (path: PathKey) => {
+    show('paths');
+    if (path === activePath) return;
+    // Another path: its beginning.
     setActivePath(path);
-    setActiveTab('paths');
+    scrolledTo.current.paths = 0;
   };
 
   const handleToggleSkillStep = (stepId: string) => {
@@ -163,8 +176,8 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     });
     showToast(
       state.masteredStepIds.includes(stepId)
-        ? 'Step unmarked'
-        : 'Step mastered · +80 XP',
+        ? t('toast.stepUndone')
+        : t('toast.stepDone'),
     );
   };
 
@@ -184,8 +197,8 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     });
     showToast(
       state.completedCircuitIds.includes(circuitId)
-        ? 'Circuit unmarked'
-        : 'Circuit cleared · +60 XP',
+        ? t('toast.circuitUndone')
+        : t('toast.circuitDone'),
     );
   };
 
@@ -209,7 +222,7 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
         profile: { ...prev.profile, xp: nextXp, level: nextLevel },
       };
     });
-    showToast(`PR logged · +${addedKg}kg × ${reps}`);
+    showToast(t('toast.record', { kg: addedKg, reps }));
   };
 
   const handleStartWorkout = (plan: WorkoutPlan) => {
@@ -245,8 +258,8 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
 
   const handleFinishWorkout = (session: CompletedSession) => {
     setActiveWorkout(null);
-    setActiveTab('today');
-    showToast(`Workout saved · +${session.xpEarned} XP`);
+    show('today');
+    showToast(t('toast.workout', { xp: session.xpEarned }));
   };
 
   const handleSaveCalibration = (answers: Calibration) => {
@@ -267,18 +280,18 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
         },
       };
     });
-    showToast(`Plan updated for Level ${calc.level}`);
+    showToast(t('toast.level', { level: calc.level }));
   };
 
-  const handleAddChallenge = (challenge: Omit<LocalChallenge, 'id'>) => {
+  const handleAddGoal = (goal: Omit<LocalChallenge, 'id'>) => {
     setState((prev) => ({
       ...prev,
-      challenges: [{ ...challenge, id: `ch-${Date.now()}` }, ...prev.challenges],
+      challenges: [{ ...goal, id: `ch-${Date.now()}` }, ...prev.challenges],
     }));
-    showToast('Challenge added');
+    showToast(t('toast.goal'));
   };
 
-  const handleIncrementChallenge = (id: string, delta: number) => {
+  const handleCountGoal = (id: string, delta: number) => {
     setState((prev) => ({
       ...prev,
       challenges: prev.challenges.map((ch) =>
@@ -295,70 +308,68 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     }));
   };
 
-  const handleDeleteChallenge = (id: string) => {
+  const handleRemoveGoal = (id: string) => {
     setState((prev) => ({
       ...prev,
       challenges: prev.challenges.filter((ch) => ch.id !== id),
     }));
   };
 
-  const handleResetProgress = () => {
+  const handleDeleteAll = () => {
     const fresh = createInitialState();
     setState({ ...fresh, theme: state.theme });
     setShowCalibration(true);
-    showToast('All data deleted');
+    showToast(t('toast.deleted'));
   };
 
   const handleImport = (backup: AppState) => {
     setState((prev) => mergeBackup(prev, backup));
-    showToast('Backup imported');
+    showToast(t('toast.imported'));
   };
 
-  const renderActiveContent = () => {
-    if (activeTab === 'today') {
-      return (
-        <TodayView
-          state={state}
-          onSetFocus={handleSetFocus}
-          onStartWorkout={handleStartWorkout}
-          onOpenCalibration={() => setShowCalibration(true)}
-          onJumpToPath={handleJumpToPath}
-          onNavigateTab={setActiveTab}
-        />
-      );
-    }
-    if (activeTab === 'paths') {
-      return (
-        <PathsView
-          state={state}
-          activePath={activePath}
-          onChangePath={setActivePath}
-          onToggleSkillStep={handleToggleSkillStep}
-          onToggleCircuitComplete={handleToggleCircuitComplete}
-          onLogWeightedPr={handleLogWeightedPr}
-          saveFailed={saveFailed}
-          onStartWorkout={handleStartWorkout}
-        />
-      );
-    }
-    if (activeTab === 'progress') {
-      return (
-        <ProgressView
-          state={state}
-          onResetProgress={handleResetProgress}
-          onExported={(lastBackup) => setState((prev) => ({ ...prev, lastBackup }))}
-          onImport={handleImport}
-        />
-      );
-    }
-    return (
-      <CrewView
+  const views: Record<Screen, () => ReactNode> = {
+    today: () => (
+      <TodayView
         state={state}
-        onAddChallenge={handleAddChallenge}
-        onIncrementChallenge={handleIncrementChallenge}
-        onDeleteChallenge={handleDeleteChallenge}
+        onSetFocus={handleSetFocus}
+        onStartWorkout={handleStartWorkout}
+        onOpenCalibration={() => setShowCalibration(true)}
+        onJumpToPath={handleJumpToPath}
+        onNavigateTab={show}
       />
-    );
+    ),
+    paths: () => (
+      <PathsView
+        state={state}
+        activePath={activePath}
+        onChangePath={setActivePath}
+        onToggleSkillStep={handleToggleSkillStep}
+        onToggleCircuitComplete={handleToggleCircuitComplete}
+        onLogWeightedPr={handleLogWeightedPr}
+        saveFailed={saveFailed}
+        onStartWorkout={handleStartWorkout}
+      />
+    ),
+    progress: () => (
+      <ProgressView
+        state={state}
+        onGoToToday={() => show('today')}
+        onAddGoal={handleAddGoal}
+        onCountGoal={handleCountGoal}
+        onRemoveGoal={handleRemoveGoal}
+      />
+    ),
+    profile: () => (
+      <ProfileView
+        state={state}
+        onOpenLevelForm={() => setShowCalibration(true)}
+        onChangeTheme={(theme) => setState((prev) => ({ ...prev, theme }))}
+        onChangeSound={(soundEnabled) => setState((prev) => ({ ...prev, soundEnabled }))}
+        onExported={(lastBackup) => setState((prev) => ({ ...prev, lastBackup }))}
+        onImport={handleImport}
+        onDeleteAll={handleDeleteAll}
+      />
+    ),
   };
 
   if (unfinished) {
@@ -401,38 +412,49 @@ function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps)
     <div className="app-width relative flex min-h-dvh flex-col bg-page text-text">
       <TopBar
         start={
-          <button
-            type="button"
-            onClick={() => setActiveTab('today')}
-            className="min-h-12 font-display text-heading font-black text-text"
-          >
-            CaliLevel
-          </button>
+          profileOpen ? (
+            <div className="-ms-3 flex items-center">
+              <IconButton icon={ArrowLeft} label={t('back')} onClick={() => show(activeTab)} className="rtl:-scale-x-100" />
+              <h1 className="font-display text-heading font-black text-text">{t('openProfile')}</h1>
+            </div>
+          ) : (
+            <button type="button" onClick={() => show('today')} className="min-h-12 font-display text-heading font-black text-text">
+              CaliLevel
+            </button>
+          )
         }
         end={
-          <>
-            <span className="number font-mono text-sm font-bold text-muted">LVL {levelInfo.level}</span>
-            <IconButton
-              icon={state.theme === 'daylight' ? Moon : Sun}
-              label={state.theme === 'daylight' ? 'Switch to night park mode' : 'Switch to daylight mode'}
-              onClick={handleToggleTheme}
-            />
-          </>
+          !profileOpen && (
+            <>
+              <span className="text-sm font-bold text-muted">{t('level', { level: levelInfo.level })}</span>
+              <IconButton icon={CircleUser} label={t('openProfile')} onClick={() => show('profile')} className="-me-3" />
+            </>
+          )
         }
         notice={saveFailedNotice}
       />
 
       <main className="flex-1 px-4 pt-4">
         {damagedNotice}
-        {renderActiveContent()}
-        {ComponentPage && activeTab === 'progress' && (
+        {openedTabs.map((tab) => (
+          <Activity key={tab} mode={tab === screen ? 'visible' : 'hidden'}>
+            {views[tab]()}
+          </Activity>
+        ))}
+        {profileOpen && views.profile()}
+        {ComponentPage && profileOpen && (
           <Button className="mb-6 w-full" onClick={() => setShowComponents(true)}>
             Component page (test app only)
           </Button>
         )}
       </main>
 
-      <TabBar label="Main" items={NAV_ITEMS} active={activeTab} onChange={setActiveTab} />
+      <TabBar
+        label={t('tabs.label')}
+        items={TABS.map(({ key, icon }) => ({ key, icon, label: t(`tabs.${key}`) }))}
+        active={profileOpen ? null : activeTab}
+        onChange={show}
+      />
 
       {/* Focused Outdoor Workout Player */}
       {activeWorkout && (

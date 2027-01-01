@@ -1,6 +1,6 @@
 export type PathKey = 'skills' | 'endurance' | 'weighted';
 export type FocusMode = 'balanced' | PathKey;
-export type TabKey = 'today' | 'paths' | 'progress' | 'crew';
+export type TabKey = 'today' | 'paths' | 'progress';
 export type ThemeMode = 'daylight' | 'night';
 
 export type SkillId = 'muscle_up' | 'handstand' | 'front_lever';

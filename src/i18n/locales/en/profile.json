@@ -1,0 +1,67 @@
+{
+  "title": "Profile",
+  "training": {
+    "title": "My training",
+    "bodyweight": "Bodyweight",
+    "kg": "{{kg, number}} kg",
+    "pullups": "Strict pull-ups",
+    "dips": "Strict dips",
+    "how": "How I train",
+    "withBodyweight": "Bodyweight",
+    "withWeights": "Weighted",
+    "unknown": "Not answered yet",
+    "change": "Find your level"
+  },
+  "share": {
+    "title": "Share my numbers",
+    "card": "CaliLevel benchmark card",
+    "weightedPullup": "Weighted pull-up",
+    "weightedDip": "Weighted dip",
+    "copy": "Copy my numbers",
+    "copied": "Copied",
+    "failed": "Your numbers could not be copied. Try again.",
+    "text": "CaliLevel — {{name}}\nLevel {{level, number}} · {{title}}\nPull-ups: {{pullups, number}} strict | Dips: {{dips, number}} strict\nWeighted record: +{{pullupKg, number}} kg pull-up / +{{dipKg, number}} kg dip\nSkills unlocked: {{done, number}}/{{all, number}}"
+  },
+  "settings": {
+    "title": "Settings",
+    "look": "Light or dark",
+    "light": "Light",
+    "dark": "Dark",
+    "sound": "Timer sound",
+    "on": "On",
+    "off": "Off"
+  },
+  "backup": {
+    "title": "Backup",
+    "why": "Your workouts are only on this device. Export a backup to keep a copy or to move to another phone.",
+    "last": "Last backup: {{day}}",
+    "never": "Last backup: never",
+    "export": "Export a backup",
+    "import": "Import a backup",
+    "file": "Backup file",
+    "made": "The backup file was made.",
+    "failed": "The backup could not be made. Try again.",
+    "unreadable": "The file could not be read. Nothing was changed.",
+    "askTitle": "Import this backup?",
+    "content_one": "{{name}}, {{count, number}} workout, {{first}}.",
+    "content_other": "{{name}}, {{count, number}} workouts, from {{first}} to {{last}}.",
+    "contentEmpty": "{{name}}, no workouts.",
+    "merge": "Your profile comes from the backup. Workouts, records and marked steps that are only on this device stay.",
+    "yes": "Import",
+    "problem": {
+      "not_backup": "This is not a backup file of this app. Nothing was changed.",
+      "newer": "This file comes from a newer version of the app. Update the app, then import it again. Nothing was changed.",
+      "too_large": "This file is larger than 5 MB, so it cannot be imported. Nothing was changed.",
+      "damaged": "This file is damaged, so it cannot be imported. Nothing was changed."
+    }
+  },
+  "delete": {
+    "open": "Delete all my data",
+    "title": "Delete all my data?",
+    "what": "This deletes from this device: your profile and level, all your workouts, records and goals, and every step and circuit you marked.",
+    "forever": "This cannot be undone.",
+    "export": "Export a backup first",
+    "yes": "Delete everything"
+  },
+  "version": "Version {{version}}"
+}

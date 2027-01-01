@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Minus, Plus, X } from 'lucide-react';
 import { calculateCalibration, getLevelTitle } from '../data/calilevelData';
 import { AthleteProfile } from '../types';
@@ -40,20 +41,6 @@ function Choice<T extends string>({ label, options, value, onChange }: ChoicePro
   );
 }
 
-const EXPERIENCE = [
-  { key: 'new', label: 'I am new to it' },
-  { key: 'trained', label: 'I trained before' },
-] as const;
-const TRAINING = [
-  { key: 'bodyweight', label: 'Bodyweight' },
-  { key: 'weighted', label: 'Weighted' },
-] as const;
-const HANDSTAND = [
-  { key: 'none', label: 'Starting' },
-  { key: 'wall', label: 'Wall hold' },
-  { key: 'freestanding', label: 'Free 10s+' },
-] as const;
-
 interface CalibrationSheetProps {
   profile: AthleteProfile;
   onClose: () => void;
@@ -65,6 +52,7 @@ export function CalibrationSheet({
   onClose,
   onSave,
 }: CalibrationSheetProps) {
+  const { t } = useTranslation(['levelForm', 'common']);
   const [name, setName] = useState(profile.calibrated ? profile.name : '');
   const [bodyweightKg, setBodyweightKg] = useState(String(profile.bodyweightKg));
   const [maxPullUps, setMaxPullUps] = useState(profile.maxPullUps);
@@ -96,13 +84,13 @@ export function CalibrationSheet({
 
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="text-xs font-semibold text-signal-text">Level assessment</div>
+            <div className="text-xs font-semibold text-signal-text">{t('kicker')}</div>
             <h2 className="font-display mt-0.5 text-4xl font-black leading-none">
-              Calibrate your rank
+              {t('title')}
             </h2>
           </div>
           <button
-            aria-label="Close calibration"
+            aria-label={t('close')}
             onClick={onClose}
             className="flex h-10 w-10 items-center justify-center rounded-xl bg-control text-text hover:bg-control"
           >
@@ -112,8 +100,11 @@ export function CalibrationSheet({
 
         <div className="mt-5 space-y-4">
           <Choice
-            label="Have you trained calisthenics before?"
-            options={EXPERIENCE}
+            label={t('experience')}
+            options={[
+              { key: 'new', label: t('new') },
+              { key: 'trained', label: t('trained') },
+            ]}
             value={experience}
             onChange={(answer) => {
               setExperience(answer);
@@ -121,16 +112,24 @@ export function CalibrationSheet({
             }}
           />
           <div>
-            <Choice label="How do you want to train?" options={TRAINING} value={training} onChange={setTraining} />
+            <Choice
+              label={t('training')}
+              options={[
+                { key: 'bodyweight', label: t('bodyweight') },
+                { key: 'weighted', label: t('weighted') },
+              ]}
+              value={training}
+              onChange={setTraining}
+            />
             <p className="mt-1.5 text-xs text-muted">
-              {training === 'weighted' ? 'You need a dip belt and plates.' : 'You can change this at any time.'}
+              {training === 'weighted' ? t('needs') : t('change')}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-muted">
-                Name
+                {t('name')}
               </label>
               <input
                 type="text"
@@ -141,7 +140,7 @@ export function CalibrationSheet({
             </div>
             <div>
               <label className="text-xs font-semibold text-muted">
-                Bodyweight (kg)
+                {t('bodyweightKg')}
               </label>
               <input
                 type="number"
@@ -157,12 +156,12 @@ export function CalibrationSheet({
           {/* Max Pull-Ups */}
           <div className="flex items-center justify-between rounded-xl border border-line bg-page p-3.5">
             <div>
-              <div className="text-sm font-bold">Max strict pull-ups</div>
-              <div className="text-xs text-muted">Dead hang to chin over bar</div>
+              <div className="text-sm font-bold">{t('pullups')}</div>
+              <div className="text-xs text-muted">{t('pullupsHow')}</div>
             </div>
             <div className="flex items-center gap-2">
               <button
-                aria-label="Decrease pull-ups"
+                aria-label={t('fewerPullups')}
                 onClick={() => setMaxPullUps((v) => Math.max(0, v - 1))}
                 className="flex h-11 w-11 items-center justify-center rounded-xl border border-line-strong bg-card"
               >
@@ -170,7 +169,7 @@ export function CalibrationSheet({
               </button>
               <span className="font-mono-num w-9 text-center text-lg font-bold">{maxPullUps}</span>
               <button
-                aria-label="Increase pull-ups"
+                aria-label={t('morePullups')}
                 onClick={() => setMaxPullUps((v) => Math.min(40, v + 1))}
                 className="flex h-11 w-11 items-center justify-center rounded-xl border border-line-strong bg-card"
               >
@@ -182,12 +181,12 @@ export function CalibrationSheet({
           {/* Max Dips */}
           <div className="flex items-center justify-between rounded-xl border border-line bg-page p-3.5">
             <div>
-              <div className="text-sm font-bold">Max strict dips</div>
-              <div className="text-xs text-muted">Parallel bars, full lockout</div>
+              <div className="text-sm font-bold">{t('dips')}</div>
+              <div className="text-xs text-muted">{t('dipsHow')}</div>
             </div>
             <div className="flex items-center gap-2">
               <button
-                aria-label="Decrease dips"
+                aria-label={t('fewerDips')}
                 onClick={() => setMaxDips((v) => Math.max(0, v - 1))}
                 className="flex h-11 w-11 items-center justify-center rounded-xl border border-line-strong bg-card"
               >
@@ -195,7 +194,7 @@ export function CalibrationSheet({
               </button>
               <span className="font-mono-num w-9 text-center text-lg font-bold">{maxDips}</span>
               <button
-                aria-label="Increase dips"
+                aria-label={t('moreDips')}
                 onClick={() => setMaxDips((v) => Math.min(60, v + 1))}
                 className="flex h-11 w-11 items-center justify-center rounded-xl border border-line-strong bg-card"
               >
@@ -204,20 +203,27 @@ export function CalibrationSheet({
             </div>
           </div>
 
-          <Choice label="Handstand baseline" options={HANDSTAND} value={handstandBaseline} onChange={setHandstandBaseline} />
+          <Choice
+            label={t('handstand')}
+            options={[
+              { key: 'none', label: t('starting') },
+              { key: 'wall', label: t('wall') },
+              { key: 'freestanding', label: t('freestanding') },
+            ]}
+            value={handstandBaseline}
+            onChange={setHandstandBaseline}
+          />
 
           {/* Live Calculated Level Preview */}
           <div className="flex items-center justify-between rounded-2xl bg-photo p-4 text-on-photo">
             <div>
-              <div className="text-xs text-on-photo-muted">Estimated starting rank</div>
+              <div className="text-xs text-on-photo-muted">{t('estimate')}</div>
               <div className="font-display text-3xl font-black leading-none">
-                Level {preview.level} · {getLevelTitle(preview.level)}
+                {t('common:levelTitle', { level: preview.level, title: getLevelTitle(preview.level) })}
               </div>
             </div>
-            <div className="font-mono-num text-right text-xs text-on-photo">
-              {preview.starterMastered.length} steps
-              <br />
-              unlocked
+            <div className="font-mono-num max-w-24 text-right text-xs text-on-photo">
+              {t('unlocked', { count: preview.starterMastered.length })}
             </div>
           </div>
 
@@ -230,7 +236,7 @@ export function CalibrationSheet({
             disabled={!answered}
             className="min-h-[52px] w-full rounded-xl bg-signal-fill text-sm font-bold text-on-fill transition-colors active:scale-[0.98] disabled:bg-control disabled:text-muted"
           >
-            {answered ? 'Save & update my plan' : 'Answer the first two questions'}
+            {answered ? t('save') : t('missing')}
           </button>
         </div>
       </div>

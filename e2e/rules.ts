@@ -51,7 +51,7 @@ export async function weakTextsOnPictures(page: Page): Promise<string[]> {
   const size = page.viewportSize()!;
   // Higher than every picture: otherwise Playwright moves the page while it takes the screenshot.
   await page.setViewportSize({ width: size.width, height: 1600 });
-  const pictures = page.locator('section:has(> img), section:has(> .concrete-grid)');
+  const pictures = page.locator('section:has(> img), section:has(> .concrete-grid)').filter({ visible: true });
   for (let index = 0; index < (await pictures.count()); index++) {
     const picture = pictures.nth(index);
     const texts = await picture.evaluate((element) => {
@@ -100,10 +100,16 @@ export function brokenRules(page: Page, scale: number): Promise<string[]> {
   return page.evaluate((textScale) => {
     const broken = new Set<string>();
     const root = document.documentElement;
+    /** What is behind an open sheet cannot be used. */
+    const scope = document.querySelector('dialog[open]') ?? document.body;
     const scrolls = (element: Element, axis: 'overflowX' | 'overflowY') => ['auto', 'scroll'].includes(getComputedStyle(element)[axis]);
     const parentsOf = (element: Element) => {
       const parents: Element[] = [];
-      for (let parent: Element | null = element; parent && parent !== document.body; parent = parent.parentElement) parents.push(parent);
+      for (let parent: Element | null = element; parent && parent !== document.body; parent = parent.parentElement) {
+        parents.push(parent);
+        // A sheet lies over everything: what it is written in does not cut it.
+        if (parent.matches('dialog')) break;
+      }
       return parents;
     };
     /** In a bar that stays on the screen, or in the page: the two may be above each other. */
@@ -112,7 +118,7 @@ export function brokenRules(page: Page, scale: number): Promise<string[]> {
     if (root.scrollWidth > root.clientWidth) broken.add(`the page scrolls sideways: ${root.scrollWidth} > ${root.clientWidth}`);
 
     const lines: { text: string; node: Node; layer: Element | null; box: DOMRect }[] = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode;
       const element = node.parentElement!;
@@ -129,7 +135,8 @@ export function brokenRules(page: Page, scale: number): Promise<string[]> {
         range.setStart(node, word.index);
         range.setEnd(node, word.index + word[0].length);
         const tops = new Set([...range.getClientRects()].filter((box) => box.width > 0).map((box) => Math.round(box.top)));
-        if (tops.size > 1) broken.add(`a word is broken: ${word[0]}`);
+        // What people write may have a word that is wider than the screen.
+        if (tops.size > 1 && getComputedStyle(element).overflowWrap !== 'anywhere') broken.add(`a word is broken: ${word[0]}`);
       }
 
       range.selectNodeContents(node);
@@ -137,7 +144,9 @@ export function brokenRules(page: Page, scale: number): Promise<string[]> {
       const sideways = parents.findIndex((parent) => scrolls(parent, 'overflowX') && parent.scrollWidth > parent.clientWidth);
       for (const box of range.getClientRects()) {
         if (box.width === 0) continue;
-        lines.push({ text, node, layer: layerOf(element), box });
+        // What is scrolled away cannot touch anything.
+        const list = parents.find((parent) => scrolls(parent, 'overflowY'))?.getBoundingClientRect();
+        if (!list || (box.bottom > list.top && box.top < list.bottom)) lines.push({ text, node, layer: layerOf(element), box });
         if (sideways === -1 && (box.left < -0.5 || box.right > root.clientWidth + 0.5)) broken.add(`outside the screen: ${text}`);
         for (const [index, parent] of parents.entries()) {
           if (sideways !== -1 && index >= sideways) break;
@@ -161,7 +170,7 @@ export function brokenRules(page: Page, scale: number): Promise<string[]> {
       }
     }
 
-    for (const control of document.querySelectorAll<HTMLElement>('button, input, a')) {
+    for (const control of scope.querySelectorAll<HTMLElement>('button, input, a')) {
       if (!control.checkVisibility()) continue;
       const name = control.getAttribute('aria-label') ?? (control.textContent!.trim() || (control as HTMLInputElement).labels?.[0]?.textContent);
       if (!name) broken.add(`a control without a name: ${control.outerHTML.slice(0, 80)}`);
@@ -180,4 +189,38 @@ export function brokenRules(page: Page, scale: number): Promise<string[]> {
     window.scrollTo(0, 0);
     return [...broken];
   }, scale);
+}
+
+/** The texts of the app that are not in the language files, in the test language. `content`: what does not have to be there. */
+export async function unmarkedTexts(page: Page, content: string[]): Promise<string[]> {
+  const found = await page.evaluate(() => {
+    const texts: string[] = [];
+    const attributes: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (!(node instanceof Element)) {
+        if (node.parentElement!.checkVisibility() && !node.parentElement!.closest('script, style')) texts.push(node.textContent!);
+      } else if (node.checkVisibility()) {
+        for (const name of ['aria-label', 'alt', 'title', 'placeholder']) if (node.getAttribute(name)) attributes.push(node.getAttribute(name)!);
+      }
+    }
+    return [texts.join('\n'), ...attributes];
+  });
+  const longestFirst = [...content]
+    .sort((a, b) => b.length - a.length)
+    // Whole words: "Comp" is a standard, "Component" is not.
+    .map((words) => new RegExp(`(?<!\\p{L})${words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'gu'));
+  return found.flatMap((text) => {
+    let rest = text;
+    // From the inside out: a text may have another one in it.
+    while (/⟦[^⟦⟧]*⟧/.test(rest)) rest = rest.replace(/⟦[^⟦⟧]*⟧/g, '');
+    for (const words of longestFirst) rest = rest.replace(words, '');
+    return rest
+      .replace(/CaliLevel|Component page \(test app only\)|\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, '')
+      .split('\n')
+      .map((line) => line.trim())
+      // The units of "4×30s" and "+5 kg", and the first letters of the days.
+      .filter((line) => /\p{L}/u.test(line.replace(/(?<=\d ?)(s|kg)\b/g, '').replace(/^[MTWFS]$/, '')) || /[⟦⟧]/.test(line));
+  });
 }

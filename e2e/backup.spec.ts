@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { completeSet, expect, levelForm, openApp, savedState, skipToSummary, startWorkout, tabButton, test } from './helpers';
+import { choose, completeSet, expect, levelForm, openApp, openProfile, savedState, skipToSummary, startWorkout, test } from './helpers';
 
 async function exportBackup(page: Page): Promise<string> {
   const download = page.waitForEvent('download');
@@ -10,24 +10,25 @@ async function exportBackup(page: Page): Promise<string> {
   return readFile(await (await download).path(), 'utf8');
 }
 
-const choose = (page: Page, text: string) =>
-  page.getByLabel('Backup file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(text) });
-
 test('export, delete all, import: everything is back', async ({ page }) => {
   await openApp(page);
   await startWorkout(page);
   await completeSet(page);
   await skipToSummary(page);
   await page.getByRole('button', { name: 'Back to Today' }).click();
-  await tabButton(page, 'Progress').click();
+  await openProfile(page);
   await expect(page.getByText('Last backup: never')).toBeVisible();
   const file = await exportBackup(page);
   const { lastBackup, ...before } = (await savedState(page))!;
   expect(lastBackup).toBeTruthy();
 
-  await page.getByRole('button', { name: 'Reset' }).click();
+  await page.getByRole('button', { name: 'Delete all my data' }).click();
+  await expect(page.getByRole('dialog')).toContainText('cannot be undone');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   expect((await savedState(page))?.sessions.length).toBe(1);
-  await page.getByRole('button', { name: 'Tap to delete all' }).click();
+  await page.getByRole('button', { name: 'Delete all my data' }).click();
+  await page.getByRole('button', { name: 'Delete everything' }).click();
   await expect(levelForm(page)).toBeVisible();
   await page.keyboard.press('Escape');
   const empty = await savedState(page);
@@ -46,7 +47,7 @@ test('export, delete all, import: everything is back', async ({ page }) => {
 
 test('a bad file is refused, and nothing changes', async ({ page }) => {
   await openApp(page);
-  await tabButton(page, 'Progress').click();
+  await openProfile(page);
   const good = JSON.parse(await exportBackup(page));
   const before = await savedState(page);
   for (const [text, message] of [

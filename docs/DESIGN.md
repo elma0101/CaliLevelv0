@@ -31,19 +31,27 @@ A component uses only these tokens, for example `bg-card` or `text-muted`. Each 
 
 ## Rules
 
-`src/ui/rules.test.ts` and `e2e/design.spec.ts` check these, in light and dark, at 100 % and 200 %, from left to right and from right to left.
+`src/ui/rules.test.ts` and `e2e/design.spec.ts` check these, in light and dark, at 100 % and 200 %, in English and in the test language (see Words). The screens are checked with three people: nothing done yet, a little, and very much (`e2e/users.ts`).
 
 - **Text:** 16 px is normal (`text-base`), 14 px the smallest (`text-sm`). Only the labels of the tab bar and of charts are 12 px (`text-xs`). Sizes are in `rem`, spacing is in px: the text setting of the phone makes only the text larger.
 - **Fonts:** `font-display` for titles (`text-title`, `text-heading`), DM Sans for text, `font-mono` for numbers that change or line up. Cairo is behind them for Arabic. The browser reads it only when Arabic is shown.
 - **Touch:** every button is at least 48 × 48 px, the main button 56 px high.
 - **Large text:** it wraps. Never `truncate`, `line-clamp` or a fixed height around a text. `min-w-min` keeps a box as wide as its longest word, `flex-wrap` gives it its own line.
+- **What people write,** such as a name or a goal, gets `wrap-anywhere`: it may have a word that is wider than the screen. Nothing else breaks inside a word.
 - **Direction:** `ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`. An arrow gets `rtl:-scale-x-100`. A number with a sign or a unit gets `number`, so that `4 × 8` and `+20 kg` keep their order.
 - **State:** never only a colour. Add a word, an icon or a shape.
 - **Words:** a component gets them from outside and contains none. A button without text needs a `label`.
 
+## Words
+
+- The words of a screen are in its file in `src/i18n/locales/en/`. `npm run lint` fails when a key is missing. Coaching content stays in `src/content` and `src/data`.
+- **One word for one thing:** Level (not rank), Workout (not session), Exercise (not move), Record (not PR), Estimated max (not 1RM), Goal (not challenge), Find your level (not calibrate). `src/i18n/i18n.test.ts` checks it. The titles of workouts are saved in the history and stay as they are.
+- A number in a text is `{{count, number}}`. With a singular and a plural, the key has `_one` and `_other`. A date goes through `formatDay`: "Fri, Jan 1".
+- **The test language** is English from right to left, 30 % longer, with every text in ⟦ ⟧: a text without the marks was written in the code. It is at `/?test-language` with `npm run dev` and in the test app. A normal build does not contain it.
+
 ## Components
 
-In `src/ui/`. Look at them with `npm run dev` at `/#components`, or in the test app under Progress. A normal build does not contain that page.
+In `src/ui/`. Look at them with `npm run dev` at `/#components`, or in the test app under Profile. A normal build does not contain that page.
 
 | Component | Use |
 |---|---|
@@ -57,17 +65,19 @@ In `src/ui/`. Look at them with `npm run dev` at `/#components`, or in the test 
 | `Label` | What something belongs to |
 | `Choices` | 2 to 4 choices. It becomes a list when the words do not fit |
 | `Stepper` | − and + |
-| `TextField` | With a hint or an error |
+| `TextField` | With a hint or an error. An example is a hint: a placeholder is cut with large text |
 | `TopBar`, `TabBar` | The frame of the app |
 | `BottomSheet` | Back closes it, the focus stays inside, the `footer` stays visible above the keyboard |
 | `Notice` | Stays until its reason is gone |
 | `Toast` | Goes away by itself |
 | `Timer`, `SetMarks` | Training |
 
-Today, the top bar, the tab bar and the two storage notices use them. The other screens follow in step 3.
+Today, Progress, Profile, the top bar, the tab bar and the two storage notices use them. Paths, the level form and the workout follow in step 3.
 
 ## Layout
 
 - There is one layout, for the phone. A wide screen shows it in the centre, at most 480 px wide (`app-width`).
 - What is fixed to the screen also gets `app-width`, for example a sheet and the workout.
+- Three tabs: Today, Paths, Progress. Each keeps its place and what is open in it. Profile is a page over them, behind the button in the top bar.
+- Back closes what is open first, then goes to Today, then leaves the app.
 - The top bar and the tab bar are `sticky`, so they have their own room in the page and never cover its end.

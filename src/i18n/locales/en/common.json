@@ -1,0 +1,53 @@
+{
+  "tabs": { "label": "Main", "today": "Today", "paths": "Paths", "progress": "Progress" },
+  "openProfile": "Profile",
+  "back": "Back",
+  "cancel": "Cancel",
+  "close": "Close",
+  "level": "Level {{level, number}}",
+  "levelTitle": "Level {{level, number}} · {{title}}",
+  "path": { "skills": "Skills", "endurance": "Endurance", "weighted": "Weighted" },
+  "lift": { "pullup": "Pull-up", "dip": "Dip" },
+  "sets_one": "{{count, number}} set",
+  "sets_other": "{{count, number}} sets",
+  "workouts_one": "{{count, number}} workout",
+  "workouts_other": "{{count, number}} workouts",
+  "exercises_one": "{{count, number}} exercise",
+  "exercises_other": "{{count, number}} exercises",
+  "minutes": "{{count, number}} min",
+  "xp": "+{{count, number}} XP",
+  "load": "+{{kg, number}} kg",
+  "amount": {
+    "reps_one": "{{count, number}} rep",
+    "reps_other": "{{count, number}} reps",
+    "sec": "{{count, number}} sec",
+    "kg": "+{{count, number}} kg"
+  },
+  "easier": "Do the easier version:",
+  "safety": "Safety:",
+  "toast": {
+    "allSaved": "Everything is saved",
+    "stepDone": "Step mastered · +80 XP",
+    "stepUndone": "Step unmarked",
+    "circuitDone": "Circuit cleared · +60 XP",
+    "circuitUndone": "Circuit unmarked",
+    "record": "Record logged · +{{kg, number}} kg × {{reps, number}}",
+    "workout": "Workout saved · +{{xp, number}} XP",
+    "level": "Plan updated for Level {{level, number}}",
+    "goal": "Goal added",
+    "deleted": "All data deleted",
+    "imported": "Backup imported"
+  },
+  "storage": {
+    "unreadTitle": "Your training data could not be read",
+    "unread": "Nothing was deleted. Try again to open your workouts and progress.",
+    "stillUnread": "It still could not be read. Nothing was deleted. Close the app, open it again, then try once more.",
+    "tryAgain": "Try again",
+    "damagedTitle": "Some of your saved data was damaged",
+    "damaged": "A copy of it was kept on this device. What could not be used is empty now.",
+    "gotIt": "Got it",
+    "failedTitle": "Your last changes are not saved",
+    "stillFailedTitle": "Still not saved",
+    "failed": "The storage may be full. Keep the app open, free some space, then try again."
+  }
+}

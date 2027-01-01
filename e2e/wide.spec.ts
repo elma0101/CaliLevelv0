@@ -11,7 +11,7 @@ test('a wide screen shows the phone layout in the centre', async ({ page }) => {
   };
   await inTheCentre('page', page.getByRole('main'));
   await inTheCentre('tab bar', page.getByRole('navigation'));
-  await page.getByRole('button', { name: 'Recalibrate level' }).click();
+  await page.getByRole('button', { name: 'Find your level' }).click();
   await inTheCentre('level form', page.locator('.animate-sheet-up'));
   await page.keyboard.press('Escape');
   await tabButton(page, 'Paths').click();

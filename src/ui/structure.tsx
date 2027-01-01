@@ -19,7 +19,8 @@ export function TopBar({ start, end, notice }: { start: ReactNode; end?: ReactNo
 interface TabBarProps<T extends string> {
   label: string;
   items: { key: T; label: string; icon: LucideIcon }[];
-  active: T;
+  /** Null while another page lies over the tabs. */
+  active: T | null;
   onChange: (key: T) => void;
 }
 

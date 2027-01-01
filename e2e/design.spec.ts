@@ -1,7 +1,10 @@
 import type { Page } from '@playwright/test';
-import { expect, openApp, test } from './helpers';
+import { createInitialState } from '../src/data/calilevelData';
+import { contentOf } from './content';
+import { choose, expect, openApp, openProfile, savedState, tabButton, test } from './helpers';
 import { TEST_APP_PORT } from './ports';
-import { brokenRules, weakTexts, weakTextsOnPictures } from './rules';
+import { brokenRules, unmarkedTexts, weakTexts, weakTextsOnPictures } from './rules';
+import { USERS } from './users';
 
 // `text-size-adjust` works only in a mobile browser. It does what the text setting of Android does:
 // the text gets larger, and the space around it does not.
@@ -14,13 +17,13 @@ const session = {
 };
 const record = { id: 'p', date: today, lift: 'pullup' as const, addedKg: 32.5, reps: 5, bodyweightKg: 80, estimated1RmKg: 130 };
 
-async function show(page: Page, { dark, large, rtl }: { dark: boolean; large: boolean; rtl: boolean }): Promise<void> {
+async function show(page: Page, { dark, large, rtl }: { dark: boolean; large: boolean; rtl?: boolean }): Promise<void> {
   await page.evaluate(
     (as) => {
       const root = document.documentElement;
       root.classList.toggle('dark', as.dark);
       root.style.setProperty('text-size-adjust', as.large ? '200%' : '100%');
-      root.dir = as.rtl ? 'rtl' : 'ltr';
+      if (as.rtl !== undefined) root.dir = as.rtl ? 'rtl' : 'ltr';
     },
     { dark, large, rtl },
   );
@@ -33,24 +36,71 @@ async function check(page: Page, large: boolean): Promise<void> {
   expect(await weakTextsOnPictures(page)).toEqual([]);
 }
 
+/** In the test language, every text of the app has its marks. */
+async function checkWords(page: Page): Promise<void> {
+  const content = contentOf((await savedState(page))!);
+  // The labels of Paths that belong to a workout, and are saved with it.
+  expect(await unmarkedTexts(page, [...content, 'Strength', 'Volume', 'Peak'])).toEqual([]);
+}
+
 for (const dark of [false, true]) {
   for (const large of [false, true]) {
     for (const rtl of [false, true]) {
       const as = { dark, large, rtl };
-      const name = `${dark ? 'dark' : 'light'}, ${large ? '200' : '100'} %, ${rtl ? 'right to left' : 'left to right'}`;
+      const name = `${dark ? 'dark' : 'light'}, ${large ? '200' : '100'} %, ${rtl ? 'test language' : 'English'}`;
 
       test(`Today: ${name}`, async ({ page }) => {
-        await openApp(page, { weightedPrs: [record], profile: { level: 12, xp: 20_000 } });
-        await show(page, as);
+        await openApp(page, { weightedPrs: [record], profile: { level: 12, xp: 20_000 } }, { testLanguage: rtl });
+        await show(page, { dark, large });
         await page.getByRole('button', { name: /Weighted Parallel Dip/ }).click();
         await check(page, large);
+        if (rtl) await checkWords(page);
       });
 
       test(`Today after a workout: ${name}`, async ({ page }) => {
-        await openApp(page, { sessions: [session], profile: { focus: 'weighted', maxDips: 0 } });
-        await show(page, as);
+        await openApp(page, { sessions: [session], profile: { focus: 'weighted', maxDips: 0 } }, { testLanguage: rtl });
+        await show(page, { dark, large });
         await check(page, large);
+        if (rtl) await checkWords(page);
       });
+
+      for (const user of ['new', 'normal', 'heavy'] as const) {
+        test(`Progress and Profile, ${user} user: ${name}`, async ({ page }) => {
+          const { theme: _, ...state } = USERS[user];
+          await openApp(page, { ...state, theme: dark ? 'night' : 'daylight' }, { testLanguage: rtl });
+          await show(page, { dark, large });
+          const checkAll = async (screen: string) => {
+            await test.step(screen, async () => {
+              await check(page, large);
+              if (rtl) await checkWords(page);
+            });
+          };
+          const close = async () => {
+            await page.keyboard.press('Escape');
+            await expect(page.getByRole('dialog')).toHaveCount(0);
+          };
+          await tabButton(page, 'Progress').click();
+          if (user !== 'new') await page.getByRole('button', { name: /(Full Park Session|First Strict Muscle-Up).* min/ }).first().click();
+          await checkAll('Progress');
+          await page.getByRole('button', { name: /New goal/ }).click();
+          await page.getByRole('dialog').getByRole('button', { name: /Add goal/ }).click();
+          await checkAll('new goal');
+          await close();
+          if (user !== 'new') {
+            await page.getByRole('button', { name: /Remove/ }).first().click();
+            await checkAll('remove a goal');
+            await close();
+          }
+          await openProfile(page);
+          await checkAll('Profile');
+          await page.getByRole('button', { name: /Delete all my data/ }).click();
+          await checkAll('delete all');
+          await close();
+          await choose(page, JSON.stringify({ app: 'calilevel', format: 1, state: { ...createInitialState(), ...(await savedState(page)) } }));
+          await expect(page.getByRole('dialog')).toBeVisible();
+          await checkAll('import');
+        });
+      }
 
       test(`component page: ${name}`, async ({ page }) => {
         await page.goto(`http://localhost:${TEST_APP_PORT}/#components`);
@@ -75,6 +125,45 @@ for (const dark of [false, true]) {
   }
 }
 
+test('the check of the words notices one that was forgotten', async ({ page }) => {
+  await openApp(page, {}, { testLanguage: true });
+  await page.evaluate(() => {
+    document.querySelector('h1')!.insertAdjacentHTML('afterend', '<p>Forgotten words</p><button aria-label="Forgotten label">⟦Right⟧</button>');
+  });
+  expect(await unmarkedTexts(page, contentOf((await savedState(page))!))).toEqual(['Forgotten words', 'Forgotten label']);
+});
+
+test('in the test language, the other screens have their marks too', async ({ page }) => {
+  await openApp(page, { ...USERS.normal, profile: { ...USERS.normal.profile, maxDips: 0 } }, { testLanguage: true });
+  const button = (name: RegExp) => page.getByRole('button', { name }).filter({ visible: true }).first();
+  await button(/Find your level/).click();
+  await checkWords(page);
+  await page.keyboard.press('Escape');
+  await tabButton(page, 'Paths').click();
+  await button(/Base.*3 exercises/).click();
+  for (const how of await page.locator('.animate-sheet-up').getByText(/How to do it/).all()) await how.click();
+  await checkWords(page);
+  await page.keyboard.press('Escape');
+  for (const path of ['Endurance', 'Weighted']) {
+    await page.getByRole('tab', { name: path }).click();
+    await checkWords(page);
+  }
+  await button(/Log record/).click();
+  await checkWords(page);
+  await tabButton(page, 'Today').click();
+  await button(/Start workout/).click();
+  await checkWords(page);
+  await button(/Complete set/).click();
+  await checkWords(page);
+  await page.reload();
+  await expect(page.getByText(/Your workout is not finished/)).toBeVisible();
+  await checkWords(page);
+  await button(/Continue/).click();
+  const summary = page.getByText(/Work done/);
+  while (!(await summary.isVisible())) await button(/Skip exercise/).click();
+  await checkWords(page);
+});
+
 test('Start workout is visible without scrolling', async ({ page }) => {
   await openApp(page, { profile: { focus: 'weighted' } });
   const start = (await page.getByRole('button', { name: 'Start workout' }).boundingBox())!;
@@ -88,7 +177,8 @@ test('a failed save leaves room for the screen, also with large text', async ({ 
   await page.goto('/');
   await page.keyboard.press('Escape');
   await show(page, { dark: false, large: true, rtl: false });
-  await page.getByRole('button', { name: 'Switch to night park mode' }).click();
+  await openProfile(page);
+  await page.getByRole('button', { name: 'Dark' }).click();
   await expect(page.getByRole('alert')).toBeInViewport();
   expect((await page.getByRole('banner').boundingBox())!.height).toBeLessThan(740 * 0.65);
   await page.getByRole('button', { name: 'Try again' }).click();
