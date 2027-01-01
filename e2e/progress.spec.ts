@@ -56,6 +56,7 @@ test('goals: add, count, and removing asks first', async ({ page }) => {
   await expect.poll(() => goalTitles(page)).toEqual([['Push-ups', 35]]);
 
   await page.getByRole('button', { name: 'Remove Push-ups' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await goalTitles(page)).toEqual([['Push-ups', 35]]);
@@ -180,6 +181,7 @@ test('back: closes what is open, then goes to Today', async ({ page }) => {
   await tabButton(page, 'Progress').click();
   await openProfile(page);
   await page.getByRole('button', { name: 'Delete all my data' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();

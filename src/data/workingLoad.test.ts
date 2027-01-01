@@ -12,10 +12,10 @@ const start = Date.UTC(2027, 0, 1);
 function workout(day: number, reps: number, sets: [number, number][], planned = sets.length): CompletedSession {
   const plan: WorkoutPlan = {
     id: 'p', title: 'x', subtitle: '', focus: 'weighted', estimatedMin: 1, xpReward: 100,
-    exercises: [{ id: 'e', name: 'Weighted Pull-Up', path: 'weighted', kind: 'weighted', lift: 'pullup', sets: planned, targetValue: reps, targetLoadKg: 5, restSec: 1, cue: '' }],
+    exercises: [{ id: 'e', exerciseId: 'weighted-pull-up', name: 'Weighted Pull-Up', path: 'weighted', kind: 'weighted', lift: 'pullup', sets: planned, targetValue: reps, targetLoadKg: 5, restSec: 1, cue: '' }],
   };
   const records = [Array.from({ length: planned }, (_, i): SetRecord => ({ completed: i < sets.length, value: sets[i]?.[0] ?? reps, loadKg: sets[i]?.[1] ?? 5 }))];
-  return buildSession({ id: `sess-${day}`, plan, records, elapsedSec: 60, savedAt: start + day * DAY });
+  return buildSession({ id: `sess-${day}`, date: '2027-01-01', plan, records, elapsedSec: 60, savedAt: start + day * DAY });
 }
 const record = (day: number, addedKg: number, reps = 1): WeightedPrEntry => ({
   id: `pr-${start + day * DAY}`,

@@ -1,4 +1,5 @@
 import { cannotDo, isPullUp, withEasier } from './easier';
+import { exerciseIdOf } from './exercises';
 import { getWorkingLoad } from './workingLoad';
 import {
   AppState,
@@ -14,6 +15,7 @@ import {
   WorkoutPlan,
 } from '../types';
 import { MUSCLE_UP } from '../content/muscleUp';
+import { localDate } from '../utils/date';
 
 export const IMAGES = {
   heroPark: '/src/assets/images/hero_park_bars_1798764151538.jpg',
@@ -451,9 +453,10 @@ export function countMasteredSteps(masteredStepIds: string[]): number {
 /** The exercises of a step that must not be done on two days in a row, and were done yesterday. */
 export function leftOutToday(step: SkillStep, sessions: CompletedSession[], now = new Date()): StepExercise[] {
   if (!('exercises' in step)) return [];
-  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toDateString();
+  const yesterday = localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
   const done = sessions
-    .filter((session) => new Date(session.timestamp).toDateString() === yesterday)
+    // A workout over midnight was on both days. The date of an old one may be wrong: only its end counts.
+    .filter(({ date, timestamp, sets }) => localDate(new Date(timestamp)) === yesterday || (sets && date === yesterday))
     .flatMap((session) => session.exercises.map((exercise) => exercise.name));
   return step.exercises.filter((exercise) => exercise.notOnConsecutiveDays && done.includes(exercise.name));
 }
@@ -464,7 +467,7 @@ function stepWorkout(step: SkillStep, sessions: CompletedSession[], now?: Date):
     return step.exercises.filter((exercise) => !leftOut.includes(exercise)).map((exercise) => exercise.workout);
   }
   const { id, title, kind, sets, targetValue, restSec, cue } = step;
-  return [{ id: `ex-${id}`, name: title, path: 'skills', kind, sets, targetValue, restSec, cue, skillStepId: id }];
+  return [{ id: `ex-${id}`, exerciseId: exerciseIdOf(title), name: title, path: 'skills', kind, sets, targetValue, restSec, cue, skillStepId: id }];
 }
 
 /** About 30 seconds of work in a set of reps. */
@@ -519,6 +522,8 @@ export function generateTodayWorkout(state: AppState, focus: FocusMode): Workout
   return withEasier(planToday(state, focus), state.profile);
 }
 
+const FINISHER = 'Park Finisher: Pull + Dip Superset';
+
 const LIFTS = {
   pullup: { name: 'Pull-Up', weighted: 'Weighted Pull-Up' },
   dip: { name: 'Parallel Dip', weighted: 'Weighted Parallel Dip' },
@@ -527,8 +532,8 @@ const LIFTS = {
 /** With a load only for who trains with weights and can do it without. */
 function liftExercise(state: AppState, lift: LiftId, rest: Pick<WorkoutExercise, 'id' | 'sets' | 'targetValue' | 'restSec' | 'cue'>): WorkoutExercise {
   const { name, weighted } = LIFTS[lift];
-  if (!trainsWithWeights(state) || cannotDo(state.profile, lift)) return { ...rest, name, path: 'skills', kind: 'reps' };
-  return { ...rest, name: weighted, path: 'weighted', kind: 'weighted', lift, targetLoadKg: getWorkingLoad(state, lift, rest.targetValue, 0.78) };
+  if (!trainsWithWeights(state) || cannotDo(state.profile, lift)) return { ...rest, exerciseId: exerciseIdOf(name), name, path: 'skills', kind: 'reps' };
+  return { ...rest, exerciseId: exerciseIdOf(weighted), name: weighted, path: 'weighted', kind: 'weighted', lift, targetLoadKg: getWorkingLoad(state, lift, rest.targetValue, 0.78) };
 }
 
 function planToday(state: AppState, focus: FocusMode): WorkoutPlan {
@@ -599,7 +604,8 @@ function planToday(state: AppState, focus: FocusMode): WorkoutPlan {
     { ...hs, id: 't-bal-hs', sets: 3, restSec: 75 },
     {
       id: 't-bal-fin',
-      name: 'Park Finisher: Pull + Dip Superset',
+      exerciseId: exerciseIdOf(FINISHER),
+      name: FINISHER,
       path: 'endurance',
       kind: 'reps',
       sets: 3,
@@ -623,6 +629,7 @@ function planToday(state: AppState, focus: FocusMode): WorkoutPlan {
 export function buildCircuitWorkout(circuit: EnduranceCircuit): WorkoutPlan {
   const exercises: WorkoutExercise[] = circuit.exercises.map((ex, idx) => ({
     id: `${circuit.id}-ex-${idx}`,
+    exerciseId: exerciseIdOf(ex.name),
     name: ex.name,
     path: 'endurance',
     kind: ex.unit === 'sec' ? 'hold' : 'reps',

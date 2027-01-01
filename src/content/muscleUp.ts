@@ -106,7 +106,8 @@ function stepExercise(amount: Amount, restSec: number, skillStepId?: string): St
     joints: Object.entries(joints).map(([joint, load]) => `${JOINTS[joint as keyof typeof JOINTS]}: ${LOADS[load]}`),
     notOnConsecutiveDays,
     workout: {
-      id: `muscle-up/${amount.exerciseId}`,
+      id: `${WORKOUT_ID}${amount.exerciseId}`,
+      exerciseId: amount.exerciseId,
       name,
       path: 'skills',
       kind: amount.holdSeconds ? 'hold' : 'reps',
@@ -122,6 +123,9 @@ function stepExercise(amount: Amount, restSec: number, skillStepId?: string): St
     },
   };
 }
+
+/** Before the id of an exercise, in a workout. */
+export const WORKOUT_ID = 'muscle-up/';
 
 export function easierVersion(exerciseId: string): string {
   return exerciseTexts[exerciseId].easier;

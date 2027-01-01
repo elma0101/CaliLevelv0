@@ -1,5 +1,6 @@
 /** Three people for the tests of a screen: with nothing, with a little, and with very much. */
-import type { AppState, AthleteProfile, CompletedSession, FocusMode, LiftId, WeightedPrEntry } from '../src/types';
+import { exerciseIdOf } from '../src/data/exercises';
+import type { AppState, AthleteProfile, CompletedSession, DoneSet, FocusMode, LiftId, WeightedPrEntry } from '../src/types';
 import { PROFILE } from './helpers';
 
 export type User = Partial<Omit<AppState, 'profile'>> & { profile: AthleteProfile };
@@ -30,6 +31,20 @@ const KINDS: { title: string; focus: FocusMode; exercises: CompletedSession['exe
   },
 ];
 
+/** Every second workout has its sets, as the app saves them. The others are older. */
+const setsOf = (exercises: CompletedSession['exercises'], doneAt: number): DoneSet[] =>
+  exercises.flatMap(({ name, setsCompleted, bestValue, unit }) =>
+    Array.from({ length: setsCompleted }, (_, n) => ({
+      exerciseId: exerciseIdOf(name),
+      name,
+      ...(unit === 'sec' ? { seconds: bestValue } : { reps: unit === 'kg' ? 5 : bestValue - n }),
+      ...(unit === 'kg' && { addedKg: n === 0 ? bestValue : bestValue - 2.5 }),
+      bodyweightKg: 80,
+      planned: { sets: setsCompleted, ...(unit === 'sec' ? { seconds: bestValue } : { reps: 5 }) },
+      doneAt: doneAt + n,
+    })),
+  );
+
 const workout = (daysAgo: number, index: number, title?: string): CompletedSession => {
   const kind = KINDS[index % KINDS.length]!;
   return {
@@ -44,6 +59,7 @@ const workout = (daysAgo: number, index: number, title?: string): CompletedSessi
     totalReps: 60,
     highlights: ['Completed 13 sets in 40 min'],
     exercises: kind.exercises,
+    ...(index % 2 === 0 && { sets: setsOf(kind.exercises, noon(daysAgo)) }),
   };
 };
 

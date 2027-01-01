@@ -63,6 +63,9 @@ test('a negative muscle-up is never planned on two days in a row', () => {
   assert.deepEqual(left(done(new Date(2027, 1, 28, 0, 10))), ['Negative muscle-up']);
   assert.deepEqual(left(done(new Date(2027, 1, 27, 23, 50))), []);
   assert.deepEqual(left(done(new Date(2027, 1, 28, 12), 'Top support hold')), []);
+  // Over midnight: it was done on both days. The date of an old workout may be wrong, so it does not count.
+  const over = (sets?: []) => done(new Date(2027, 2, 1, 0, 20)).map((session) => ({ ...session, date: '2027-02-28', sets }));
+  assert.deepEqual([left(over([])), left(over())], [['Negative muscle-up'], []]);
   const plan = buildStepWorkout(roadmap, control, done(new Date(2027, 1, 28, 12)), now);
   assert.ok(!names(plan.exercises).includes('Negative muscle-up') && names(plan.exercises).includes('Top support hold'));
 });

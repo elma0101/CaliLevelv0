@@ -21,6 +21,8 @@ import {
 } from '../data/calilevelData';
 import { AppState, FocusMode, PathKey, TabKey, WorkoutPlan } from '../types';
 import { Button, Card, Choices, Label, PictureCard, ProgressBar, Row, type Tone } from '../ui';
+import { localDate, useToday } from '../utils/date';
+import { notEmpty } from '../utils/workout';
 import { EasierNote, SafetyNotes } from './RoadmapContent';
 
 interface TodayViewProps {
@@ -44,6 +46,7 @@ export function TodayView({
   onNavigateTab,
 }: TodayViewProps) {
   const { t, i18n } = useTranslation(['today', 'common']);
+  const today = useToday();
   const [expandedExId, setExpandedExId] = useState<string | null>(null);
 
   const levelInfo = computeLevelFromXp(state.profile.xp);
@@ -54,21 +57,22 @@ export function TodayView({
   }));
   const workout = useMemo(
     () => generateTodayWorkout(state, getFocus(state)),
-    [state],
+    // The day decides too: some exercises are never done on two days in a row.
+    [state, today],
   );
 
   // Build current Mon-Sun week status from real logged sessions
   const weekDays = useMemo(() => {
-    const now = new Date();
+    const now = new Date(`${today}T12:00`);
     const dayOfWeek = now.getDay();
     const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    const sessionDates = new Set(state.sessions.map((s) => s.date));
+    const sessionDates = new Set(notEmpty(state.sessions).map((s) => s.date));
 
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date(now);
       d.setDate(now.getDate() + mondayOffset + i);
-      const iso = d.toISOString().slice(0, 10);
-      const isToday = iso === now.toISOString().slice(0, 10);
+      const iso = localDate(d);
+      const isToday = iso === today;
       return {
         label: d.toLocaleDateString(i18n.language, { weekday: 'narrow' }),
         name: d.toLocaleDateString(i18n.language, { weekday: 'long', day: 'numeric' }),
@@ -78,14 +82,14 @@ export function TodayView({
         done: sessionDates.has(iso),
       };
     });
-  }, [state.sessions, i18n.language]);
+  }, [state.sessions, i18n.language, today]);
 
-  const [selectedDayIso, setSelectedDayIso] = useState<string>(
-    () => new Date().toISOString().slice(0, 10),
-  );
+  /** Null: today, also tomorrow. */
+  const [chosenDay, setChosenDay] = useState<string | null>(null);
+  const selectedDayIso = chosenDay ?? today;
 
-  const selectedDaySessions = state.sessions.filter((s) => s.date === selectedDayIso);
-  const isTodaySelected = selectedDayIso === new Date().toISOString().slice(0, 10);
+  const selectedDaySessions = notEmpty(state.sessions).filter((s) => s.date === selectedDayIso);
+  const isTodaySelected = selectedDayIso === today;
 
   const dayLabel = ({ name, done, isToday }: (typeof weekDays)[number]) => {
     const day = done ? t('trainedDay', { day: name }) : name;
@@ -214,7 +218,7 @@ export function TodayView({
                 type="button"
                 aria-pressed={selected}
                 aria-label={dayLabel(day)}
-                onClick={() => setSelectedDayIso(day.iso)}
+                onClick={() => setChosenDay(day.isToday ? null : day.iso)}
                 className="min-h-18 min-w-min flex-1 p-0.5 text-sm"
               >
                 <span

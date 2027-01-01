@@ -1,4 +1,4 @@
-import { expect, expectNoSidewaysScroll, levelForm, openApp, openProfile, pathButton, savedState, tabButton, test } from './helpers';
+import { closeLevelForm, expect, expectNoSidewaysScroll, levelForm, openApp, openProfile, pathButton, savedState, tabButton, test } from './helpers';
 
 test('the first start asks for the level, and then the app is empty', async ({ page }) => {
   await page.goto('/');
@@ -37,9 +37,7 @@ test('the first start asks for the level, and then the app is empty', async ({ p
 
 test('a level form that was closed comes back at the next start', async ({ page }) => {
   await page.goto('/');
-  await expect(levelForm(page)).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(levelForm(page)).toHaveCount(0);
+  await closeLevelForm(page);
   await page.reload();
   await expect(levelForm(page)).toBeVisible();
 });

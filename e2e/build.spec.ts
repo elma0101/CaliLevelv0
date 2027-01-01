@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { expect, openApp, openProfile, test } from './helpers';
+import { closeLevelForm, expect, openApp, openProfile, test } from './helpers';
 import { TEST_APP_PORT } from './ports';
 
 /** The built files in which the component page is. */
@@ -30,7 +30,7 @@ test('a normal build does not contain the component page or the test language', 
 
 test('the test app opens the component page from Profile', async ({ page }) => {
   await page.goto(`http://localhost:${TEST_APP_PORT}/`);
-  await page.keyboard.press('Escape');
+  await closeLevelForm(page);
   await openProfile(page);
   await page.getByRole('button', { name: /Component page/ }).click();
   await expect(page.getByRole('heading', { name: 'Components' })).toBeVisible();

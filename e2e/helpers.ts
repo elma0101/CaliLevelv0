@@ -62,6 +62,13 @@ export const savedWorkout = (page: Page): Promise<string | null> => page.evaluat
 export const tabButton = (page: Page, tab: Tab) => page.getByRole('navigation').getByRole('button', { name: tab });
 export const levelForm = (page: Page) => page.getByRole('heading', { name: 'Find your level' });
 
+/** At the first start. Waits for the page: what is pressed before it listens is lost. */
+export async function closeLevelForm(page: Page): Promise<void> {
+  await expect(levelForm(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(levelForm(page)).toHaveCount(0);
+}
+
 /** One of Skills, Endurance and Weighted, on the Paths tab. */
 export const pathButton = (page: Page, name: string) => page.getByRole('group', { name: /Training path/ }).getByRole('button', { name });
 

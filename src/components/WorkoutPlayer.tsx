@@ -5,12 +5,15 @@ import type { CompletedSession, SetRecord, WorkoutPlan, WorkoutProgress } from '
 import { ActionBar, BottomSheet, Button, Card, IconButton, Label, NumberTile, ProgressBar, SetMarks, Stepper, Timer, TopBar, Values } from '../ui';
 import { useShrink } from '../ui/fit';
 import { playRestComplete, playSetDone } from '../utils/audio';
+import { localDate } from '../utils/date';
 import { minimizeApp, useBack } from '../utils/native';
 import { buildSession, countCompletedSets } from '../utils/workout';
 import { SafetyNotes, EasierNote } from './RoadmapContent';
 
 interface WorkoutPlayerProps {
   plan: WorkoutPlan;
+  /** Not there when nobody entered it. */
+  bodyweightKg: number | undefined;
   /** Where to go on. */
   progress: WorkoutProgress | null;
   soundEnabled: boolean;
@@ -24,6 +27,8 @@ interface WorkoutPlayerProps {
   saveFailedNotice: ReactNode;
   /** When the last set is done, before the summary: saves the workout. */
   onComplete: (session: CompletedSession) => void;
+  /** Every exercise was left out: there is nothing to save. */
+  onNothingDone: () => void;
   /** Leaves the summary. */
   onFinish: (session: CompletedSession) => void;
 }
@@ -35,6 +40,7 @@ const REST_BUTTON = 'min-h-14 flex-1 text-lg';
 
 export function WorkoutPlayer({
   plan,
+  bodyweightKg,
   progress,
   soundEnabled,
   onToggleSound,
@@ -43,6 +49,7 @@ export function WorkoutPlayer({
   progressFailed,
   saveFailedNotice,
   onComplete,
+  onNothingDone,
   onFinish,
 }: WorkoutPlayerProps) {
   const { t } = useTranslation(['player', 'common']);
@@ -77,6 +84,7 @@ export function WorkoutPlayer({
   // As if it started now, without the time that the app was closed.
   const startTimeRef = useRef<number>(Date.now() - (progress?.elapsedSec ?? 0) * 1000);
   const idRef = useRef(progress?.id ?? `sess-${Date.now()}`);
+  const dateRef = useRef(progress?.date ?? localDate(new Date()));
 
   // Never ends the workout by accident: that is what "Exit" is for.
   useBack(true, () => (summarySession ? onFinish(summarySession) : minimizeApp()));
@@ -137,6 +145,7 @@ export function WorkoutPlayer({
 
   const progressAt = (nextRecords: SetRecord[][], nextEx: number, nextSet: number): WorkoutProgress => ({
     id: idRef.current,
+    date: dateRef.current,
     plan,
     records: nextRecords,
     exIndex: nextEx,
@@ -161,7 +170,7 @@ export function WorkoutPlayer({
   const complete = (nextRecords: SetRecord[][]) => {
     // Also the last set: it stays there until the history is saved.
     goTo(nextRecords, exIndex, setIndex);
-    const session = buildSession(progressAt(nextRecords, exIndex, setIndex));
+    const session = buildSession(progressAt(nextRecords, exIndex, setIndex), bodyweightKg);
     setSummarySession(session);
     onComplete(session);
   };
@@ -170,7 +179,7 @@ export function WorkoutPlayer({
     playSetDone(soundEnabled);
     setHoldRunning(false);
 
-    const nextRecords = withCurrentSet({ completed: true });
+    const nextRecords = withCurrentSet({ completed: true, doneAt: Date.now() });
     const isLastSetOfEx = setIndex >= currentEx.sets - 1;
     const isLastEx = exIndex >= plan.exercises.length - 1;
 
@@ -192,11 +201,9 @@ export function WorkoutPlayer({
   const handleSkipExercise = () => {
     setRestActive(false);
     setHoldRunning(false);
-    if (exIndex >= plan.exercises.length - 1) {
-      complete(records);
-    } else {
-      goTo(records, exIndex + 1, 0);
-    }
+    if (exIndex < plan.exercises.length - 1) goTo(records, exIndex + 1, 0);
+    else if (completedSetsSoFar > 0) complete(records);
+    else onNothingDone();
   };
 
   const totalSetsPlanned = plan.exercises.reduce((acc, ex) => acc + ex.sets, 0);

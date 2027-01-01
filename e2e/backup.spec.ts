@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { choose, completeSet, expect, levelForm, openApp, openProfile, savedState, skipToSummary, startWorkout, test } from './helpers';
+import { choose, closeLevelForm, completeSet, expect, openApp, openProfile, savedState, skipToSummary, startWorkout, test } from './helpers';
 
 async function exportBackup(page: Page): Promise<string> {
   const download = page.waitForEvent('download');
@@ -29,8 +29,7 @@ test('export, delete all, import: everything is back', async ({ page }) => {
   expect((await savedState(page))?.sessions.length).toBe(1);
   await page.getByRole('button', { name: 'Delete all my data' }).click();
   await page.getByRole('button', { name: 'Delete everything' }).click();
-  await expect(levelForm(page)).toBeVisible();
-  await page.keyboard.press('Escape');
+  await closeLevelForm(page);
   const empty = await savedState(page);
   expect([empty?.sessions, empty?.profile.xp]).toEqual([[], 0]);
 

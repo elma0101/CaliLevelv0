@@ -23,6 +23,11 @@
     "sec": "{{count, number}} sec",
     "kg": "+{{count, number}} kg"
   },
+  "done": {
+    "reps_one": "{{values}} rep",
+    "reps_other": "{{values}} reps",
+    "sec": "{{values}} sec"
+  },
   "easier": "Do the easier version:",
   "safety": "Safety:",
   "toast": {
@@ -32,6 +37,7 @@
     "circuitDone": "Circuit cleared · +60 XP",
     "circuitUndone": "Circuit unmarked",
     "record": "Record logged · +{{kg, number}} kg × {{reps, number}}",
+    "nothingDone": "No set done, so nothing was saved.",
     "workout": "Workout saved · +{{xp, number}} XP",
     "level": "Plan updated for Level {{level, number}}",
     "goal": "Goal added",

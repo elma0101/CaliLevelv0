@@ -2,6 +2,7 @@ import { Check, Play } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WEIGHTED_PROGRAMS, computeEstimated1Rm, getAdded1Rm, getBestPr } from '../data/calilevelData';
+import { exerciseIdOf } from '../data/exercises';
 import { FIRST_LOAD_KG, getWorkingLoad } from '../data/workingLoad';
 import type { AppState, LiftId, WorkoutPlan } from '../types';
 import { Button, Card, Chosen, Label, PictureCard, Row, Stepper, Values } from '../ui';
@@ -55,6 +56,7 @@ export function WeightedPath({ state, onLogRecord, saveFailed, onStartWorkout }:
       exercises: [
         {
           id: `w-${lift}-${scheme}`,
+          exerciseId: exerciseIdOf(liftName),
           name: liftName,
           path: 'weighted',
           kind: 'weighted',

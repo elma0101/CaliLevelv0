@@ -45,6 +45,7 @@ A component uses only these tokens, for example `bg-card` or `text-muted`. Each 
 ## Words
 
 - The words of a screen are in its file in `src/i18n/locales/en/`. `npm run lint` fails when a key is missing. Coaching content stays in `src/content` and `src/data`.
+- **Sets in the history:** every set, in order: `5 · 4 · 3 · 2 reps`. With a load, a new line for each load: `5 · 5 reps (+20 kg)`. A workout from before January 2027 has only the number of sets and the best one.
 - **One word for one thing:** Level (not rank), Workout (not session), Exercise (not move), Record (not PR), Estimated max (not 1RM), Goal (not challenge), Find your level (not calibrate). `src/i18n/i18n.test.ts` checks it. The titles of workouts are saved in the history and stay as they are.
 - A number in a text is `{{count, number}}`. With a singular and a plural, the key has `_one` and `_other`. A date goes through `formatDay`: "Fri, Jan 1".
 - **The test language** is English from right to left, 30 % longer, with every text in ⟦ ⟧: a text without the marks was written in the code. It is at `/?test-language` with `npm run dev` and in the test app. A normal build does not contain it.

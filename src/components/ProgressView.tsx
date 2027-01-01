@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ENDURANCE_CIRCUITS,
@@ -12,6 +12,8 @@ import {
 import { formatDay, formatNumber } from '../i18n/format';
 import type { AppState, CompletedSession } from '../types';
 import { Button, Card, NumberTile, ProgressBar, Row } from '../ui';
+import { localDate, useToday } from '../utils/date';
+import { groupSets, notEmpty } from '../utils/workout';
 import { Goals, type GoalActions } from './Goals';
 import { RecordsChart } from './RecordsChart';
 
@@ -48,7 +50,8 @@ export function ProgressView({ state, onGoToToday, ...goalActions }: ProgressVie
 
   const { level } = computeLevelFromXp(state.profile.xp);
   const { bodyweightKg } = state.profile;
-  const minutes = Math.round(state.sessions.reduce((sum, session) => sum + session.durationSec, 0) / 60);
+  const workouts = notEmpty(state.sessions);
+  const minutes = Math.round(workouts.reduce((sum, session) => sum + session.durationSec, 0) / 60);
   const allSteps = SKILL_ROADMAPS.reduce((sum, roadmap) => sum + roadmap.steps.length, 0);
   const steps = countMasteredSteps(state.masteredStepIds);
   const skills = Math.round((steps / allSteps) * 100);
@@ -66,7 +69,7 @@ export function ProgressView({ state, onGoToToday, ...goalActions }: ProgressVie
 
       <div className="flex flex-wrap gap-3">
         <NumberTile label={t('level')} value={level} detail={getLevelTitle(level)} />
-        <NumberTile label={t('workouts')} value={number(state.sessions.length)} detail={t('common:minutes', { count: minutes })} />
+        <NumberTile label={t('workouts')} value={number(workouts.length)} detail={t('common:minutes', { count: minutes })} />
         <NumberTile label={t('skills')} value={`${steps} / ${allSteps}`} detail={t('skillsDone', { percent: skills })} />
         <NumberTile
           label={t('record')}
@@ -107,7 +110,7 @@ export function ProgressView({ state, onGoToToday, ...goalActions }: ProgressVie
       </Card>
 
       <Card>
-        <TenWeeks sessions={state.sessions} />
+        <TenWeeks sessions={workouts} />
       </Card>
 
       <History sessions={state.sessions} />
@@ -127,15 +130,16 @@ function DayMark({ workouts, className = '' }: { workouts: number; className?: s
 /** One column is one week. The last mark is today. */
 function TenWeeks({ sessions }: { sessions: CompletedSession[] }) {
   const { t } = useTranslation('progress');
+  const today = useToday();
   const days = useMemo(() => {
     const counts = new Map<string, number>();
     for (const { date } of sessions) counts.set(date, (counts.get(date) ?? 0) + 1);
     return Array.from({ length: 70 }, (_, index) => {
-      const day = new Date();
+      const day = new Date(`${today}T12:00`);
       day.setDate(day.getDate() - (69 - index));
-      return counts.get(day.toISOString().slice(0, 10)) ?? 0;
+      return counts.get(localDate(day)) ?? 0;
     });
-  }, [sessions]);
+  }, [sessions, today]);
   const trained = days.filter((count) => count > 0).length;
   const twice = days.filter((count) => count > 1).length;
 
@@ -170,9 +174,19 @@ function TenWeeks({ sessions }: { sessions: CompletedSession[] }) {
   );
 }
 
+function HistoryItem({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <li className="flex flex-wrap items-baseline justify-between gap-x-3">
+      <span>{name}</span>
+      <span className="text-sm text-muted">{children}</span>
+    </li>
+  );
+}
+
 function History({ sessions }: { sessions: CompletedSession[] }) {
   const { t, i18n } = useTranslation(['progress', 'common']);
   const [openId, setOpenId] = useState<string | null>(null);
+  const number = (value: number) => formatNumber(value, i18n.language);
   const newestFirst = useMemo(() => [...sessions].sort((a, b) => b.timestamp - a.timestamp), [sessions]);
 
   return (
@@ -197,15 +211,31 @@ function History({ sessions }: { sessions: CompletedSession[] }) {
           >
             {session.highlights.length > 0 && <p className="mb-2 font-semibold text-park">{session.highlights.join(' · ')}</p>}
             <ul className="space-y-2">
-              {session.exercises.map((exercise, index) => (
-                <li key={index} className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <span>{exercise.name}</span>
-                  <span className="text-sm text-muted">
-                    {t('common:sets', { count: exercise.setsCompleted })} ·{' '}
-                    <span className="number">{t(`common:amount.${exercise.unit}`, { count: exercise.bestValue })}</span>
-                  </span>
-                </li>
-              ))}
+              {session.sets
+                ? groupSets(session.sets).map(({ name, lines }, index) => (
+                    <HistoryItem key={index} name={name}>
+                      {lines.map(({ unit, values, addedKg }, line) => (
+                        <span key={line} className="block">
+                          <span className="number">
+                            {t(`common:done.${unit}`, { count: values.reduce((sum, value) => sum + value, 0), values: values.map(number).join(' · ') })}
+                          </span>
+                          {addedKg !== undefined && (
+                            <>
+                              {' '}
+                              <span className="number whitespace-nowrap">({t('common:load', { kg: addedKg })})</span>
+                            </>
+                          )}
+                        </span>
+                      ))}
+                    </HistoryItem>
+                  ))
+                : // An older workout: how many sets, and the best one.
+                  session.exercises.map((exercise, index) => (
+                    <HistoryItem key={index} name={exercise.name}>
+                      {t('common:sets', { count: exercise.setsCompleted })} ·{' '}
+                      <span className="number">{t(`common:amount.${exercise.unit}`, { count: exercise.bestValue })}</span>
+                    </HistoryItem>
+                  ))}
             </ul>
           </Row>
         ))}

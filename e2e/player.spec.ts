@@ -117,6 +117,7 @@ test('skip: the next exercise, without rest, and the sets that were left out are
 test('the back button of the phone does not end a workout, and the sound can be switched off in it', async ({ page }) => {
   await openApp(page);
   await startWorkout(page);
+  await expect(button(page, 'Complete set')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(button(page, 'Complete set')).toBeVisible();
   await button(page, 'Mute timer sound').click();
