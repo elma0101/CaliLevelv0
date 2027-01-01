@@ -1,8 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
+import { TEST_APP_PORT } from './e2e/ports';
 
 const PORT = 4179;
 
-/** The browser tests run on the normal build: `npm run e2e` makes it first. */
+/** The browser tests run on the normal build, and for the component page on the test app: `npm run e2e` makes both first. */
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -15,9 +16,13 @@ export default defineConfig({
     hasTouch: true,
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: `npx vite preview --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
+  webServer: [
+    [PORT, 'dist'],
+    [TEST_APP_PORT, 'dist-test'],
+  ].map(([port, folder]) => ({
+    // Two builds of one project at the same time: Vite asks for `--bypass-lock`.
+    command: `npx vite preview --outDir ${folder} --port ${port} --strictPort --bypass-lock`,
+    url: `http://localhost:${port}`,
     reuseExistingServer: false,
-  },
+  })),
 });

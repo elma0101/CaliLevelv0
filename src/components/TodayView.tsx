@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowRight,
   Check,
-  ChevronDown,
   Play,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -20,7 +19,7 @@ import {
   trainsWithWeights,
 } from '../data/calilevelData';
 import { AppState, FocusMode, PathKey, TabKey, WorkoutPlan } from '../types';
-import { MediaFrame } from './MediaFrame';
+import { Button, Card, Choices, Label, PictureCard, ProgressBar, Row, type Tone } from '../ui';
 import { EasierNote, SafetyNotes } from './RoadmapContent';
 
 interface TodayViewProps {
@@ -38,6 +37,12 @@ const FOCUS_OPTIONS: { key: FocusMode; label: string }[] = [
   { key: 'endurance', label: 'Endurance' },
   { key: 'weighted', label: 'Weighted' },
 ];
+
+const PATHS: Record<PathKey, { label: string; tone: Tone }> = {
+  skills: { label: 'Skills', tone: 'signal' },
+  endurance: { label: 'Endurance', tone: 'park' },
+  weighted: { label: 'Weighted', tone: 'iron' },
+};
 
 const WEEK_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -73,6 +78,7 @@ export function TodayView({
       const isToday = iso === now.toISOString().slice(0, 10);
       return {
         label: WEEK_LABELS[i],
+        name: d.toLocaleDateString('en', { weekday: 'long', day: 'numeric' }),
         dayNum: d.getDate(),
         iso,
         isToday,
@@ -106,288 +112,128 @@ export function TodayView({
           ? IMAGES.weightedDips
           : IMAGES.heroPark;
 
-  const pathLabel = (path: PathKey) =>
-    path === 'skills' ? 'Skills' : path === 'endurance' ? 'Endurance' : 'Weighted';
-
-  const pathTextColor = (path: PathKey) =>
-    path === 'skills'
-      ? 'text-signal-text'
-      : path === 'endurance'
-        ? 'text-park'
-        : 'text-iron';
-
   return (
     <div className="animate-view-in space-y-5 pb-6">
-      {/* Compact Mobile Title + Recalibrate */}
-      <div className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-xs font-medium text-muted">
+      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+        <div className="flex-auto">
+          <p className="text-sm font-medium text-muted">
             Level {levelInfo.level} · {getLevelTitle(levelInfo.level)}
           </p>
-          <h1 className="font-display mt-0.5 text-[38px] font-black leading-[0.94] text-text">
-            Ready to train
-          </h1>
+          <h1 className="mt-0.5 font-display text-title font-black text-text">Ready to train</h1>
         </div>
-        <button
-          onClick={onOpenCalibration}
-          aria-label="Recalibrate level"
-          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-line-strong bg-card px-3 text-xs font-semibold text-text active:scale-[0.97] whitespace-nowrap shrink-0"
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
+        <Button icon={SlidersHorizontal} onClick={onOpenCalibration} aria-label="Recalibrate level">
           Level
-        </button>
+        </Button>
       </div>
 
-      {/* Thumb-Friendly Focus Switcher */}
-      <div
-        role="tablist"
-        aria-label="Training focus"
-        className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-control p-1"
-      >
-        {focusOptions.map((opt) => {
-          const active = focus === opt.key;
-          return (
-            <button
-              key={opt.key}
-              role="tab"
-              aria-selected={active}
-              onClick={() => onSetFocus(opt.key)}
-              className={`min-h-[40px] rounded-lg px-1.5 text-[12px] font-semibold transition-all whitespace-nowrap ${
-                active
-                  ? 'bg-signal-fill text-on-fill shadow-sm'
-                  : 'text-muted'
-              }`}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
-      </div>
+      <Choices label="Training focus" options={focusOptions} value={focus} onChange={onSetFocus} />
 
-      {/* Above-the-Fold Hero Session Card */}
-      <MediaFrame
+      <PictureCard
         src={heroImage}
         alt={`${workout.title} outdoor park setup`}
-        scrim="strong"
-        className="min-h-[256px] rounded-2xl border border-line shadow-sm"
-      >
-        <div className="relative z-10 flex min-h-[256px] flex-col justify-between p-4">
-          <div className="flex items-center justify-between text-[11px] font-medium text-on-photo">
-            <span>
+        className="min-h-72"
+        top={
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
+            <bdi>
               {workout.exercises.length} moves · {workout.estimatedMin} min
-            </span>
-            <span className="font-mono-num font-bold text-on-photo">+{workout.xpReward} XP</span>
+            </bdi>
+            <span className="number font-mono font-bold">+{workout.xpReward} XP</span>
           </div>
+        }
+      >
+        <h2 className="font-display text-title font-black">{workout.title}</h2>
+        <p className="mt-1 text-sm leading-snug">{workout.subtitle}</p>
+        <Button kind="main" icon={Play} className="mt-3.5 w-full" onClick={() => onStartWorkout(workout)}>
+          Start workout
+        </Button>
+      </PictureCard>
 
-          <div className="mt-8 space-y-3.5">
-            <div>
-              <h2 className="font-display text-[36px] font-black leading-[0.94] text-on-photo">
-                {workout.title}
-              </h2>
-              <p className="mt-1 line-clamp-2 text-xs leading-snug text-on-photo">
-                {workout.subtitle}
-              </p>
-            </div>
-
-            <button
-              onClick={() => onStartWorkout(workout)}
-              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-signal-fill px-5 text-sm font-bold text-on-fill shadow-lg transition-transform active:scale-[0.98]"
-            >
-              <Play className="h-4 w-4 fill-current" />
-              Start workout
-            </button>
-          </div>
-        </div>
-      </MediaFrame>
-
-      {/* Horizontal Swipe/Tap 3-Path Cards */}
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between px-0.5">
-          <h3 className="font-display text-2xl font-extrabold text-text">
-            Your paths
-          </h3>
-          <button
-            onClick={() => onNavigateTab('paths')}
-            className="text-xs font-semibold text-muted"
-          >
+      <section>
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
+          <h3 className="font-display text-heading font-extrabold text-text">Your paths</h3>
+          <Button kind="quiet" onClick={() => onNavigateTab('paths')}>
             View all
-          </button>
+          </Button>
         </div>
-
-        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
-          <button
-            onClick={() => onJumpToPath('skills')}
-            className="flex w-[206px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-line bg-card p-4 text-left active:scale-[0.98]"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-signal-text">Skills</span>
-              <ArrowRight className="h-3.5 w-3.5 text-muted" />
-            </div>
-            <div className="mt-3">
-              <div className="font-display text-2xl font-black leading-none text-text">
-                {masteredSkillsCount} / {totalSkillSteps} steps
-              </div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-control">
-                <div
-                  className="h-full rounded-full bg-signal"
-                  style={{
-                    width: `${Math.round((masteredSkillsCount / totalSkillSteps) * 100)}%`,
-                  }}
-                />
-              </div>
-            </div>
-          </button>
-
-          <button
-            onClick={() => onJumpToPath('endurance')}
-            className="flex w-[206px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-line bg-card p-4 text-left active:scale-[0.98]"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-park">
-                Endurance
-              </span>
-              <ArrowRight className="h-3.5 w-3.5 text-muted" />
-            </div>
-            <div className="mt-3">
-              <div className="font-display text-2xl font-black leading-none text-text">
-                Tier {Math.max(1, highestCircuitTier)} / {ENDURANCE_CIRCUITS.length}
-              </div>
-              <div className="mt-1.5 text-[11px] text-muted">
-                {state.completedCircuitIds.length} circuits cleared
-              </div>
-            </div>
-          </button>
-
-          <button
-            onClick={() => onJumpToPath('weighted')}
-            className="flex w-[206px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-line bg-card p-4 text-left active:scale-[0.98]"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-iron">
-                Weighted
-              </span>
-              <ArrowRight className="h-3.5 w-3.5 text-muted" />
-            </div>
-            <div className="mt-3">
-              <div className="font-display text-2xl font-black leading-none text-text">
-                +{bestPull.addedKg} / +{bestDip.addedKg}kg
-              </div>
-              <div className="mt-1.5 text-[11px] text-muted">
-                Best Pull / Dip load
-              </div>
-            </div>
-          </button>
+        <div className="no-scrollbar -mx-4 mt-1 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1">
+          <PathCard path="skills" value={`${masteredSkillsCount} / ${totalSkillSteps} steps`} onOpen={onJumpToPath}>
+            <ProgressBar percent={Math.round((masteredSkillsCount / totalSkillSteps) * 100)} />
+          </PathCard>
+          <PathCard path="endurance" value={`Tier ${Math.max(1, highestCircuitTier)} / ${ENDURANCE_CIRCUITS.length}`} onOpen={onJumpToPath}>
+            <bdi>{state.completedCircuitIds.length} circuits cleared</bdi>
+          </PathCard>
+          <PathCard path="weighted" value={`+${bestPull.addedKg} / +${bestDip.addedKg}kg`} onOpen={onJumpToPath}>
+            Best Pull / Dip load
+          </PathCard>
         </div>
       </section>
 
-      {/* Session Plan Accordion */}
-      <section className="rounded-2xl border border-line bg-card">
-        <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
-          <h3 className="font-display text-2xl font-extrabold text-text">
-            Session plan
-          </h3>
-          <span className="font-mono-num text-xs text-muted">
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-line px-4 py-3.5">
+          <h3 className="font-display text-heading font-extrabold">Session plan</h3>
+          <span className="number font-mono text-sm text-muted">
             {workout.exercises.reduce((acc, ex) => acc + ex.sets, 0)} sets
           </span>
         </div>
-
         <div className="divide-y divide-line">
-          {workout.exercises.map((ex, idx) => {
-            const isOpen = expandedExId === ex.id;
-            const prescription = amountLabel(ex);
-
-            return (
-              <div key={ex.id}>
-                <button
-                  onClick={() => setExpandedExId(isOpen ? null : ex.id)}
-                  className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-page"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="font-mono-num w-5 shrink-0 text-xs font-bold text-muted">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-text">
-                        {ex.name}
-                      </div>
-                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted">
-                        <span className={`font-semibold ${pathTextColor(ex.path)}`}>
-                          {pathLabel(ex.path)}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono-num">{ex.restSec > 0 ? `${ex.restSec}s rest` : 'No rest timer'}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className="font-mono-num text-xs font-bold text-text">
-                      {prescription}
-                    </span>
-                    <ChevronDown
-                      className={`h-4 w-4 text-muted transition-transform duration-150 ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </div>
-                </button>
-
-                {isOpen && (
-                  <div className="border-t border-line bg-page px-4 py-3 text-xs leading-relaxed text-text">
-                    <span className="font-semibold text-text">
-                      Form cue:{' '}
-                    </span>
-                    {ex.cue}
-                    {ex.amount && <p className="mt-1">{ex.amount}</p>}
-                    <EasierNote text={ex.easier} />
-                    <SafetyNotes items={ex.safety} />
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {workout.exercises.map((ex, idx) => (
+            <Row
+              key={ex.id}
+              start={<span className="number font-mono text-sm font-bold text-muted">{String(idx + 1).padStart(2, '0')}</span>}
+              title={ex.name}
+              detail={
+                <>
+                  <Label tone={PATHS[ex.path].tone}>{PATHS[ex.path].label}</Label> ·{' '}
+                  <span className="whitespace-nowrap">{ex.restSec > 0 ? `${ex.restSec}s rest` : 'No rest timer'}</span>
+                </>
+              }
+              end={<Amount text={amountLabel(ex)} />}
+              open={expandedExId === ex.id}
+              onClick={() => setExpandedExId(expandedExId === ex.id ? null : ex.id)}
+            >
+              <span className="font-semibold">Form cue: </span>
+              {ex.cue}
+              {ex.amount && <p className="mt-1">{ex.amount}</p>}
+              <EasierNote text={ex.easier} />
+              <SafetyNotes items={ex.safety} />
+            </Row>
+          ))}
         </div>
-      </section>
+      </Card>
 
-      {/* Weekly Rhythm */}
-      <section className="rounded-2xl border border-line bg-card p-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display text-2xl font-extrabold text-text">
-            This week
-          </h3>
-          <span className="font-mono-num text-xs text-muted">
-            {weekDays.filter((d) => d.done).length} / 7 days
-          </span>
+      {/* Not in a card: seven days of 48 px need the whole width of a small phone. */}
+      <section>
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
+          <h3 className="font-display text-heading font-extrabold text-text">This week</h3>
+          <span className="number font-mono text-sm text-muted">{weekDays.filter((d) => d.done).length} / 7 days</span>
         </div>
-
-        <div className="mt-3 grid grid-cols-7 gap-1">
+        <div className="-mx-4 mt-2 flex flex-wrap">
           {weekDays.map((day) => {
             const selected = day.iso === selectedDayIso;
             return (
               <button
                 key={day.iso}
+                type="button"
+                aria-pressed={selected}
+                aria-label={`${day.name}${day.done ? ', trained' : ''}${day.isToday ? ', now' : ''}`}
                 onClick={() => setSelectedDayIso(day.iso)}
-                className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl border text-xs transition-all ${
-                  selected
-                    ? 'border-strong bg-strong text-on-strong'
-                    : day.done
-                      ? 'border-line bg-control text-text'
-                      : 'border-transparent text-muted'
-                }`}
+                className="min-h-18 min-w-min flex-1 p-0.5 text-sm"
               >
-                <span className="text-[10px] font-medium">{day.label}</span>
-                <span className="font-mono-num text-xs font-bold">{day.dayNum}</span>
-                <span className="flex h-3 items-center justify-center">
+                <span
+                  className={`flex h-full min-w-11 flex-col items-center justify-center rounded-xl border py-1.5 leading-tight ${
+                    selected
+                      ? 'border-strong bg-strong text-on-strong'
+                      : day.done
+                        ? 'border-line bg-control text-text'
+                        : 'border-transparent text-muted'
+                  }`}
+                >
+                  <span className="font-medium">{day.label}</span>
+                  <span className="number font-mono font-bold">{day.dayNum}</span>
                   {day.done ? (
-                    <Check
-                      className={`h-3 w-3 ${
-                        selected ? 'text-signal' : 'text-park'
-                      }`}
-                    />
-                  ) : day.isToday ? (
-                    <span className="text-[8px] font-bold">Now</span>
+                    <Check className={`my-px size-4 stroke-[3] ${selected ? 'text-signal' : 'text-park'}`} />
                   ) : (
-                    <span className="text-[9px]">—</span>
+                    <span className="font-bold">{day.isToday ? 'Now' : '—'}</span>
                   )}
                 </span>
               </button>
@@ -395,48 +241,64 @@ export function TodayView({
           })}
         </div>
 
-        <div className="mt-3 border-t border-line pt-3 text-xs">
+        <div className="mt-2 text-base text-muted">
           {selectedDaySessions.length > 0 ? (
-            <div className="flex items-center justify-between gap-2">
-              <span className="truncate font-semibold text-text">
-                {selectedDaySessions[0].title}
-              </span>
-              <button
-                onClick={() => onNavigateTab('progress')}
-                className="font-semibold text-signal-text whitespace-nowrap shrink-0"
-              >
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <span className="min-w-min flex-1 basis-0 font-semibold text-text">{selectedDaySessions[0].title}</span>
+              <Button kind="quiet" onClick={() => onNavigateTab('progress')}>
                 See log
-              </button>
+              </Button>
             </div>
           ) : isTodaySelected ? (
-            <p className="text-muted">
+            <p>
               Ready when you reach the bars. Tap <span className="font-semibold text-text">Start workout</span> above.
             </p>
           ) : (
-            <p className="text-muted">
-              Recovery day. Wrist prep or light hangs.
-            </p>
+            <p>Recovery day. Wrist prep or light hangs.</p>
           )}
         </div>
       </section>
 
-      {/* Compact XP Progress Card */}
-      <section className="rounded-2xl border border-line bg-card p-4">
-        <div className="flex items-baseline justify-between">
-          <span className="text-xs font-medium text-muted">
-            To Level {Math.min(12, levelInfo.level + 1)}
-          </span>
-          <span className="font-mono-num text-xs font-bold text-text">
+      <Card>
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="text-sm font-medium text-muted">To Level {Math.min(12, levelInfo.level + 1)}</span>
+          <span className="number font-mono text-sm font-bold">
             {levelInfo.xpInLevel} / {levelInfo.xpNeeded} XP ({levelInfo.progressPct}%)
           </span>
         </div>
-        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-control">
-          <div
-            className="h-full rounded-full bg-signal transition-all"
-            style={{ width: `${levelInfo.progressPct}%` }}
-          />
-        </div>
-      </section>
+        <ProgressBar percent={levelInfo.progressPct} />
+      </Card>
     </div>
+  );
+}
+
+function PathCard({ path, value, onOpen, children }: { path: PathKey; value: string; onOpen: (path: PathKey) => void; children: ReactNode }) {
+  return (
+    <div className="flex w-54 shrink-0 snap-start">
+      <Card onClick={() => onOpen(path)}>
+        <span className="flex items-center justify-between gap-2">
+          <Label tone={PATHS[path].tone}>{PATHS[path].label}</Label>
+          <ArrowRight className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
+        </span>
+        <span className="mt-3 mb-2 block font-display text-heading leading-none font-black">
+          <span className="number">{value}</span>
+        </span>
+        <span className="block text-sm text-muted">{children}</span>
+      </Card>
+    </div>
+  );
+}
+
+/** `4×6 · +32.5kg`: a new line only after the dot. */
+function Amount({ text }: { text: string }) {
+  return (
+    <span className="number block w-min font-mono text-sm font-bold">
+      {text.split(/(?<=·) /).map((part, index) => (
+        <Fragment key={index}>
+          {index > 0 && ' '}
+          <span className="whitespace-nowrap">{part}</span>
+        </Fragment>
+      ))}
+    </span>
   );
 }
