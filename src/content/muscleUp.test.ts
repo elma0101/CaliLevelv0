@@ -85,5 +85,5 @@ test('the roadmap starts unmarked: old steps do not count, and a calibration mar
   const { starterMastered } = calculateCalibration(20, 30, 'freestanding');
   assert.equal(countMasteredSteps(starterMastered), starterMastered.length);
   assert.ok(starterMastered.every((id) => !id.startsWith('mu')));
-  assert.equal(countMasteredSteps(createInitialState().masteredStepIds), 3);
+  assert.equal(countMasteredSteps(createInitialState().masteredStepIds), 0);
 });

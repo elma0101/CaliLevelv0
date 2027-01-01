@@ -1,6 +1,7 @@
 /** The backup file: what is in it, how it is checked, and how it comes back. */
-import { computeLevelFromXp, createInitialState } from '../data/calilevelData';
+import { calculateCalibration, computeLevelFromXp, earnedXp } from '../data/calilevelData';
 import type { AppState } from '../types';
+import { removeSamples } from './samples';
 
 /** Never change it: old files must stay readable. */
 const BACKUP_APP = 'calilevel';
@@ -79,7 +80,7 @@ const isState = shape({
   challenges: list(shape({ id: text, title: text, targetValue: number, currentValue: number, unit: text, deadlineLabel: text, path })),
 });
 
-/** Checks the whole file. One damaged entry refuses all of it. */
+/** Checks the whole file. One damaged entry refuses all of it. Older files have the sample data: it is left out. */
 export function parseBackup(fileText: string): ParsedBackup {
   const refuse = (problem: BackupProblem): ParsedBackup => ({ ok: false, problem });
   let file: Record<string, unknown> | null;
@@ -91,37 +92,39 @@ export function parseBackup(fileText: string): ParsedBackup {
   }
   if (file?.app !== BACKUP_APP || !Number.isInteger(file.format) || (file.format as number) < 1) return refuse('not_backup');
   if ((file.format as number) > BACKUP_FORMAT) return refuse('newer');
-  return isState(file.state) ? { ok: true, state: file.state as AppState } : refuse('damaged');
+  return isState(file.state) ? { ok: true, state: removeSamples(file.state as AppState) } : refuse('damaged');
 }
 
-const sample = createInitialState();
-const ids = (items: { id: string }[]) => items.map(({ id }) => id);
-/** What is only on this phone, without the sample data that every new app starts with. */
-const onlyHere = (here: string[], backup: string[], samples: string[]) => here.filter((id) => !backup.includes(id) && !samples.includes(id));
-const pick = <T extends { id: string }>(here: T[], backup: T[], samples: T[]): T[] => {
-  const wanted = onlyHere(ids(here), ids(backup), ids(samples));
-  return here.filter(({ id }) => wanted.includes(id));
+const onlyHere = <T>(here: T[], backup: T[], id: (item: T) => string): T[] => {
+  const known = backup.map(id);
+  return here.filter((item) => !known.includes(id(item)));
 };
+const byId = (item: { id: string }) => item.id;
+const itself = (id: string) => id;
 
 /**
  * The backup, and everything that was done only on this phone. Nothing that was done is deleted.
- * The profile comes from the backup, with the XP of what is added to it (the same as in App.tsx).
+ * The profile comes from the backup, with the XP of what is added to it.
  */
 export function mergeBackup(here: AppState, backup: AppState): AppState {
-  const sessions = pick(here.sessions, backup.sessions, sample.sessions);
-  const prs = pick(here.weightedPrs, backup.weightedPrs, sample.weightedPrs);
-  const steps = onlyHere(here.masteredStepIds, backup.masteredStepIds, sample.masteredStepIds);
-  const circuits = onlyHere(here.completedCircuitIds, backup.completedCircuitIds, sample.completedCircuitIds);
-  const xp =
-    backup.profile.xp + sessions.reduce((sum, { xpEarned }) => sum + xpEarned, 0) + prs.length * 40 + steps.length * 80 + circuits.length * 60;
+  const added = {
+    sessions: onlyHere(here.sessions, backup.sessions, byId),
+    weightedPrs: onlyHere(here.weightedPrs, backup.weightedPrs, byId),
+    masteredStepIds: onlyHere(here.masteredStepIds, backup.masteredStepIds, itself),
+    completedCircuitIds: onlyHere(here.completedCircuitIds, backup.completedCircuitIds, itself),
+  };
+  // Steps that came with the level of this phone gave no XP.
+  const { maxPullUps, maxDips, handstandBaseline } = here.profile;
+  const { starterMastered } = calculateCalibration(maxPullUps, maxDips, handstandBaseline);
+  const xp = backup.profile.xp + earnedXp({ ...added, masteredStepIds: added.masteredStepIds.filter((id) => !starterMastered.includes(id)) });
   return {
     ...backup,
     profile: { ...backup.profile, xp, level: computeLevelFromXp(xp).level },
-    masteredStepIds: [...backup.masteredStepIds, ...steps],
-    completedCircuitIds: [...backup.completedCircuitIds, ...circuits],
-    weightedPrs: [...backup.weightedPrs, ...prs],
-    sessions: [...backup.sessions, ...sessions].sort((a, b) => b.timestamp - a.timestamp),
-    challenges: [...pick(here.challenges, backup.challenges, sample.challenges), ...backup.challenges],
+    masteredStepIds: [...backup.masteredStepIds, ...added.masteredStepIds],
+    completedCircuitIds: [...backup.completedCircuitIds, ...added.completedCircuitIds],
+    weightedPrs: [...backup.weightedPrs, ...added.weightedPrs],
+    sessions: [...backup.sessions, ...added.sessions].sort((a, b) => b.timestamp - a.timestamp),
+    challenges: [...onlyHere(here.challenges, backup.challenges, byId), ...backup.challenges],
     lastBackup: here.lastBackup,
   };
 }

@@ -134,7 +134,7 @@ export function ProgressView({ state, isMobile = false, onResetProgress, onExpor
           }`}
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          {confirmReset ? 'Tap to reset' : 'Reset'}
+          {confirmReset ? 'Tap to delete all' : 'Reset'}
         </button>
       </div>
 
