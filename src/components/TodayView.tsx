@@ -11,6 +11,8 @@ import {
   ENDURANCE_CIRCUITS,
   IMAGES,
   SKILL_ROADMAPS,
+  amountLabel,
+  countMasteredSteps,
   computeLevelFromXp,
   generateTodayWorkout,
   getBestPr,
@@ -18,6 +20,7 @@ import {
 } from '../data/calilevelData';
 import { AppState, FocusMode, PathKey, TabKey, WorkoutPlan } from '../types';
 import { MediaFrame } from './MediaFrame';
+import { SafetyNotes } from './RoadmapContent';
 
 interface TodayViewProps {
   state: AppState;
@@ -85,7 +88,7 @@ export function TodayView({
   const isTodaySelected = selectedDayIso === new Date().toISOString().slice(0, 10);
 
   const totalSkillSteps = SKILL_ROADMAPS.reduce((acc, r) => acc + r.steps.length, 0);
-  const masteredSkillsCount = state.masteredStepIds.length;
+  const masteredSkillsCount = countMasteredSteps(state.masteredStepIds);
   const bestPull = getBestPr(state.weightedPrs, 'pullup', state.profile.bodyweightKg);
   const bestDip = getBestPr(state.weightedPrs, 'dip', state.profile.bodyweightKg);
   const highestCircuitTier = state.completedCircuitIds.reduce((max, id) => {
@@ -292,12 +295,7 @@ export function TodayView({
           <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
             {workout.exercises.map((ex, idx) => {
               const isOpen = expandedExId === ex.id;
-              const prescription =
-                ex.kind === 'weighted'
-                  ? `${ex.sets}×${ex.targetValue} · +${ex.targetLoadKg}kg`
-                  : ex.kind === 'hold'
-                    ? `${ex.sets}×${ex.targetValue}s`
-                    : `${ex.sets}×${ex.targetValue}`;
+              const prescription = amountLabel(ex);
 
               return (
                 <div key={ex.id}>
@@ -318,7 +316,7 @@ export function TodayView({
                             {pathLabel(ex.path)}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span className="font-mono-num">{ex.restSec}s rest</span>
+                          <span className="font-mono-num">{ex.restSec > 0 ? `${ex.restSec}s rest` : 'No rest timer'}</span>
                         </div>
                       </div>
                     </div>
@@ -341,6 +339,8 @@ export function TodayView({
                         Form cue:{' '}
                       </span>
                       {ex.cue}
+                      {ex.amount && <p className="mt-1">{ex.amount}</p>}
+                      <SafetyNotes items={ex.safety} />
                     </div>
                   )}
                 </div>
@@ -554,12 +554,7 @@ export function TodayView({
             <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
               {workout.exercises.map((ex, idx) => {
                 const isOpen = expandedExId === ex.id;
-                const prescription =
-                  ex.kind === 'weighted'
-                    ? `${ex.sets} × ${ex.targetValue} · +${ex.targetLoadKg}kg`
-                    : ex.kind === 'hold'
-                      ? `${ex.sets} × ${ex.targetValue}s`
-                      : `${ex.sets} × ${ex.targetValue}`;
+                const prescription = amountLabel(ex, ' × ');
 
                 return (
                   <div key={ex.id}>
@@ -580,7 +575,7 @@ export function TodayView({
                               {pathLabel(ex.path)}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span className="font-mono-num">{ex.restSec}s rest</span>
+                            <span className="font-mono-num">{ex.restSec > 0 ? `${ex.restSec}s rest` : 'No rest timer'}</span>
                           </div>
                         </div>
                       </div>
@@ -603,6 +598,8 @@ export function TodayView({
                           Form cue:{' '}
                         </span>
                         {ex.cue}
+                        {ex.amount && <p className="mt-1">{ex.amount}</p>}
+                        <SafetyNotes items={ex.safety} />
                       </div>
                     )}
                   </div>

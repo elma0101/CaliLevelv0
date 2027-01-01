@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { CalibrationSheet } from './components/CalibrationSheet';
 import { CrewView } from './components/CrewView';
-import { PathsView } from './components/PathsView';
+import { MOBILE_APP_ID, PathsView } from './components/PathsView';
 import { ProgressView } from './components/ProgressView';
 import { DamagedDataNotice, SaveFailedNotice, UnreadDataScreen } from './components/StorageNotices';
 import { TodayView } from './components/TodayView';
@@ -321,6 +321,7 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
           onChangePath={setActivePath}
           onToggleSkillStep={handleToggleSkillStep}
           onToggleCircuitComplete={handleToggleCircuitComplete}
+          contained={showMobileFrame}
           onLogWeightedPr={handleLogWeightedPr}
           saveFailed={saveFailed}
           onStartWorkout={(plan) => setActiveWorkout(plan)}
@@ -385,6 +386,7 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
   if (useMobileLayout) {
     const mobileAppInner = (
       <div
+        id={MOBILE_APP_ID}
         className={`relative flex flex-col bg-[#F2F3F5] text-neutral-950 dark:bg-[#0E1012] dark:text-white ${
           showMobileFrame
             ? 'h-[844px] max-h-[calc(100dvh-2.5rem)] w-[402px] overflow-hidden rounded-[40px] mobile-device-shadow'

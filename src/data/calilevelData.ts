@@ -1,13 +1,17 @@
 import {
   AppState,
   AthleteProfile,
+  CompletedSession,
   EnduranceCircuit,
   FocusMode,
   LiftId,
   SkillRoadmap,
+  SkillStep,
+  StepExercise,
   WorkoutExercise,
   WorkoutPlan,
 } from '../types';
+import { MUSCLE_UP } from '../content/muscleUp';
 
 export const IMAGES = {
   heroPark: '/src/assets/images/hero_park_bars_1798764151538.jpg',
@@ -91,11 +95,7 @@ export function calculateCalibration(
     (handstandBaseline === 'freestanding' ? 12 : handstandBaseline === 'wall' ? 5 : 0);
 
   const starterMastered: string[] = [];
-  if (maxPullUps >= 3) starterMastered.push('mu-1');
-  if (maxPullUps >= 8) starterMastered.push('mu-2');
-  if (maxPullUps >= 12) starterMastered.push('mu-3');
-  if (maxDips >= 12) starterMastered.push('mu-4');
-
+  // No step of the muscle-up: its standards are met on two different days, not in a form.
   if (handstandBaseline === 'wall') {
     starterMastered.push('hs-1', 'hs-2');
   } else if (handstandBaseline === 'freestanding') {
@@ -122,101 +122,13 @@ export function calculateCalibration(
 }
 
 export const SKILL_ROADMAPS: SkillRoadmap[] = [
-  {
-    id: 'muscle_up',
-    name: 'Bar Muscle-Up',
-    shortName: 'Muscle-Up',
-    subtitle: 'Explosive pull, clean turnover, strong lockout above steel.',
-    imageUrl: IMAGES.muscleUp,
-    equipment: 'High pull-up bar',
-    steps: [
-      {
-        id: 'mu-1',
-        order: 1,
-        title: 'Active Dead Hang & Scap Pulls',
-        target: '4 × 10 reps',
-        kind: 'reps',
-        targetValue: 10,
-        sets: 4,
-        restSec: 75,
-        unlockCriteria: '12 controlled scap pulls with 1s pause at top',
-        cue: 'Keep elbows locked straight; pull shoulders away from ears.',
-        equipment: 'Pull-up bar',
-      },
-      {
-        id: 'mu-2',
-        order: 2,
-        title: 'Chest-to-Bar Pull-Ups',
-        target: '4 × 6 reps',
-        kind: 'reps',
-        targetValue: 6,
-        sets: 4,
-        restSec: 120,
-        unlockCriteria: '8 strict reps touching lower sternum to the bar',
-        cue: 'Lean slightly back and drive elbows straight down toward hips.',
-        equipment: 'Pull-up bar',
-      },
-      {
-        id: 'mu-3',
-        order: 3,
-        title: 'Explosive High Pull-Ups',
-        target: '5 × 4 reps',
-        kind: 'reps',
-        targetValue: 4,
-        sets: 5,
-        restSec: 150,
-        unlockCriteria: '5 crisp reps clearing bar to upper abs',
-        cue: 'Reset completely between reps. Pull fast around the bar, not straight up.',
-        equipment: 'High pull-up bar',
-      },
-      {
-        id: 'mu-4',
-        order: 4,
-        title: 'Straight-Bar Dips',
-        target: '4 × 8 reps',
-        kind: 'reps',
-        targetValue: 8,
-        sets: 4,
-        restSec: 90,
-        unlockCriteria: '12 full-depth reps locking out cleanly above the bar',
-        cue: 'Shift chest over wrists on the descent and squeeze glutes.',
-        equipment: 'Low or waist bar',
-      },
-      {
-        id: 'mu-5',
-        order: 5,
-        title: 'Band-Assisted Turnover',
-        target: '4 × 4 reps',
-        kind: 'reps',
-        targetValue: 4,
-        sets: 4,
-        restSec: 150,
-        unlockCriteria: '5 smooth transitions with light band and no chicken wing',
-        cue: 'Throw wrists aggressively over the bar as your hips pass chest height.',
-        equipment: 'Pull-up bar + light band',
-      },
-      {
-        id: 'mu-6',
-        order: 6,
-        title: 'Strict Bar Muscle-Up',
-        target: '4 × 2 reps',
-        kind: 'reps',
-        targetValue: 2,
-        sets: 4,
-        restSec: 180,
-        unlockCriteria: '3 consecutive clean muscle-ups with minimal kip',
-        cue: 'Eyes slightly forward, pull in a C-curve, lock out tall.',
-        equipment: 'High pull-up bar',
-      },
-    ],
-  },
+  { ...MUSCLE_UP, imageUrl: IMAGES.muscleUp },
   {
     id: 'handstand',
     name: 'Freestanding Handstand',
     shortName: 'Handstand',
     subtitle: 'Stack shoulders, control finger pressure, hold stillness outdoors.',
     imageUrl: IMAGES.handstand,
-    equipment: 'Flat concrete or parallettes',
     steps: [
       {
         id: 'hs-1',
@@ -304,7 +216,6 @@ export const SKILL_ROADMAPS: SkillRoadmap[] = [
     shortName: 'Front Lever',
     subtitle: 'Horizontal pulling tension from lats to toes on open steel.',
     imageUrl: IMAGES.heroPark,
-    equipment: 'Pull-up bar',
     steps: [
       {
         id: 'fl-1',
@@ -521,6 +432,54 @@ export function getNextStepForSkill(roadmap: SkillRoadmap, masteredStepIds: stri
   return roadmap.steps.find((step) => !masteredStepIds.includes(step.id)) ?? roadmap.steps[roadmap.steps.length - 1];
 }
 
+/** Steps that still exist: people may have ids of older roadmaps in their data. */
+export function countMasteredSteps(masteredStepIds: string[]): number {
+  return SKILL_ROADMAPS.flatMap((roadmap) => roadmap.steps).filter((step) => masteredStepIds.includes(step.id)).length;
+}
+
+/** The exercises of a step that must not be done on two days in a row, and were done yesterday. */
+export function leftOutToday(step: SkillStep, sessions: CompletedSession[], now = new Date()): StepExercise[] {
+  if (!('exercises' in step)) return [];
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toDateString();
+  const done = sessions
+    .filter((session) => new Date(session.timestamp).toDateString() === yesterday)
+    .flatMap((session) => session.exercises.map((exercise) => exercise.name));
+  return step.exercises.filter((exercise) => exercise.notOnConsecutiveDays && done.includes(exercise.name));
+}
+
+function stepWorkout(step: SkillStep, sessions: CompletedSession[], now?: Date): WorkoutExercise[] {
+  if ('exercises' in step) {
+    const leftOut = leftOutToday(step, sessions, now);
+    return step.exercises.filter((exercise) => !leftOut.includes(exercise)).map((exercise) => exercise.workout);
+  }
+  const { id, title, kind, sets, targetValue, restSec, cue } = step;
+  return [{ id: `ex-${id}`, name: title, path: 'skills', kind, sets, targetValue, restSec, cue, skillStepId: id }];
+}
+
+/** About 30 seconds of work in a set of reps. */
+function estimateMinutes(exercises: WorkoutExercise[]): number {
+  const seconds = exercises.reduce((sum, ex) => sum + ex.sets * ((ex.kind === 'hold' ? ex.targetValue : 30) + ex.restSec), 0);
+  return Math.round(seconds / 60);
+}
+
+export function buildStepWorkout(roadmap: SkillRoadmap, step: SkillStep, sessions: CompletedSession[], now?: Date): WorkoutPlan {
+  const { guide } = roadmap;
+  const exercises = [
+    ...(guide?.warmUp ?? []).map((exercise) => exercise.workout),
+    ...stepWorkout(step, sessions, now),
+    ...(guide?.jointWork ?? []).map((exercise) => exercise.workout),
+  ];
+  return {
+    id: `step-${step.id}`,
+    title: guide ? `${roadmap.name}: ${step.title}` : step.title,
+    subtitle: `${roadmap.name} · Step ${step.order} of ${roadmap.steps.length}`,
+    focus: 'skills',
+    estimatedMin: guide ? estimateMinutes(exercises) : 18,
+    xpReward: 70,
+    exercises,
+  };
+}
+
 export function getBestPr(prs: AppState['weightedPrs'], lift: LiftId, bodyweightKg: number) {
   const entries = prs.filter((entry) => entry.lift === lift);
   if (entries.length === 0) {
@@ -536,10 +495,15 @@ export function getBestPr(prs: AppState['weightedPrs'], lift: LiftId, bodyweight
 }
 
 export function generateTodayWorkout(state: AppState, focus: FocusMode): WorkoutPlan {
-  const { profile, masteredStepIds, completedCircuitIds, weightedPrs } = state;
+  const { profile, masteredStepIds, completedCircuitIds, weightedPrs, sessions } = state;
   const muStep = getNextStepForSkill(SKILL_ROADMAPS[0], masteredStepIds);
   const hsStep = getNextStepForSkill(SKILL_ROADMAPS[1], masteredStepIds);
   const flStep = getNextStepForSkill(SKILL_ROADMAPS[2], masteredStepIds);
+  const mu = stepWorkout(muStep, sessions);
+  const [hs] = stepWorkout(hsStep, sessions);
+  const [fl] = stepWorkout(flStep, sessions);
+  const warmUp = (MUSCLE_UP.guide?.warmUp ?? []).map((exercise) => exercise.workout);
+  const jointWork = (MUSCLE_UP.guide?.jointWork ?? []).map((exercise) => exercise.workout);
 
   const nextCircuit =
     ENDURANCE_CIRCUITS.find((c) => !completedCircuitIds.includes(c.id)) ??
@@ -552,46 +516,18 @@ export function generateTodayWorkout(state: AppState, focus: FocusMode): Workout
 
   if (focus === 'skills') {
     const exercises: WorkoutExercise[] = [
-      {
-        id: 't-hs',
-        name: hsStep.title,
-        path: 'skills',
-        kind: hsStep.kind,
-        sets: hsStep.sets,
-        targetValue: hsStep.targetValue,
-        restSec: hsStep.restSec,
-        cue: hsStep.cue,
-        skillStepId: hsStep.id,
-      },
-      {
-        id: 't-mu',
-        name: muStep.title,
-        path: 'skills',
-        kind: muStep.kind,
-        sets: muStep.sets,
-        targetValue: muStep.targetValue,
-        restSec: muStep.restSec,
-        cue: muStep.cue,
-        skillStepId: muStep.id,
-      },
-      {
-        id: 't-fl',
-        name: flStep.title,
-        path: 'skills',
-        kind: flStep.kind,
-        sets: flStep.sets,
-        targetValue: flStep.targetValue,
-        restSec: flStep.restSec,
-        cue: flStep.cue,
-        skillStepId: flStep.id,
-      },
+      ...warmUp,
+      { ...hs, id: 't-hs' },
+      ...mu,
+      { ...fl, id: 't-fl' },
+      ...jointWork,
     ];
     return {
       id: `plan-skills-${profile.level}`,
       title: 'Skill Mastery Block',
       subtitle: 'Fresh CNS work targeting your next three unlocks.',
       focus,
-      estimatedMin: 38,
+      estimatedMin: estimateMinutes(exercises),
       xpReward: 115,
       exercises,
     };
@@ -625,17 +561,7 @@ export function generateTodayWorkout(state: AppState, focus: FocusMode): Workout
         restSec: 180,
         cue: 'Control descent to 90°+, drive hard to locked elbows.',
       },
-      {
-        id: 't-acc-fl',
-        name: flStep.title,
-        path: 'skills',
-        kind: flStep.kind,
-        sets: 3,
-        targetValue: flStep.targetValue,
-        restSec: 90,
-        cue: flStep.cue,
-        skillStepId: flStep.id,
-      },
+      { ...fl, id: 't-acc-fl', sets: 3, restSec: 90 },
     ];
     return {
       id: `plan-weighted-${profile.level}`,
@@ -650,17 +576,8 @@ export function generateTodayWorkout(state: AppState, focus: FocusMode): Workout
 
   // Balanced default session combining all three pillars
   const exercises: WorkoutExercise[] = [
-    {
-      id: 't-bal-mu',
-      name: muStep.title,
-      path: 'skills',
-      kind: muStep.kind,
-      sets: 3,
-      targetValue: muStep.targetValue,
-      restSec: muStep.restSec,
-      cue: muStep.cue,
-      skillStepId: muStep.id,
-    },
+    // Only the first exercise of the step: this session also has weighted pull-ups and dips.
+    ...mu.slice(0, 1),
     {
       id: 't-bal-wp',
       name: 'Weighted Pull-Up',
@@ -683,17 +600,7 @@ export function generateTodayWorkout(state: AppState, focus: FocusMode): Workout
       restSec: 135,
       cue: 'Crisp bottom control; no shoulder shrug at lockout.',
     },
-    {
-      id: 't-bal-hs',
-      name: hsStep.title,
-      path: 'skills',
-      kind: hsStep.kind,
-      sets: 3,
-      targetValue: hsStep.targetValue,
-      restSec: 75,
-      cue: hsStep.cue,
-      skillStepId: hsStep.id,
-    },
+    { ...hs, id: 't-bal-hs', sets: 3, restSec: 75 },
     {
       id: 't-bal-fin',
       name: 'Park Finisher: Pull + Dip Superset',
@@ -740,6 +647,12 @@ export function buildCircuitWorkout(circuit: EnduranceCircuit): WorkoutPlan {
   };
 }
 
+/** "4×5–8", "3×20–30s", "4×5 · +25kg" */
+export function amountLabel(ex: WorkoutExercise, times = '×'): string {
+  const value = `${ex.sets}${times}${ex.targetText ?? ex.targetValue}`;
+  return ex.kind === 'weighted' ? `${value} · +${ex.targetLoadKg}kg` : ex.kind === 'hold' ? `${value}s` : value;
+}
+
 function daysAgoIso(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() - days);
@@ -762,7 +675,7 @@ export function createInitialState(): AppState {
     },
     theme: 'daylight',
     soundEnabled: true,
-    masteredStepIds: ['mu-1', 'mu-2', 'mu-4', 'hs-1', 'hs-2', 'fl-1'],
+    masteredStepIds: ['hs-1', 'hs-2', 'fl-1'],
     completedCircuitIds: ['end-1'],
     weightedPrs: [
       {
@@ -921,7 +834,7 @@ export function createInitialState(): AppState {
         id: 'ch-1',
         title: 'First Strict Bar Muscle-Up',
         targetValue: 6,
-        currentValue: 3,
+        currentValue: 0,
         unit: 'steps',
         deadlineLabel: 'Spring goal',
         path: 'skills',

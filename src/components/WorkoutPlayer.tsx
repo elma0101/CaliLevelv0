@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { CompletedSession, SetRecord, WorkoutPlan } from '../types';
 import { playRestComplete, playSetDone } from '../utils/audio';
+import { SafetyNotes } from './RoadmapContent';
 
 interface WorkoutPlayerProps {
   plan: WorkoutPlan;
@@ -228,6 +229,7 @@ export function WorkoutPlayer({
       setSetIndex((v) => v + 1);
     }
 
+    if (currentEx.restSec === 0) return;
     setRestTotal(currentEx.restSec);
     setRestRemaining(currentEx.restSec);
     setRestActive(true);
@@ -462,11 +464,15 @@ export function WorkoutPlayer({
               <h2 className="font-display mt-2 text-5xl font-black leading-[0.95] text-neutral-950 dark:text-white sm:text-6xl">
                 {currentEx.name}
               </h2>
+              {currentEx.amount && (
+                <p className="mt-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300">{currentEx.amount}</p>
+              )}
 
               <p className="mt-3 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm leading-snug text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
                 <strong className="font-semibold text-neutral-950 dark:text-white">Cue: </strong>
                 {currentEx.cue}
               </p>
+              <SafetyNotes items={currentEx.safety} />
 
               {/* Set indicator ticks */}
               <div className="mt-4 flex gap-2">
@@ -493,7 +499,7 @@ export function WorkoutPlayer({
             {currentEx.kind === 'hold' ? (
               <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-center dark:border-neutral-800 dark:bg-neutral-900">
                 <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-                  Target hold: {currentEx.targetValue}s
+                  Target hold: {currentEx.targetText ?? currentEx.targetValue}s
                 </div>
                 <div className="font-mono-num my-4 text-7xl font-bold text-neutral-950 dark:text-white">
                   {holdRemaining}s
@@ -534,7 +540,7 @@ export function WorkoutPlayer({
                       {currentSet.value}
                     </div>
                     <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-                      reps logged
+                      {currentEx.targetText ? `reps logged · target ${currentEx.targetText}` : 'reps logged'}
                     </div>
                   </div>
                   <button

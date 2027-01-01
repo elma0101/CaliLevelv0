@@ -3,6 +3,7 @@ import { ChevronDown, RotateCcw } from 'lucide-react';
 import {
   ENDURANCE_CIRCUITS,
   SKILL_ROADMAPS,
+  countMasteredSteps,
   computeLevelFromXp,
   getBestPr,
   getLevelTitle,
@@ -27,7 +28,7 @@ export function ProgressView({ state, isMobile = false, onResetProgress }: Progr
     state.sessions.reduce((acc, s) => acc + s.durationSec, 0) / 60,
   );
   const totalSkillSteps = SKILL_ROADMAPS.reduce((acc, r) => acc + r.steps.length, 0);
-  const skillPct = Math.round((state.masteredStepIds.length / totalSkillSteps) * 100);
+  const skillPct = Math.round((countMasteredSteps(state.masteredStepIds) / totalSkillSteps) * 100);
   const endurancePct = Math.round(
     (state.completedCircuitIds.length / ENDURANCE_CIRCUITS.length) * 100,
   );
@@ -159,7 +160,7 @@ export function ProgressView({ state, isMobile = false, onResetProgress }: Progr
         <div className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
           <div className="text-xs text-neutral-500 dark:text-neutral-400">Skills</div>
           <div className="font-display font-mono-num mt-1 text-3xl font-black leading-none text-neutral-950 dark:text-white">
-            {state.masteredStepIds.length}/{totalSkillSteps}
+            {countMasteredSteps(state.masteredStepIds)}/{totalSkillSteps}
           </div>
           <div className="mt-1 font-mono-num text-[11px] text-neutral-500 dark:text-neutral-400">
             {skillPct}% done

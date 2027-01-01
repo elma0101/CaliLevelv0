@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   CheckCircle2,
@@ -15,16 +16,24 @@ import {
   SKILL_ROADMAPS,
   WEIGHTED_PROGRAMS,
   buildCircuitWorkout,
+  buildStepWorkout,
   computeEstimated1Rm,
   getAdded1Rm,
   getBestPr,
+  leftOutToday,
 } from '../data/calilevelData';
 import { AppState, LiftId, PathKey, SkillId, WorkoutPlan } from '../types';
 import { MediaFrame } from './MediaFrame';
+import { RoadmapGuideCard, StepContent } from './RoadmapContent';
+
+/** The element of the mobile layout that the step sheet covers. */
+export const MOBILE_APP_ID = 'mobile-app';
 
 interface PathsViewProps {
   state: AppState;
   isMobile?: boolean;
+  /** Inside the phone frame of a wide screen. */
+  contained?: boolean;
   activePath: PathKey;
   onChangePath: (path: PathKey) => void;
   onToggleSkillStep: (stepId: string) => void;
@@ -37,6 +46,7 @@ interface PathsViewProps {
 export function PathsView({
   state,
   isMobile = false,
+  contained = false,
   activePath,
   onChangePath,
   onToggleSkillStep,
@@ -50,6 +60,11 @@ export function PathsView({
     SKILL_ROADMAPS.find((r) => r.id === selectedSkillId) ?? SKILL_ROADMAPS[0];
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const [mobileStepSheetOpen, setMobileStepSheetOpen] = useState(false);
+
+  // The notice about a failed save is behind the sheet.
+  useEffect(() => {
+    if (saveFailed) setMobileStepSheetOpen(false);
+  }, [saveFailed]);
 
   const defaultActiveStep =
     activeRoadmap.steps.find((s) => !state.masteredStepIds.includes(s.id)) ??
@@ -81,28 +96,7 @@ export function PathsView({
 
   const startSingleSkillStep = () => {
     setMobileStepSheetOpen(false);
-    const plan: WorkoutPlan = {
-      id: `step-${activeStep.id}`,
-      title: activeStep.title,
-      subtitle: `${activeRoadmap.name} · Step ${activeStep.order} of ${activeRoadmap.steps.length}`,
-      focus: 'skills',
-      estimatedMin: 18,
-      xpReward: 70,
-      exercises: [
-        {
-          id: `ex-${activeStep.id}`,
-          name: activeStep.title,
-          path: 'skills',
-          kind: activeStep.kind,
-          sets: activeStep.sets,
-          targetValue: activeStep.targetValue,
-          restSec: activeStep.restSec,
-          cue: activeStep.cue,
-          skillStepId: activeStep.id,
-        },
-      ],
-    };
-    onStartWorkout(plan);
+    onStartWorkout(buildStepWorkout(activeRoadmap, activeStep, state.sessions));
   };
 
   const startWeightedBlock = (scheme: 'strength' | 'volume' | 'peak') => {
@@ -337,7 +331,7 @@ export function PathsView({
                           </div>
                           <div className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
                             {mastered ? 'Mastered' : isNextTarget ? 'Current step' : `Step ${step.order}`}{' '}
-                            · {step.equipment}
+                            · {'exercises' in step ? step.exercises.map((ex) => ex.name).join(', ') : step.equipment}
                           </div>
                         </div>
                       </div>
@@ -349,6 +343,7 @@ export function PathsView({
                   );
                 })}
               </div>
+              {activeRoadmap.guide && <RoadmapGuideCard guide={activeRoadmap.guide} />}
             </div>
 
             {/* Desktop Inline Detail Panel */}
@@ -362,35 +357,45 @@ export function PathsView({
                   {activeStep.title}
                 </h3>
 
-                <dl className="mt-4 grid grid-cols-2 gap-3 border-y border-neutral-200 py-4 text-sm dark:border-neutral-800">
-                  <div>
-                    <dt className="text-xs text-neutral-500 dark:text-neutral-400">Target work</dt>
-                    <dd className="font-mono-num mt-0.5 font-bold text-neutral-950 dark:text-white">
-                      {activeStep.target}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-neutral-500 dark:text-neutral-400">Rest timer</dt>
-                    <dd className="font-mono-num mt-0.5 font-bold text-neutral-950 dark:text-white">
-                      {activeStep.restSec} sec
-                    </dd>
-                  </div>
-                </dl>
+                {'exercises' in activeStep ? (
+                  <StepContent
+                    step={activeStep}
+                    guide={activeRoadmap.guide}
+                    leftOut={leftOutToday(activeStep, state.sessions)}
+                  />
+                ) : (
+                  <>
+                    <dl className="mt-4 grid grid-cols-2 gap-3 border-y border-neutral-200 py-4 text-sm dark:border-neutral-800">
+                      <div>
+                        <dt className="text-xs text-neutral-500 dark:text-neutral-400">Target work</dt>
+                        <dd className="font-mono-num mt-0.5 font-bold text-neutral-950 dark:text-white">
+                          {activeStep.target}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-neutral-500 dark:text-neutral-400">Rest timer</dt>
+                        <dd className="font-mono-num mt-0.5 font-bold text-neutral-950 dark:text-white">
+                          {activeStep.restSec} sec
+                        </dd>
+                      </div>
+                    </dl>
 
-                <div className="mt-4 space-y-3 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-                  <p>
-                    <strong className="font-semibold text-neutral-950 dark:text-white">
-                      Unlock standard:{' '}
-                    </strong>
-                    {activeStep.unlockCriteria}
-                  </p>
-                  <p>
-                    <strong className="font-semibold text-neutral-950 dark:text-white">
-                      Bar cue:{' '}
-                    </strong>
-                    {activeStep.cue}
-                  </p>
-                </div>
+                    <div className="mt-4 space-y-3 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+                      <p>
+                        <strong className="font-semibold text-neutral-950 dark:text-white">
+                          Unlock standard:{' '}
+                        </strong>
+                        {activeStep.unlockCriteria}
+                      </p>
+                      <p>
+                        <strong className="font-semibold text-neutral-950 dark:text-white">
+                          Bar cue:{' '}
+                        </strong>
+                        {activeStep.cue}
+                      </p>
+                    </div>
+                  </>
+                )}
 
                 <div className="mt-6 flex flex-col gap-2.5">
                   <button
@@ -415,9 +420,9 @@ export function PathsView({
           </div>
 
           {/* Mobile Step Detail Bottom Sheet */}
-          {isMobile && mobileStepSheetOpen && (
+          {isMobile && mobileStepSheetOpen && createPortal(
             <div
-              className="absolute inset-0 z-40 flex items-end bg-black/55 backdrop-blur-[2px]"
+              className={`${contained ? 'absolute' : 'fixed'} inset-0 z-40 flex items-end bg-black/55 backdrop-blur-[2px]`}
               onClick={() => setMobileStepSheetOpen(false)}
             >
               <div
@@ -444,31 +449,41 @@ export function PathsView({
                   </button>
                 </div>
 
-                <dl className="mt-4 grid grid-cols-2 gap-3 border-y border-neutral-200 py-3 text-xs dark:border-neutral-800">
-                  <div>
-                    <dt className="text-neutral-500 dark:text-neutral-400">Target work</dt>
-                    <dd className="font-mono-num mt-0.5 text-sm font-bold">{activeStep.target}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-neutral-500 dark:text-neutral-400">Rest timer</dt>
-                    <dd className="font-mono-num mt-0.5 text-sm font-bold">{activeStep.restSec}s</dd>
-                  </div>
-                </dl>
+                {'exercises' in activeStep ? (
+                  <StepContent
+                    step={activeStep}
+                    guide={activeRoadmap.guide}
+                    leftOut={leftOutToday(activeStep, state.sessions)}
+                  />
+                ) : (
+                  <>
+                    <dl className="mt-4 grid grid-cols-2 gap-3 border-y border-neutral-200 py-3 text-xs dark:border-neutral-800">
+                      <div>
+                        <dt className="text-neutral-500 dark:text-neutral-400">Target work</dt>
+                        <dd className="font-mono-num mt-0.5 text-sm font-bold">{activeStep.target}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-neutral-500 dark:text-neutral-400">Rest timer</dt>
+                        <dd className="font-mono-num mt-0.5 text-sm font-bold">{activeStep.restSec}s</dd>
+                      </div>
+                    </dl>
 
-                <div className="mt-4 space-y-2.5 text-sm leading-snug text-neutral-700 dark:text-neutral-300">
-                  <p>
-                    <strong className="font-semibold text-neutral-950 dark:text-white">
-                      Unlock:{' '}
-                    </strong>
-                    {activeStep.unlockCriteria}
-                  </p>
-                  <p>
-                    <strong className="font-semibold text-neutral-950 dark:text-white">
-                      Cue:{' '}
-                    </strong>
-                    {activeStep.cue}
-                  </p>
-                </div>
+                    <div className="mt-4 space-y-2.5 text-sm leading-snug text-neutral-700 dark:text-neutral-300">
+                      <p>
+                        <strong className="font-semibold text-neutral-950 dark:text-white">
+                          Unlock:{' '}
+                        </strong>
+                        {activeStep.unlockCriteria}
+                      </p>
+                      <p>
+                        <strong className="font-semibold text-neutral-950 dark:text-white">
+                          Cue:{' '}
+                        </strong>
+                        {activeStep.cue}
+                      </p>
+                    </div>
+                  </>
+                )}
 
                 <div className="mt-5 flex flex-col gap-2">
                   <button
@@ -489,7 +504,8 @@ export function PathsView({
                   </button>
                 </div>
               </div>
-            </div>
+            </div>,
+            document.getElementById(MOBILE_APP_ID)!,
           )}
         </div>
       )}
