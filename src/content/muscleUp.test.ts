@@ -72,7 +72,7 @@ test('the plans of today use the current step', () => {
   const skills = names(generateTodayWorkout(state, 'skills').exercises);
   assert.deepEqual([skills.slice(0, 2), skills.slice(3, 6), skills.at(-1)], [['Scapular pull-up', 'Wrist rocks'], ['Strict pull-up', 'Parallel-bar dip', 'Hollow body hold'], 'Band external rotation']);
   const balanced = generateTodayWorkout({ ...state, masteredStepIds: ['muscle-up/base'] }, 'balanced').exercises;
-  assert.deepEqual([balanced.length, balanced[0]!.name], [5, 'Explosive pull-up']);
+  assert.deepEqual([balanced.length, balanced[0]!.name], [4, 'Explosive pull-up']);
   for (const focus of ['skills', 'balanced', 'weighted', 'endurance'] as const) {
     const ids = generateTodayWorkout(state, focus).exercises.map(({ id }) => id);
     assert.equal(new Set(ids).size, ids.length, focus);

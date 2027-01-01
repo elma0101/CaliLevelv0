@@ -123,6 +123,10 @@ function stepExercise(amount: Amount, restSec: number, skillStepId?: string): St
   };
 }
 
+export function easierVersion(exerciseId: string): string {
+  return exerciseTexts[exerciseId].easier;
+}
+
 /** The timer ends at the shortest rest. "+15s" makes it longer. */
 const hardSetRest = content.roadmap.restBetweenHardSetsSeconds[0];
 

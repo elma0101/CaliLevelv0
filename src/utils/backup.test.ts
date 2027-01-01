@@ -78,6 +78,7 @@ test('a file that is not a good backup is refused', () => {
     { sessions: [{ ...session, timestamp: '1' }] },
     { sessions: [{ ...session, date: '2027-13-45' }] },
     { sessions: [{ ...session, exercises: [{ name: 'x' }] }] },
+    { sessions: [{ ...session, exercises: [{ ...session.exercises[0]!, target: { lift: 'dip' } }] }] },
     { weightedPrs: [{ ...pr('a'), lift: 'squat' }] },
     { masteredStepIds: [1] },
     { challenges: [{}] },

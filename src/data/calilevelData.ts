@@ -1,3 +1,5 @@
+import { cannotDo, isPullUp, withEasier } from './easier';
+import { getWorkingLoad } from './workingLoad';
 import {
   AppState,
   AthleteProfile,
@@ -511,7 +513,23 @@ export function getFocus(state: AppState): FocusMode {
 }
 
 export function generateTodayWorkout(state: AppState, focus: FocusMode): WorkoutPlan {
-  const { profile, masteredStepIds, completedCircuitIds, weightedPrs, sessions } = state;
+  return withEasier(planToday(state, focus), state.profile);
+}
+
+const LIFTS = {
+  pullup: { name: 'Pull-Up', weighted: 'Weighted Pull-Up' },
+  dip: { name: 'Parallel Dip', weighted: 'Weighted Parallel Dip' },
+};
+
+/** With a load only for who trains with weights and can do it without. */
+function liftExercise(state: AppState, lift: LiftId, rest: Pick<WorkoutExercise, 'id' | 'sets' | 'targetValue' | 'restSec' | 'cue'>): WorkoutExercise {
+  const { name, weighted } = LIFTS[lift];
+  if (!trainsWithWeights(state) || cannotDo(state.profile, lift)) return { ...rest, name, path: 'skills', kind: 'reps' };
+  return { ...rest, name: weighted, path: 'weighted', kind: 'weighted', lift, targetLoadKg: getWorkingLoad(state, lift, rest.targetValue, 0.78) };
+}
+
+function planToday(state: AppState, focus: FocusMode): WorkoutPlan {
+  const { profile, masteredStepIds, completedCircuitIds, sessions } = state;
   const muStep = getNextStepForSkill(SKILL_ROADMAPS[0], masteredStepIds);
   const hsStep = getNextStepForSkill(SKILL_ROADMAPS[1], masteredStepIds);
   const flStep = getNextStepForSkill(SKILL_ROADMAPS[2], masteredStepIds);
@@ -524,11 +542,6 @@ export function generateTodayWorkout(state: AppState, focus: FocusMode): Workout
   const nextCircuit =
     ENDURANCE_CIRCUITS.find((c) => !completedCircuitIds.includes(c.id)) ??
     ENDURANCE_CIRCUITS[Math.min(ENDURANCE_CIRCUITS.length - 1, Math.floor(profile.level / 2))];
-
-  const bestPull = getBestPr(weightedPrs, 'pullup', profile.bodyweightKg);
-  const bestDip = getBestPr(weightedPrs, 'dip', profile.bodyweightKg);
-  const workingPullLoad = Math.max(5, Math.round(((bestPull.est1RmAdded || 15) * 0.78) / 2.5) * 2.5);
-  const workingDipLoad = Math.max(10, Math.round(((bestDip.est1RmAdded || 25) * 0.78) / 2.5) * 2.5);
 
   if (focus === 'skills') {
     const exercises: WorkoutExercise[] = [
@@ -555,37 +568,14 @@ export function generateTodayWorkout(state: AppState, focus: FocusMode): Workout
 
   if (focus === 'weighted') {
     const exercises: WorkoutExercise[] = [
-      {
-        id: 't-wp',
-        name: 'Weighted Pull-Up',
-        path: 'weighted',
-        kind: 'weighted',
-        sets: 5,
-        targetValue: 5,
-        targetLoadKg: workingPullLoad,
-        restSec: 180,
-        cue: 'Dead hang pause, explode smoothly until chin clears steel.',
-      },
-      {
-        id: 't-wd',
-        name: 'Weighted Parallel Dip',
-        path: 'weighted',
-        kind: 'weighted',
-        sets: 5,
-        targetValue: 5,
-        targetLoadKg: workingDipLoad,
-        restSec: 180,
-        cue: 'Control descent to 90°+, drive hard to locked elbows.',
-      },
+      liftExercise(state, 'pullup', { id: 't-wp', sets: 5, targetValue: 5, restSec: 180, cue: 'Dead hang pause, explode smoothly until chin clears steel.' }),
+      liftExercise(state, 'dip', { id: 't-wd', sets: 5, targetValue: 5, restSec: 180, cue: 'Control descent to 90°+, drive hard to locked elbows.' }),
       { ...fl, id: 't-acc-fl', sets: 3, restSec: 90 },
     ];
     return {
       id: `plan-weighted-${profile.level}`,
       title: 'Heavy Iron & Steel',
-      subtitle:
-        bestPull.reps > 0 && bestDip.reps > 0
-          ? `5×5 working sets calibrated from your +${Math.round(bestPull.est1RmAdded || 15)}kg / +${Math.round(bestDip.est1RmAdded || 25)}kg maxes.`
-          : '5×5 working sets. The loads are not from your own records yet: log a pull-up and a dip in Paths.',
+      subtitle: '5×5 working sets. Do every rep, and the load goes up next time.',
       focus,
       estimatedMin: 42,
       xpReward: 120,
@@ -595,31 +585,14 @@ export function generateTodayWorkout(state: AppState, focus: FocusMode): Workout
 
   // Balanced default session combining all three pillars. Without weights: the same sets, with no load.
   const weights = trainsWithWeights(state);
+  // Only the first exercise of the step: this session also has pull-ups and dips.
+  const first = mu.slice(0, 1);
+  const pullUp = liftExercise(state, 'pullup', { id: 't-bal-wp', sets: 4, targetValue: 5, restSec: 150, cue: 'Strict full range. Keep ribs down and legs stacked.' });
   const exercises: WorkoutExercise[] = [
-    // Only the first exercise of the step: this session also has pull-ups and dips.
-    ...mu.slice(0, 1),
-    {
-      id: 't-bal-wp',
-      name: weights ? 'Weighted Pull-Up' : 'Pull-Up',
-      path: weights ? 'weighted' : 'skills',
-      kind: weights ? 'weighted' : 'reps',
-      sets: 4,
-      targetValue: 5,
-      targetLoadKg: weights ? workingPullLoad : undefined,
-      restSec: 150,
-      cue: 'Strict full range. Keep ribs down and legs stacked.',
-    },
-    {
-      id: 't-bal-wd',
-      name: weights ? 'Weighted Parallel Dip' : 'Parallel Dip',
-      path: weights ? 'weighted' : 'skills',
-      kind: weights ? 'weighted' : 'reps',
-      sets: 4,
-      targetValue: 6,
-      targetLoadKg: weights ? workingDipLoad : undefined,
-      restSec: 135,
-      cue: 'Crisp bottom control; no shoulder shrug at lockout.',
-    },
+    ...first,
+    // No pull-ups without a load after the pull-ups of the step.
+    ...(pullUp.lift || !isPullUp(first[0]) ? [pullUp] : []),
+    liftExercise(state, 'dip', { id: 't-bal-wd', sets: 4, targetValue: 6, restSec: 135, cue: 'Crisp bottom control; no shoulder shrug at lockout.' }),
     { ...hs, id: 't-bal-hs', sets: 3, restSec: 75 },
     {
       id: 't-bal-fin',

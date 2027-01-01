@@ -1,6 +1,16 @@
 import { AlertTriangle, ChevronDown } from 'lucide-react';
 import { ContentStep, RoadmapGuide, StepExercise } from '../types';
 
+export function EasierNote({ text }: { text?: string }) {
+  if (!text) return null;
+  return (
+    <p className="mt-2 rounded-xl border border-[#0D6E4C] px-3 py-2 text-sm leading-snug text-neutral-950 dark:border-[#34D399] dark:text-white">
+      <strong className="font-semibold">Do the easier version: </strong>
+      {text}
+    </p>
+  );
+}
+
 export function SafetyNotes({ items }: { items?: string[] }) {
   if (!items?.length) return null;
   return (

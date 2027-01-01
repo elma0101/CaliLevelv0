@@ -25,9 +25,18 @@ import {
 import { AppState, LiftId, PathKey, SkillId, WorkoutPlan } from '../types';
 import { MediaFrame } from './MediaFrame';
 import { RoadmapGuideCard, StepContent } from './RoadmapContent';
+import { withEasier } from '../data/easier';
+import { FIRST_LOAD_KG, getWorkingLoad } from '../data/workingLoad';
 import { useBack } from '../utils/native';
 
 /** The element of the mobile layout that the step sheet covers. */
+/** `pct`: the part of a one-rep maximum, when the load comes from a record. */
+const SCHEMES = {
+  strength: { label: 'Strength 5×5', pct: 0.78, sets: 5, reps: 5, rest: 180 },
+  volume: { label: 'Volume 4×8', pct: 0.65, sets: 4, reps: 8, rest: 120 },
+  peak: { label: 'Peak 4×3', pct: 0.86, sets: 4, reps: 3, rest: 210 },
+};
+
 export const MOBILE_APP_ID = 'mobile-app';
 
 interface PathsViewProps {
@@ -76,7 +85,7 @@ export function PathsView({
     activeRoadmap.steps.find((s) => s.id === selectedStepId) ?? defaultActiveStep;
 
   const [activeLift, setActiveLift] = useState<LiftId>('pullup');
-  const [calcLoadKg, setCalcLoadKg] = useState<number>(20);
+  const [calcLoadKg, setCalcLoadKg] = useState<number>(FIRST_LOAD_KG);
   const [calcReps, setCalcReps] = useState<number>(5);
   const [prSavedNotice, setPrSavedNotice] = useState<string | null>(null);
 
@@ -99,24 +108,19 @@ export function PathsView({
 
   const startSingleSkillStep = () => {
     setMobileStepSheetOpen(false);
-    onStartWorkout(buildStepWorkout(activeRoadmap, activeStep, state.sessions));
+    onStartWorkout(withEasier(buildStepWorkout(activeRoadmap, activeStep, state.sessions), state.profile));
   };
 
-  const startWeightedBlock = (scheme: 'strength' | 'volume' | 'peak') => {
-    const baseMax = bestLiftPr.est1RmAdded || (activeLift === 'pullup' ? 20 : 30);
-    const config =
-      scheme === 'strength'
-        ? { label: 'Strength 5×5', pct: 0.78, sets: 5, reps: 5, rest: 180 }
-        : scheme === 'volume'
-          ? { label: 'Volume 4×8', pct: 0.65, sets: 4, reps: 8, rest: 120 }
-          : { label: 'Peak 4×3', pct: 0.86, sets: 4, reps: 3, rest: 210 };
-    const workingLoad = Math.max(2.5, Math.round((baseMax * config.pct) / 2.5) * 2.5);
+  const schemeLoad = (scheme: keyof typeof SCHEMES) => getWorkingLoad(state, activeLift, SCHEMES[scheme].reps, SCHEMES[scheme].pct);
+
+  const startWeightedBlock = (scheme: keyof typeof SCHEMES) => {
+    const config = SCHEMES[scheme];
     const liftName = WEIGHTED_PROGRAMS[activeLift].name;
 
     onStartWorkout({
       id: `weighted-${activeLift}-${scheme}`,
       title: `${liftName} · ${config.label}`,
-      subtitle: `Working belt load calibrated from your +${bestLiftPr.est1RmAdded}kg estimated 1RM.`,
+      subtitle: 'Do every rep, and the load goes up next time.',
       focus: 'weighted',
       estimatedMin: scheme === 'volume' ? 22 : 28,
       xpReward: 95,
@@ -128,7 +132,8 @@ export function PathsView({
           kind: 'weighted',
           sets: config.sets,
           targetValue: config.reps,
-          targetLoadKg: workingLoad,
+          lift: activeLift,
+          targetLoadKg: schemeLoad(scheme),
           restSec: config.rest,
           cue:
             activeLift === 'pullup'
@@ -139,26 +144,12 @@ export function PathsView({
     });
   };
 
-  const workingTable = [
-    {
-      key: 'strength' as const,
-      title: 'Strength 5×5',
-      load: Math.max(2.5, Math.round(((bestLiftPr.est1RmAdded || 20) * 0.78) / 2.5) * 2.5),
-      rest: '3 min rest',
-    },
-    {
-      key: 'volume' as const,
-      title: 'Volume 4×8',
-      load: Math.max(2.5, Math.round(((bestLiftPr.est1RmAdded || 20) * 0.65) / 2.5) * 2.5),
-      rest: '2 min rest',
-    },
-    {
-      key: 'peak' as const,
-      title: 'Peak 4×3',
-      load: Math.max(2.5, Math.round(((bestLiftPr.est1RmAdded || 20) * 0.86) / 2.5) * 2.5),
-      rest: '3.5 min rest',
-    },
-  ];
+  const workingTable = (Object.keys(SCHEMES) as (keyof typeof SCHEMES)[]).map((key) => ({
+    key,
+    title: SCHEMES[key].label,
+    load: schemeLoad(key),
+    rest: `${SCHEMES[key].rest / 60} min rest`,
+  }));
 
   return (
     <div className={`animate-view-in ${isMobile ? 'space-y-5 pb-6' : 'space-y-6 pb-8'}`}>
@@ -597,7 +588,7 @@ export function PathsView({
 
                   <div className="mt-3.5 flex items-center gap-2">
                     <button
-                      onClick={() => onStartWorkout(buildCircuitWorkout(circuit))}
+                      onClick={() => onStartWorkout(withEasier(buildCircuitWorkout(circuit), state.profile))}
                       className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#0D6E4C] px-4 text-sm font-bold text-white active:scale-[0.98]"
                     >
                       <Play className="h-4 w-4 fill-current" />
@@ -630,7 +621,7 @@ export function PathsView({
                   key={lift}
                   onClick={() => {
                     setActiveLift(lift);
-                    setCalcLoadKg(Math.max(5, Math.round(pr.addedKg || (lift === 'pullup' ? 15 : 25))));
+                    setCalcLoadKg(Math.max(FIRST_LOAD_KG, Math.round(pr.addedKg)));
                   }}
                   className={`rounded-2xl border p-3.5 text-left transition-all ${
                     selected

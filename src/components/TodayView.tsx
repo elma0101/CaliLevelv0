@@ -22,7 +22,7 @@ import {
 } from '../data/calilevelData';
 import { AppState, FocusMode, PathKey, TabKey, WorkoutPlan } from '../types';
 import { MediaFrame } from './MediaFrame';
-import { SafetyNotes } from './RoadmapContent';
+import { EasierNote, SafetyNotes } from './RoadmapContent';
 
 interface TodayViewProps {
   state: AppState;
@@ -344,6 +344,7 @@ export function TodayView({
                       </span>
                       {ex.cue}
                       {ex.amount && <p className="mt-1">{ex.amount}</p>}
+                      <EasierNote text={ex.easier} />
                       <SafetyNotes items={ex.safety} />
                     </div>
                   )}
@@ -603,6 +604,7 @@ export function TodayView({
                         </span>
                         {ex.cue}
                         {ex.amount && <p className="mt-1">{ex.amount}</p>}
+                        <EasierNote text={ex.easier} />
                         <SafetyNotes items={ex.safety} />
                       </div>
                     )}
