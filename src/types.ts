@@ -136,6 +136,18 @@ export interface SetRecord {
   loadKg?: number;
 }
 
+/** A workout that is not finished. It is saved after every set. */
+export interface WorkoutProgress {
+  id: string;
+  plan: WorkoutPlan;
+  records: SetRecord[][];
+  /** The next set. */
+  exIndex: number;
+  setIndex: number;
+  elapsedSec: number;
+  savedAt: number;
+}
+
 export interface CompletedSession {
   id: string;
   date: string; // YYYY-MM-DD

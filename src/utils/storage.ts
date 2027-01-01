@@ -1,7 +1,10 @@
 import { createInitialState } from '../data/calilevelData';
-import { AppState } from '../types';
+import { AppState, WorkoutProgress } from '../types';
+import { parseProgress } from './workout';
 
 export const STORAGE_KEY = 'calilevel_state_v1';
+/** The workout that is not finished, apart from the rest: it is saved after every set. */
+export const WORKOUT_KEY = 'calilevel_workout_v1';
 /** With a number behind it: saved data that was damaged. A copy is never replaced. */
 export const COPY_KEY = `${STORAGE_KEY}_damaged`;
 
@@ -11,20 +14,22 @@ export const COPY_KEY = `${STORAGE_KEY}_damaged`;
  */
 export type LoadResult =
   | { status: 'unread' }
-  | { status: 'ready'; state: AppState; damaged: boolean };
+  | { status: 'ready'; state: AppState; damaged: boolean; unfinished: WorkoutProgress | null };
 
 const LISTS = ['masteredStepIds', 'completedCircuitIds', 'weightedPrs', 'sessions', 'challenges'] as const;
 
 export function loadAppState(): LoadResult {
   if (typeof window === 'undefined') {
-    return { status: 'ready', state: createInitialState(), damaged: false };
+    return { status: 'ready', state: createInitialState(), damaged: false, unfinished: null };
   }
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === null) return { status: 'ready', state: createInitialState(), damaged: false };
-    const { state, damaged } = parseState(raw);
-    if (damaged) keepCopy(raw);
-    return { status: 'ready', state, damaged };
+    const { state, damaged } = raw === null ? { state: createInitialState(), damaged: false } : parseState(raw);
+    if (raw !== null && damaged) keepCopy(raw);
+    const unfinished = loadWorkout();
+    // It is in the history already, when the app was closed just before it was removed.
+    const finished = state.sessions.some((session) => session?.id === unfinished?.id);
+    return { status: 'ready', state, damaged, unfinished: finished ? null : unfinished };
   } catch (error) {
     // Reading failed, or the copy could not be saved.
     console.error(error);
@@ -41,6 +46,37 @@ export function saveAppState(state: AppState): boolean {
   } catch (error) {
     console.error(error);
     return false;
+  }
+}
+
+/** Null when there is none, or when it cannot be used. Fails when it cannot be read. */
+function loadWorkout(): WorkoutProgress | null {
+  const raw = window.localStorage.getItem(WORKOUT_KEY);
+  if (raw === null) return null;
+  try {
+    return parseProgress(JSON.parse(raw));
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+/** False when it was not saved. */
+export function saveWorkout(progress: WorkoutProgress): boolean {
+  try {
+    window.localStorage.setItem(WORKOUT_KEY, JSON.stringify(progress));
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
+}
+
+export function clearWorkout(): void {
+  try {
+    window.localStorage.removeItem(WORKOUT_KEY);
+  } catch (error) {
+    console.error(error);
   }
 }
 

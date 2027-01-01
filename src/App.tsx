@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -16,6 +16,7 @@ import { MOBILE_APP_ID, PathsView } from './components/PathsView';
 import { ProgressView } from './components/ProgressView';
 import { DamagedDataNotice, SaveFailedNotice, UnreadDataScreen } from './components/StorageNotices';
 import { TodayView } from './components/TodayView';
+import { UnfinishedWorkoutScreen } from './components/UnfinishedWorkoutScreen';
 import { WorkoutPlayer } from './components/WorkoutPlayer';
 import {
   calculateCalibration,
@@ -35,8 +36,10 @@ import {
   PathKey,
   TabKey,
   WorkoutPlan,
+  WorkoutProgress,
 } from './types';
-import { loadAppState, saveAppState } from './utils/storage';
+import { clearWorkout, loadAppState, saveAppState, saveWorkout } from './utils/storage';
+import { buildSession } from './utils/workout';
 
 const NAV_ITEMS: { key: TabKey; label: string; icon: typeof Activity }[] = [
   { key: 'today', label: 'Today', icon: Activity },
@@ -60,16 +63,26 @@ export default function App() {
       />
     );
   }
-  return <LoadedApp initialState={loaded.state} damaged={loaded.damaged} />;
+  return <LoadedApp initialState={loaded.state} damaged={loaded.damaged} initialUnfinished={loaded.unfinished} />;
 }
 
-function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged: boolean }) {
+interface LoadedAppProps {
+  initialState: AppState;
+  damaged: boolean;
+  initialUnfinished: WorkoutProgress | null;
+}
+
+function LoadedApp({ initialState, damaged, initialUnfinished }: LoadedAppProps) {
   const [state, setState] = useState<AppState>(initialState);
   const [showDamaged, setShowDamaged] = useState(damaged);
   const [saveFailed, setSaveFailed] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('today');
   const [activePath, setActivePath] = useState<PathKey>('skills');
   const [activeWorkout, setActiveWorkout] = useState<WorkoutPlan | null>(null);
+  const [unfinished, setUnfinished] = useState(initialUnfinished);
+  // The running workout. Not null: it is not in the history yet, so its saved copy must stay.
+  const progressRef = useRef(initialUnfinished);
+  const [progressFailed, setProgressFailed] = useState(false);
   const [showCalibration, setShowCalibration] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -100,10 +113,17 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
     }
   }, [state.theme]);
 
+  const persist = (next: AppState): boolean => {
+    const saved = saveAppState(next);
+    setSaveFailed(!saved);
+    if (saved && !progressRef.current) clearWorkout();
+    return saved;
+  };
+
   // Opening the app saves nothing: only a change does.
   // A layout effect, so that a message of success is never seen when the save failed.
   useLayoutEffect(() => {
-    if (state !== initialState) setSaveFailed(!saveAppState(state));
+    if (state !== initialState) persist(state);
   }, [state, initialState]);
 
   const showToast = (message: string) => {
@@ -114,9 +134,7 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
   };
 
   const handleRetrySave = () => {
-    const saved = saveAppState(state);
-    setSaveFailed(!saved);
-    if (saved) showToast('Everything is saved');
+    if (persist(state)) showToast('Everything is saved');
   };
 
   const levelInfo = computeLevelFromXp(state.profile.xp);
@@ -205,8 +223,26 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
     showToast(`PR logged · +${addedKg}kg × ${reps}`);
   };
 
+  const handleStartWorkout = (plan: WorkoutPlan) => {
+    progressRef.current = null;
+    setProgressFailed(false);
+    setActiveWorkout(plan);
+  };
+
+  const handleProgress = (progress: WorkoutProgress) => {
+    progressRef.current = progress;
+    setProgressFailed(!saveWorkout(progress));
+  };
+
+  const handleCancelWorkout = () => {
+    progressRef.current = null;
+    clearWorkout();
+    setActiveWorkout(null);
+  };
+
   /** At the last set, before the summary: closing the app there must not lose the workout. */
   const handleCompleteWorkout = (session: CompletedSession) => {
+    progressRef.current = null;
     setState((prev) => {
       const nextXp = prev.profile.xp + session.xpEarned;
       const nextLevel = computeLevelFromXp(nextXp).level;
@@ -295,7 +331,7 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
 
   const quickStartWorkout = () => {
     const plan = generateTodayWorkout(state, state.profile.focus);
-    setActiveWorkout(plan);
+    handleStartWorkout(plan);
   };
 
   const renderActiveContent = (mobile: boolean) => {
@@ -305,7 +341,7 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
           state={state}
           isMobile={mobile}
           onSetFocus={handleSetFocus}
-          onStartWorkout={(plan) => setActiveWorkout(plan)}
+          onStartWorkout={handleStartWorkout}
           onOpenCalibration={() => setShowCalibration(true)}
           onJumpToPath={handleJumpToPath}
           onNavigateTab={setActiveTab}
@@ -324,7 +360,7 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
           contained={showMobileFrame}
           onLogWeightedPr={handleLogWeightedPr}
           saveFailed={saveFailed}
-          onStartWorkout={(plan) => setActiveWorkout(plan)}
+          onStartWorkout={handleStartWorkout}
         />
       );
     }
@@ -347,6 +383,28 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
       />
     );
   };
+
+  if (unfinished) {
+    return (
+      <UnfinishedWorkoutScreen
+        workout={unfinished}
+        onContinue={() => {
+          setActiveWorkout(unfinished.plan);
+          setUnfinished(null);
+        }}
+        onSave={() => {
+          const session = buildSession(unfinished);
+          handleCompleteWorkout(session);
+          handleFinishWorkout(session);
+          setUnfinished(null);
+        }}
+        onDelete={() => {
+          handleCancelWorkout();
+          setUnfinished(null);
+        }}
+      />
+    );
+  }
 
   const damagedNotice = showDamaged ? (
     <DamagedDataNotice onClose={() => setShowDamaged(false)} />
@@ -490,12 +548,15 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
         {activeWorkout && (
           <WorkoutPlayer
             plan={activeWorkout}
+            progress={progressRef.current}
+            onProgress={handleProgress}
+            progressFailed={progressFailed}
             contained={showMobileFrame}
             soundEnabled={state.soundEnabled}
             onToggleSound={() =>
               setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
             }
-            onCancel={() => setActiveWorkout(null)}
+            onCancel={handleCancelWorkout}
             saveFailedNotice={saveFailedNotice}
             onComplete={handleCompleteWorkout}
             onFinish={handleFinishWorkout}
@@ -626,11 +687,14 @@ function LoadedApp({ initialState, damaged }: { initialState: AppState; damaged:
       {activeWorkout && (
         <WorkoutPlayer
           plan={activeWorkout}
+          progress={progressRef.current}
+          onProgress={handleProgress}
+          progressFailed={progressFailed}
           soundEnabled={state.soundEnabled}
           onToggleSound={() =>
             setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
           }
-          onCancel={() => setActiveWorkout(null)}
+          onCancel={handleCancelWorkout}
           saveFailedNotice={saveFailedNotice}
           onComplete={handleCompleteWorkout}
           onFinish={handleFinishWorkout}

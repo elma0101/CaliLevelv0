@@ -21,6 +21,8 @@ export function MediaFrame({
   children,
 }: MediaFrameProps) {
   const [failed, setFailed] = useState(false);
+  // Behind the text, which gives the frame its height. In the flow, it would push the text out.
+  const behind = children ? 'absolute inset-0' : '';
 
   return (
     <div
@@ -32,10 +34,12 @@ export function MediaFrame({
           alt={alt}
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
-          className={`h-full w-full ${imgClassName}`}
+          className={`h-full w-full ${behind} ${imgClassName}`}
         />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-neutral-800 to-neutral-950 p-6 text-center text-white/80">
+        <div
+          className={`flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-neutral-800 to-neutral-950 p-6 text-center text-white/80 ${behind}`}
+        >
           <Dumbbell className="mb-2 h-8 w-8 text-white/60" />
           <span className="font-display text-xl font-bold tracking-wide">{fallbackLabel}</span>
         </div>
