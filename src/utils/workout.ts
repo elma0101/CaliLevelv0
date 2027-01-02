@@ -10,7 +10,7 @@ export function countCompletedSets(records: SetRecord[][]): number {
 /** Older versions saved a workout when every exercise was skipped. It stays in the history, and does not count. */
 export const notEmpty = (sessions: CompletedSession[]): CompletedSession[] => sessions.filter((session) => session.totalSetsCompleted > 0);
 
-function doneSet(ex: WorkoutExercise, { value, loadKg, doneAt }: SetRecord, bodyweightKg?: number): DoneSet {
+function doneSet(ex: WorkoutExercise, { value, loadKg, doneAt, confirmed }: SetRecord, bodyweightKg?: number): DoneSet {
   const unit = ex.kind === 'hold' ? 'seconds' : 'reps';
   const weighted = ex.kind === 'weighted';
   return {
@@ -18,7 +18,7 @@ function doneSet(ex: WorkoutExercise, { value, loadKg, doneAt }: SetRecord, body
     name: ex.name,
     ...(ex.easier !== undefined && { easier: true }),
     [unit]: value,
-    ...(ex.kind === 'hold' && { assumed: true }),
+    ...(ex.kind === 'hold' && !confirmed && { assumed: true }),
     ...(weighted && { addedKg: loadKg ?? 0 }),
     ...(bodyweightKg !== undefined && { bodyweightKg }),
     planned: {
@@ -32,7 +32,7 @@ function doneSet(ex: WorkoutExercise, { value, loadKg, doneAt }: SetRecord, body
 }
 
 /** What goes to the history. The id belongs to the workout, so it can never be there twice. No `bodyweightKg` when nobody entered it. */
-export function buildSession({ id, date, plan, records, elapsedSec, savedAt }: Omit<WorkoutProgress, 'exIndex' | 'setIndex'>, bodyweightKg?: number): CompletedSession {
+export function buildSession({ id, date, plan, records, elapsedSec, savedAt }: Omit<WorkoutProgress, 'exIndex' | 'setIndex' | 'rest'>, bodyweightKg?: number): CompletedSession {
   const exercises = plan.exercises.map((ex, i) => {
     const done = records[i].filter((set) => set.completed);
     const values = done.map((set) => (ex.kind === 'weighted' ? (set.loadKg ?? 0) : set.value));
@@ -117,8 +117,10 @@ export function parseProgress(value: unknown): WorkoutProgress | null {
 function upToDate(progress: WorkoutProgress): WorkoutProgress {
   const started = Number(/^sess-(\d{13})$/.exec(progress.id)?.[1]) || progress.savedAt;
   const exerciseId = ({ id, name }: WorkoutExercise) => (id.startsWith(WORKOUT_ID) ? id.slice(WORKOUT_ID.length) : exerciseIdOf(name.replace(/ \(easier\)$/, '')));
+  const { rest, ...others } = progress;
   return {
-    ...progress,
+    ...others,
+    ...(Number.isFinite(rest?.endsAt) && Number.isFinite(rest?.totalSec) && { rest }),
     date: progress.date ?? localDate(new Date(started)),
     plan: { ...progress.plan, exercises: progress.plan.exercises.map((ex) => ({ ...ex, exerciseId: joinedId(ex.exerciseId ?? exerciseId(ex)) })) },
   };

@@ -15,7 +15,7 @@ export type BackupProblem = 'not_backup' | 'newer' | 'too_large' | 'damaged';
 export type ParsedBackup = { ok: true; state: AppState } | { ok: false; problem: BackupProblem };
 
 export function makeBackup(state: AppState, now: Date): { name: string; text: string } {
-  const { lastBackup: _, ...rest } = state;
+  const { lastBackup: _, askedForNotifications: __, ...rest } = state;
   const content = { app: BACKUP_APP, format: BACKUP_FORMAT, exportedAt: now.toISOString(), state: rest };
   return { name: `calilevel-backup-${localDate(now)}.json`, text: JSON.stringify(content) };
 }
@@ -143,5 +143,6 @@ export function mergeBackup(here: AppState, backup: AppState): AppState {
     sessions: eachOnce([...backup.sessions, ...here.sessions]),
     challenges: [...onlyHere(here.challenges, backup.challenges, byId), ...backup.challenges],
     lastBackup: here.lastBackup,
+    ...(here.askedForNotifications && { askedForNotifications: true }),
   };
 }

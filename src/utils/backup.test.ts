@@ -21,8 +21,8 @@ const read = (state: AppState) => {
 };
 
 test('a new phone gets everything back', () => {
-  const before = own({ lastBackup: '2026-12-31' });
-  const { lastBackup: _, ...expected } = before;
+  const before = own({ lastBackup: '2026-12-31', askedForNotifications: true });
+  const { lastBackup: _, askedForNotifications: __, ...expected } = before;
   const after = mergeBackup(createInitialState(), read(before));
   assert.deepEqual(JSON.parse(JSON.stringify(after)), { ...expected, profile: { ...before.profile, level: computeLevelFromXp(1000).level } });
 });

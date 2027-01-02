@@ -143,6 +143,15 @@ export interface SetRecord {
   loadKg?: number;
   /** Not there when the set was done before January 2027. */
   doneAt?: number;
+  /** Of a hold: the seconds were measured or written by hand. Older versions always saved the target. */
+  confirmed?: true;
+}
+
+/** The rest after a set. It ends at a time of the clock, also while the phone sleeps or the app is closed. */
+export interface Rest {
+  endsAt: number;
+  /** The whole rest, for the ring. */
+  totalSec: number;
 }
 
 /** A set as it was done, in the history for ever. A part that is not known is not there: never guess one. */
@@ -155,7 +164,7 @@ export interface DoneSet {
   /** One of the two. */
   reps?: number;
   seconds?: number;
-  /** The seconds are the target: nothing measured how long it was held. */
+  /** The seconds are the target: an older version did not ask how long it was held. */
   assumed?: true;
   addedKg?: number;
   bodyweightKg?: number;
@@ -176,6 +185,8 @@ export interface WorkoutProgress {
   setIndex: number;
   elapsedSec: number;
   savedAt: number;
+  /** Not there when no rest was running. */
+  rest?: Rest;
 }
 
 export interface CompletedSession {
@@ -240,4 +251,6 @@ export interface AppState {
   challenges: LocalChallenge[];
   /** YYYY-MM-DD, on this device. */
   lastBackup?: string;
+  /** On this device, the app asked if it may send notifications. It asks once. */
+  askedForNotifications?: true;
 }

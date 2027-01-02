@@ -73,7 +73,7 @@ In `src/ui/`. Look at them with `npm run dev` at `/#components`, or in the test 
 | `BottomSheet` | Back closes it, the focus stays inside, the `footer` stays visible above the keyboard |
 | `Notice` | Stays until its reason is gone |
 | `Toast` | Goes away by itself |
-| `Timer`, `SetMarks` | Training |
+| `Timer`, `SetMarks` | Training. With `onOpen`, the mark of a set that is done is a button |
 
 Every screen uses them.
 
@@ -95,5 +95,9 @@ People use it out of breath, in the sun, with chalk on their hands. `e2e/player.
 - The main button is at the bottom, at least 64 px high, and always visible. − and + are 64 px, everything else at least 48 px. Exit, sound and skip are at the top, at least 200 px from the main button.
 - The set and the numbers stay above the main button. When the text of an exercise does not fit, only the text scrolls.
 - The next set is the main button. Skipping the rest is not: it is a `secondary` button.
-- Leaving asks with a sheet, and says how many sets would be lost. Back never ends a workout.
+- Leaving asks with a sheet, and says how many sets would be lost. Once a set is done, it can also finish here and save. Back never ends a workout.
+- Time comes from the clock of the phone (`src/utils/clock.ts`), never from counting: the phone sleeps in a pocket.
+- A main button that comes where another one was ignores taps in its first 0.8 seconds (`useJustAppeared`). Until then it is `aria-disabled`, and looks as always.
+- A set done as planned is one tap. A set that is done can be changed: the last one during the rest, each one by its mark.
+- A hold counts up, and goes on past its target. Stop is then the main button.
 - Nothing of the app is behind it: what cannot be seen cannot be pressed or read aloud.

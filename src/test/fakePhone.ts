@@ -1,6 +1,6 @@
 /**
  * For the tests only: the native side of the phone, on Node's own SQLite. It does what the Android code of
- * @capacitor-community/sqlite 9.0.0 and @capacitor/filesystem does, for the calls that the app makes.
+ * @capacitor-community/sqlite 9.0.0, @capacitor/filesystem and @capacitor/local-notifications 9.0.1 does, for the calls that the app makes.
  */
 import { DatabaseSync } from 'node:sqlite';
 
@@ -10,6 +10,9 @@ type Call = (plugin: string, method: string, options: Options) => Promise<unknow
 export const PLUGINS = {
   CapacitorSQLite: ['checkConnectionsConsistency', 'createConnection', 'closeConnection', 'isDBOpen', 'open', 'query', 'execute', 'executeSet'],
   Filesystem: ['readdir', 'writeFile', 'deleteFile'],
+  LocalNotifications: ['checkPermissions', 'requestPermissions', 'createChannel', 'schedule', 'cancel', 'removeDeliveredNotificationsById'],
+  KeepAwake: ['keepAwake', 'allowSleep'],
+  Haptics: ['vibrate'],
 };
 
 export class FakePhone {
@@ -18,12 +21,21 @@ export class FakePhone {
   readonly files = new Set<string>();
   private readonly connections = new Map<string, { open: boolean }>();
   readonly calls: string[] = [];
+  /** May the app send notifications? `prompt`: nobody asked yet. */
+  notifications: 'prompt' | 'granted' | 'denied' = 'granted';
+  /** What the user answers when the phone asks. */
+  answer: 'granted' | 'denied' = 'granted';
+  readonly scheduled = new Map<number, { title: string; body: string; channelId: string; at: number }>();
+  readonly channels = new Map<string, Options>();
+  awake = false;
+  vibrations = 0;
   /** Around each call. It may fail, or never end, before or after the real call. */
   around: (call: () => Promise<unknown>, name: string, options: Options) => Promise<unknown> = (call) => call();
 
   /** The app was closed: native connections go away. What was written stays. */
   close(): void {
     this.connections.clear();
+    this.awake = false;
     this.around = (call) => call();
   }
 
@@ -83,6 +95,41 @@ export class FakePhone {
         return { uri: `file:///${String(options.path)}` };
       case 'Filesystem.deleteFile':
         if (!this.files.delete(String(options.path))) throw new Error('File does not exist');
+        return;
+      case 'LocalNotifications.checkPermissions':
+        return { display: this.notifications };
+      case 'LocalNotifications.requestPermissions':
+        if (this.notifications === 'prompt') this.notifications = this.answer;
+        return { display: this.notifications };
+      case 'LocalNotifications.createChannel':
+        this.channels.set(String(options.id), options);
+        return;
+      case 'LocalNotifications.schedule':
+        if (this.notifications !== 'granted') throw new Error('The phone asked for the permission without a reason');
+        for (const { id, title, body, channelId, isExactNotification, schedule } of options.notifications as {
+          id: number;
+          title: string;
+          body: string;
+          channelId: string;
+          isExactNotification?: boolean;
+          schedule: { at: string };
+        }[]) {
+          if (isExactNotification !== false) throw new Error('The settings of the phone opened, for exact alarms');
+          if (!this.channels.has(channelId)) throw new Error(`No channel ${channelId}`);
+          this.scheduled.set(id, { title, body, channelId, at: Date.parse(schedule.at) });
+        }
+        return { notifications: [] };
+      case 'LocalNotifications.cancel':
+        for (const { id } of options.notifications as { id: number }[]) this.scheduled.delete(id);
+        return;
+      case 'LocalNotifications.removeDeliveredNotificationsById':
+        return;
+      case 'KeepAwake.keepAwake':
+      case 'KeepAwake.allowSleep':
+        this.awake = name === 'KeepAwake.keepAwake';
+        return;
+      case 'Haptics.vibrate':
+        this.vibrations++;
         return;
       default:
         throw new Error(`The fake phone does not know ${name}`);
