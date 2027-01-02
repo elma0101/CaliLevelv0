@@ -88,7 +88,7 @@ export function StepPage({ state, stepId, onToggleMastered, onTrain }: StepPageP
       </main>
 
       <ActionBar>
-        <Button kind="main" icon={Play} className="w-full" onClick={() => onTrain(withEasier(buildStepWorkout(roadmap, step, state.sessions), state.profile))}>
+        <Button kind="main" icon={Play} className="w-full" onClick={() => onTrain(withEasier(buildStepWorkout(roadmap, step, state.sessions), state))}>
           {t('train')}
         </Button>
       </ActionBar>

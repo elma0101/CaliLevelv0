@@ -14,6 +14,20 @@ export type PainAnswers = Record<Joint, PainLevel>;
 export interface PainCheck extends PainAnswers {
   /** The ids of the exercises that ended because they hurt. */
   ended?: string[];
+  /** It hurt somewhere else than in these joints, and the workout ended. */
+  elsewhere?: true;
+}
+
+/** "It hurts" during a workout counts for the rest of the day, also when nothing of that workout was saved. */
+export interface HurtToday {
+  /** YYYY-MM-DD, on this phone. On another day, it does not count. */
+  date: string;
+  /** They count as 2. */
+  joints: Joint[];
+  /** The ids of the exercises that ended. */
+  ended: string[];
+  /** Somewhere else: no more training on this day. */
+  elsewhere?: true;
 }
 
 /** A step of one exercise. */
@@ -150,9 +164,12 @@ export interface WorkoutPlan {
 }
 
 export interface SetRecord {
+  /** Done or tried. */
   completed: boolean;
-  value: number; // reps or seconds
+  value: number; // reps or seconds. 0: tried, and it did not work
   loadKg?: number;
+  /** Chosen during the workout: the easier version, or the full exercise. Not there: as the plan says. */
+  easier?: boolean;
   /** Not there when the set was done before January 2027. */
   doneAt?: number;
   /** Of a hold: the seconds were measured or written by hand. Older versions always saved the target. */
@@ -173,7 +190,7 @@ export interface DoneSet {
   name: string;
   /** It was the easier version: never count it as the full exercise. */
   easier?: true;
-  /** One of the two. */
+  /** One of the two. 0: tried, and it did not work. It never counts for a standard, a record or a higher load. */
   reps?: number;
   seconds?: number;
   /** The seconds are the target: an older version did not ask how long it was held. */
@@ -213,6 +230,7 @@ export interface CompletedSession {
   focus: FocusMode;
   durationSec: number;
   xpEarned: number;
+  /** Also the sets that were tried. */
   totalSetsCompleted: number;
   totalReps: number;
   highlights: string[];
@@ -269,4 +287,7 @@ export interface AppState {
   lastBackup?: string;
   /** On this device, the app asked if it may send notifications. It asks once. */
   askedForNotifications?: true;
+  /** By the id of the exercise: the easier version (true) or the full exercise, as it was chosen in a workout. */
+  easierChoices?: Record<string, boolean>;
+  hurtToday?: HurtToday;
 }

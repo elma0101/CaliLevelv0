@@ -5,7 +5,7 @@ import { createSampleState } from '../test/sampleState';
 import type { CompletedSession, PainAnswers, WorkoutPlan } from '../types';
 import { buildSession, parseProgress } from '../utils/workout';
 import { buildCircuitWorkout, buildStepWorkout, createInitialState, ENDURANCE_CIRCUITS, generateTodayWorkout, SKILL_ROADMAPS } from './calilevelData';
-import { checkPlan, endedToday, isPainCheck, NO_PAIN } from './pain';
+import { atLeast, checkPlan, hurtOn, isHurtToday, isPainCheck, joinHurt, NO_PAIN, planAfterHurt } from './pain';
 import { getWorkingLoad } from './workingLoad';
 
 const pain = (answers: Partial<PainAnswers>): PainAnswers => ({ ...NO_PAIN, ...answers });
@@ -96,9 +96,9 @@ test('with one set fewer, the load does not go up, and the history knows the nor
 
 test('what hurt is left out for the rest of the day, not longer', () => {
   const session = done(step(0), { ...NO_PAIN, ended: ['strict-pull-up'] });
-  const ended = endedToday([session, done(step(0))], new Date(2027, 0, 1, 20));
+  const { ended } = hurtOn({ sessions: [session, done(step(0))] }, new Date(2027, 0, 1, 20));
   assert.deepEqual(ended, ['strict-pull-up']);
-  assert.deepEqual(endedToday([session], new Date(2027, 0, 2, 8)), []);
+  assert.deepEqual(hurtOn({ sessions: [session] }, new Date(2027, 0, 2, 8)).ended, []);
   const { plan, changes } = checkPlan(step(0), NO_PAIN, ended);
   assert.ok(!plan.exercises.some(({ exerciseId }) => exerciseId === 'strict-pull-up'));
   assert.deepEqual(changes.map(({ kind, exercise }) => [kind, exercise.name]), [['ended', 'Strict pull-up']]);
@@ -115,4 +115,36 @@ test('the answers come back with a running workout, and damaged ones are left ou
     const found = parseProgress({ ...progress, pain: wrong });
     assert.ok(found && !('pain' in found));
   }
+});
+
+test('it hurts in a workout: the joint counts as 2 for what is left', () => {
+  // Base: 2 of the warm-up, then the pull-up at 2.
+  const after = (joint: 'elbow' | 'shoulder' | 'wrist', before: PainAnswers = NO_PAIN) => {
+    const answers = atLeast({ ...before, ended: ['strict-pull-up'] }, [joint]);
+    return planAfterHurt(checkPlan(step(0), before, []).plan, 2, answers);
+  };
+  assert.deepEqual(names(after('elbow').plan), ['Hollow body hold 3', 'Band external rotation 2']);
+  assert.deepEqual(names(after('shoulder').plan), ['Hollow body hold 3']);
+  assert.deepEqual(names(after('wrist').plan), ['Parallel-bar dip 4', 'Hollow body hold 3', 'Band external rotation 2']);
+  // One set fewer stays one set fewer: never two.
+  const wrist = after('wrist', pain({ shoulder: 1 }));
+  assert.deepEqual(names(wrist.plan), ['Parallel-bar dip 3', 'Hollow body hold 3', 'Band external rotation 1']);
+  assert.deepEqual(wrist.plan.exercises[0]!.normalSets, 4);
+  // The weighted pull-up has no list of joints: it counts for every joint.
+  assert.deepEqual(names(planAfterHurt(weighted(), 0, atLeast({ ...NO_PAIN, ended: [] }, ['elbow'])).plan), []);
+  assert.deepEqual(atLeast(pain({ elbow: 3 }), ['elbow']), pain({ elbow: 3 }), 'never less than the answer');
+});
+
+test('what hurt counts on its day only, and the newest day wins', () => {
+  const noon = new Date(2027, 0, 1, 12);
+  const hurt = { date: '2027-01-01', joints: ['elbow' as const], ended: ['strict-pull-up'] };
+  assert.deepEqual(hurtOn({ sessions: [], hurtToday: hurt }, noon), hurt);
+  assert.deepEqual(hurtOn({ sessions: [], hurtToday: hurt }, new Date(2027, 0, 2, 0, 1)), { date: '2027-01-02', joints: [], ended: [] });
+  assert.deepEqual(hurtOn({ sessions: [], hurtToday: { ...hurt, joints: ['knee'] } as never }, noon).joints, [], 'damaged');
+  const wrist = { date: '2027-01-01', joints: ['wrist' as const], ended: ['strict-pull-up', 'x'], elsewhere: true as const };
+  assert.deepEqual(joinHurt(hurt, wrist), { date: '2027-01-01', joints: ['elbow', 'wrist'], ended: ['strict-pull-up', 'x'], elsewhere: true });
+  assert.deepEqual([joinHurt(hurt, { ...wrist, date: '2027-01-02' })?.joints, joinHurt(undefined, hurt), joinHurt(undefined, undefined)], [['wrist'], hurt, undefined]);
+  const elsewhere = done(step(0), { ...NO_PAIN, elsewhere: true } as never);
+  assert.equal(hurtOn({ sessions: [elsewhere] }, noon).elsewhere, true);
+  for (const wrong of [null, {}, { ...hurt, ended: [1] }, { ...hurt, elsewhere: false }, { ...hurt, date: 1 }]) assert.equal(isHurtToday(wrong), false);
 });

@@ -43,7 +43,7 @@ export function EndurancePath({ state, onToggleComplete, onStartWorkout }: Endur
           kind={circuit === next ? 'main' : 'secondary'}
           icon={Play}
           className="min-h-14 min-w-min flex-auto"
-          onClick={() => onStartWorkout(withEasier(buildCircuitWorkout(circuit), state.profile))}
+          onClick={() => onStartWorkout(withEasier(buildCircuitWorkout(circuit), state))}
         >
           {isLocked(circuit) ? t('endurance.try') : t('endurance.start')}
         </Button>

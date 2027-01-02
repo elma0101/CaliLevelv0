@@ -69,6 +69,12 @@ export async function openPhoneStorage(database: SqliteStorage, marks: MoveMarks
   }
 }
 
+/** Writes a backup into a new database, checks it, and marks it as the truth. Fails when one of it did not work. */
+export async function startWith(database: SqliteStorage, backup: AppState): Promise<void> {
+  await copy(database, { status: 'ready', state: backup, damaged: false, unfinished: null });
+  await database.setMoved();
+}
+
 const goOnWithTheOld = (result: LoadResult): Opened => ({ storage: browserStorage, result, notMoved: result.status === 'ready' });
 
 /** Steps 2 and 3. */

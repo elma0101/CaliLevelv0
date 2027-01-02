@@ -9,7 +9,7 @@ interface SetStepperProps {
   onChange: (change: Partial<SetRecord>) => void;
 }
 
-/** The reps or the seconds of a set, and its weight. */
+/** The reps or the seconds of a set, and its weight. 0: it was tried, and did not work. */
 export function SetSteppers({ ex, set, onChange }: SetStepperProps) {
   const { t } = useTranslation('player');
   const hold = ex.kind === 'hold';
@@ -20,7 +20,7 @@ export function SetSteppers({ ex, set, onChange }: SetStepperProps) {
         label={hold ? t('held') : ex.targetText ? t('repsTarget', { target: ex.targetText }) : t('reps')}
         value={set.value}
         text={hold ? t('seconds', { count: set.value }) : undefined}
-        min={1}
+        min={0}
         max={Infinity}
         decreaseLabel={hold ? t('fewerSeconds') : t('fewerReps')}
         increaseLabel={hold ? t('moreSeconds') : t('moreReps')}
@@ -64,7 +64,7 @@ export function ChangeSetSheet({ ex, index, set, onSave, onClose }: ChangeSetShe
       onClose={onClose}
       footer={
         <Button kind="main" className="w-full" onClick={() => onSave(change)}>
-          {t('change.save')}
+          {(change.value ?? set.value) === 0 ? t('notDone') : t('change.save')}
         </Button>
       }
     >

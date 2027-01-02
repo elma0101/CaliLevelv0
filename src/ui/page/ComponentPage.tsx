@@ -339,6 +339,7 @@ export default function ComponentPage({ onClose }: { onClose: () => void }) {
           <Timer text="12:30" label="minutes left" left={0.3} />
           <SetMarks total={4} done={1} current={1} label="Set 2 of 4" />
           <SetMarks total={4} done={2} current={2} label="2 of 4 sets done" onOpen={() => undefined} openLabel={(index) => `Change set ${index + 1}`} />
+          <SetMarks total={4} done={3} current={3} failed={(index) => index === 1} label="3 of 4 sets done" onOpen={() => undefined} openLabel={(index) => `Change set ${index + 1}`} />
           <SetMarks total={8} done={8} label="8 of 8 sets done" />
           <Arabic>
             <Timer text="90" label="ثانية متبقية" left={0.5} />

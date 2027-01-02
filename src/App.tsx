@@ -18,14 +18,16 @@ import {
   computeLevelFromXp,
   createInitialState,
 } from './data/calilevelData';
-import { endedToday } from './data/pain';
+import { choicesAfterLevelForm } from './data/easier';
+import { hurtOn, isHurtToday, joinHurt } from './data/pain';
 import type { AppStorage } from './storage/appStorage';
-import { openStorage } from './storage/openStorage';
+import { openStorage, startAgain } from './storage/openStorage';
 import type { Opened } from './storage/phoneStorage';
 import {
   AppState,
   CompletedSession,
   FocusMode,
+  Joint,
   LiftId,
   LocalChallenge,
   PainCheck,
@@ -73,6 +75,11 @@ export default function App() {
         onRetry={() => {
           setRetried(true);
           open();
+        }}
+        onStartAgain={async (backup) => {
+          const next = await startAgain(backup);
+          if (next) setOpened(next);
+          return next !== null;
         }}
       />
     );
@@ -297,6 +304,19 @@ function LoadedApp({ storage, initialState, damaged, notMoved, initialUnfinished
     void storage.saveWorkout(progress).then((saved) => setProgressFailed(!saved));
   };
 
+  const handleHurt = (joint: Joint | null, exerciseId: string) => {
+    const date = localDate(new Date());
+    setState((prev) => ({
+      ...prev,
+      hurtToday: joinHurt(isHurtToday(prev.hurtToday) && prev.hurtToday.date === date ? prev.hurtToday : undefined, {
+        date,
+        joints: joint ? [joint] : [],
+        ended: [exerciseId],
+        ...(joint === null && { elsewhere: true }),
+      }),
+    }));
+  };
+
   const handleCancelWorkout = () => {
     progressRef.current = null;
     void storage.clearWorkout();
@@ -338,6 +358,7 @@ function LoadedApp({ storage, initialState, damaged, notMoved, initialUnfinished
       );
       return {
         ...prev,
+        ...(prev.easierChoices && { easierChoices: choicesAfterLevelForm(prev.easierChoices) }),
         masteredStepIds: mergedMastered,
         profile: {
           ...prev.profile,
@@ -568,7 +589,7 @@ function LoadedApp({ storage, initialState, damaged, notMoved, initialUnfinished
       {checking && (
         <PainCheckScreen
           plan={checking}
-          ended={endedToday(state.sessions)}
+          hurt={hurtOn(state, new Date())}
           onStart={handleChecked}
           onBack={() => {
             pageClosed.current = true;
@@ -591,6 +612,8 @@ function LoadedApp({ storage, initialState, damaged, notMoved, initialUnfinished
           }
           mayAskForNotices={!state.askedForNotifications}
           onAskedForNotices={() => setState((prev) => ({ ...prev, askedForNotifications: true }))}
+          onHurt={handleHurt}
+          onChooseVersion={(exerciseId, easier) => setState((prev) => ({ ...prev, easierChoices: { ...prev.easierChoices, [exerciseId]: easier } }))}
           onCancel={handleCancelWorkout}
           saved={saving === 'saved'}
           saveFailedNotice={saveFailedNotice}

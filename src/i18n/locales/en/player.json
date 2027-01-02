@@ -23,6 +23,7 @@
   "change": {
     "button": "Change",
     "mark": "Change set {{set, number}}",
+    "markNotDone": "Change set {{set, number}}, not done",
     "title": "Change set {{set, number}} of {{count, number}}",
     "save": "Save"
   },
@@ -43,7 +44,9 @@
     "title": "Skip this exercise?",
     "kept": "The sets that you did are kept.",
     "skip": "Skip it",
-    "hurts": "It hurts"
+    "hurts": "It hurts",
+    "where": "Where?",
+    "elsewhere": "Somewhere else"
   },
   "oneFewer": "One set fewer today.",
   "cue": "Cue:",
@@ -64,6 +67,9 @@
   "load": "added kg on belt",
   "finish": "Finish workout",
   "complete": "Complete set",
+  "notDone": "Save as not done",
+  "toEasier": "Do the easier version",
+  "toFull": "Do the full exercise",
   "summary": {
     "logged": "Workout logged",
     "title": "Work done.",

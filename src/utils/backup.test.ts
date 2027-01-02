@@ -98,7 +98,19 @@ test('a file that is not a good backup is refused', () => {
     { profile: { ...own().profile, xp: null } },
     { theme: 'pink' },
     { profile: { ...own().profile, training: 'both' } },
+    { easierChoices: { 'strict-pull-up': 'yes' } },
+    { easierChoices: [] },
+    { hurtToday: { date: '2027-01-02' } },
   ];
   for (const change of broken) assert.equal(problem({ ...good, state: { ...good.state, ...change } }), 'damaged', JSON.stringify(change));
   assert.equal(problem({ ...good, state: undefined }), 'damaged');
+});
+
+test('the chosen versions and what hurt today are in the backup, and nothing that hurt is lost', () => {
+  const hurt = (joint: 'elbow' | 'wrist', date = '2027-01-02') => ({ date, joints: [joint], ended: [joint] });
+  const backup = read(own({ easierChoices: { a: true, b: false }, hurtToday: hurt('elbow') }));
+  assert.deepEqual([backup.easierChoices, backup.hurtToday], [{ a: true, b: false }, hurt('elbow')]);
+  const after = mergeBackup(own({ easierChoices: { a: false, c: true }, hurtToday: hurt('wrist') }), backup);
+  assert.deepEqual([after.easierChoices, after.hurtToday?.joints], [{ a: true, b: false, c: true }, ['elbow', 'wrist']]);
+  assert.deepEqual(mergeBackup(own({ hurtToday: hurt('wrist', '2027-01-03') }), backup).hurtToday?.joints, ['wrist']);
 });

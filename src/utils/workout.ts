@@ -1,4 +1,5 @@
 import { WORKOUT_ID } from '../content/muscleUp';
+import { versionOf } from '../data/easier';
 import { exerciseIdOf, joinedId } from '../data/exercises';
 import { isPainCheck } from '../data/pain';
 import type { CompletedSession, DoneSet, SetRecord, WorkoutExercise, WorkoutPlan, WorkoutProgress } from '../types';
@@ -8,6 +9,9 @@ export function countCompletedSets(records: SetRecord[][]): number {
   return records.reduce((sum, sets) => sum + sets.filter((set) => set.completed).length, 0);
 }
 
+/** The sets that worked. One with 0 was tried: it counts as a set, and for nothing else. */
+const worked = (sets: SetRecord[]) => sets.filter((set) => set.value > 0);
+
 /** An exercise that ended because it hurts is complete with the sets that were done: nothing is missing. */
 export function countPlannedSets(plan: WorkoutPlan, records: SetRecord[][], ended: string[] = []): number {
   return plan.exercises.reduce((sum, ex, i) => sum + (ended.includes(ex.exerciseId) ? records[i]!.filter((set) => set.completed).length : ex.sets), 0);
@@ -16,7 +20,9 @@ export function countPlannedSets(plan: WorkoutPlan, records: SetRecord[][], ende
 /** Older versions saved a workout when every exercise was skipped. It stays in the history, and does not count. */
 export const notEmpty = (sessions: CompletedSession[]): CompletedSession[] => sessions.filter((session) => session.totalSetsCompleted > 0);
 
-function doneSet(ex: WorkoutExercise, { value, loadKg, doneAt, confirmed }: SetRecord, bodyweightKg?: number): DoneSet {
+function doneSet(planned: WorkoutExercise, set: SetRecord, bodyweightKg?: number): DoneSet {
+  const { value, loadKg, doneAt, confirmed } = set;
+  const ex = versionOf(planned, set);
   const unit = ex.kind === 'hold' ? 'seconds' : 'reps';
   const weighted = ex.kind === 'weighted';
   return {
@@ -39,16 +45,22 @@ function doneSet(ex: WorkoutExercise, { value, loadKg, doneAt, confirmed }: SetR
 
 /** What goes to the history. The id belongs to the workout, so it can never be there twice. No `bodyweightKg` when nobody entered it. */
 export function buildSession({ id, date, plan, records, elapsedSec, savedAt, pain }: Omit<WorkoutProgress, 'exIndex' | 'setIndex' | 'rest'>, bodyweightKg?: number): CompletedSession {
-  const exercises = plan.exercises.map((ex, i) => {
+  // The easier version and the full exercise apart: one never counts as the other.
+  const versions = plan.exercises.flatMap((ex, i) => {
     const done = records[i].filter((set) => set.completed);
-    const values = done.map((set) => (ex.kind === 'weighted' ? (set.loadKg ?? 0) : set.value));
+    const names = [...new Set(done.map((set) => versionOf(ex, set).name))];
+    return names.map((name) => ({ ex: { ...ex, name }, done: done.filter((set) => versionOf(ex, set).name === name) }));
+  });
+  const exercises = versions.map(({ ex, done }) => {
+    const values = worked(done).map((set) => (ex.kind === 'weighted' ? (set.loadKg ?? 0) : set.value));
     return {
       name: ex.name,
       path: ex.path,
       setsCompleted: done.length,
       bestValue: Math.max(0, ...values),
       unit: ex.kind === 'weighted' ? ('kg' as const) : ex.kind === 'hold' ? ('sec' as const) : ('reps' as const),
-      ...(ex.lift && done.length > 0
+      // The load of a set that did not work is not a load that was lifted.
+      ...(ex.lift && values.length > 0
         ? {
             target: {
               lift: ex.lift,
@@ -63,6 +75,7 @@ export function buildSession({ id, date, plan, records, elapsedSec, savedAt, pai
     };
   });
   const totalSetsCompleted = countCompletedSets(records);
+  const setsThatWorked = worked(records.flat().filter((set) => set.completed)).length;
   const plannedSets = countPlannedSets(plan, records, pain?.ended);
   return {
     id,
@@ -75,10 +88,10 @@ export function buildSession({ id, date, plan, records, elapsedSec, savedAt, pai
     totalSetsCompleted,
     totalReps: exercises.reduce((sum, ex) => sum + ex.reps, 0),
     highlights:
-      totalSetsCompleted > 0
-        ? [`Completed ${totalSetsCompleted} sets in ${Math.max(1, Math.round(elapsedSec / 60))} min`]
+      setsThatWorked > 0
+        ? [`Completed ${setsThatWorked} sets in ${Math.max(1, Math.round(elapsedSec / 60))} min`]
         : [],
-    exercises: exercises.filter((ex) => ex.setsCompleted > 0).map(({ reps: _, ...ex }) => ex),
+    exercises: exercises.map(({ reps: _, ...ex }) => ex),
     sets: plan.exercises.flatMap((ex, i) => records[i].filter((set) => set.completed).map((set) => doneSet(ex, set, bodyweightKg))),
     ...(pain && { pain }),
   };

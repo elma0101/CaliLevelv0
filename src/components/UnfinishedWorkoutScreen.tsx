@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WorkoutProgress } from '../types';
 import { Button } from '../ui';
-import { countCompletedSets } from '../utils/workout';
+import { countCompletedSets, countPlannedSets } from '../utils/workout';
 
 interface UnfinishedWorkoutScreenProps {
   workout: WorkoutProgress;
@@ -15,7 +15,7 @@ interface UnfinishedWorkoutScreenProps {
 export function UnfinishedWorkoutScreen({ workout, onContinue, onSave, onDelete }: UnfinishedWorkoutScreenProps) {
   const { t, i18n } = useTranslation('player');
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const planned = workout.plan.exercises.reduce((sum, ex) => sum + ex.sets, 0);
+  const planned = countPlannedSets(workout.plan, workout.records, workout.pain?.ended);
   const lastSet = new Date(workout.savedAt).toLocaleString(i18n.language, { weekday: 'long', hour: '2-digit', minute: '2-digit' });
 
   return (

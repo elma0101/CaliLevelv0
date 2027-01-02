@@ -96,6 +96,16 @@ export async function skipExercise(page: Page): Promise<void> {
   await page.getByRole('button', { name: /Skip it/ }).click();
 }
 
+/** "It hurts", and where. The second question does nothing in its first 0.8 seconds. */
+export async function itHurts(page: Page, where: string | RegExp): Promise<void> {
+  await page.getByRole('button', { name: /Skip exercise/ }).click();
+  await page.getByRole('button', { name: /It hurts/ }).click();
+  const button = page.getByRole('dialog').getByRole('button', { name: where });
+  await expect(button).toBeVisible();
+  await page.clock.fastForward(800);
+  await button.click();
+}
+
 /** Both buttons do nothing in the first 0.8 seconds. This moves the clock, so that the tests do not wait. */
 export async function completeSet(page: Page): Promise<void> {
   for (const name of ['Complete set', /Skip rest/]) {

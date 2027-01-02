@@ -115,6 +115,13 @@ export function usableState(parsed: unknown): { state: AppState; damaged: boolea
   };
 }
 
+/** Instead of data that cannot be read. A copy of that data is kept. Fails when one of the two cannot be saved. */
+export function startAgainInBrowser(state: AppState): void {
+  const raw = window.localStorage.getItem(STORAGE_KEY);
+  if (raw !== null) keepCopy(raw);
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
 /** Fails when the copy cannot be saved. */
 function keepCopy(raw: string): void {
   for (let n = 1; ; n++) {

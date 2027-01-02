@@ -1,6 +1,6 @@
-/** Who cannot do a pull-up or a dip yet gets the easier version. Its text is the approved one of the roadmap. */
-import { easierVersion } from '../content/muscleUp';
-import type { AthleteProfile, LiftId, WorkoutExercise, WorkoutPlan } from '../types';
+/** Who cannot do a pull-up or a dip yet, or chose it in a workout, gets the easier version. Its text is the approved one of the roadmap. */
+import { easierVersion, easierVersionOf } from '../content/muscleUp';
+import type { AppState, AthleteProfile, LiftId, SetRecord, WorkoutExercise, WorkoutPlan } from '../types';
 
 const PULL_UP = { lift: 'pullup', like: 'strict-pull-up' } as const;
 const DIP = { lift: 'dip', like: 'parallel-bar-dip' } as const;
@@ -34,12 +34,31 @@ export function cannotDo(profile: AthleteProfile, lift: LiftId): boolean {
   return profile.calibrated && (lift === 'pullup' ? profile.maxPullUps : profile.maxDips) === 0;
 }
 
-export function withEasier(plan: WorkoutPlan, profile: AthleteProfile): WorkoutPlan {
+/** The name too: the history must not say that it was the full exercise. */
+const MARK = ' (easier)';
+
+/** The easier version, or the full exercise. The same when there is no approved easier version. */
+export function asVersion(exercise: WorkoutExercise, easier: boolean): WorkoutExercise {
+  const text = easierVersionOf(exercise.exerciseId);
+  if (text === null || easier === (exercise.easier !== undefined)) return exercise;
+  if (easier) return { ...exercise, name: exercise.name + MARK, easier: text };
+  const { easier: _, ...full } = exercise;
+  return { ...full, name: exercise.name.endsWith(MARK) ? exercise.name.slice(0, -MARK.length) : exercise.name };
+}
+
+/** The exercise as it was or will be done in this set. */
+export const versionOf = (exercise: WorkoutExercise, set: Pick<SetRecord, 'easier'>): WorkoutExercise => (set.easier === undefined ? exercise : asVersion(exercise, set.easier));
+
+/** The level form has a new answer. Who chose the full exercise, and now cannot do one, gets the easier version again. */
+export const choicesAfterLevelForm = (choices: AppState['easierChoices']): AppState['easierChoices'] => choices && Object.fromEntries(Object.entries(choices).filter(([, easier]) => easier));
+
+export function withEasier(plan: WorkoutPlan, { profile, easierChoices }: Pick<AppState, 'profile' | 'easierChoices'>): WorkoutPlan {
   const exercises = plan.exercises.map((exercise) => {
+    const choice = easierChoices?.[exercise.exerciseId];
+    if (typeof choice === 'boolean' && easierVersionOf(exercise.exerciseId) !== null) return asVersion(exercise, choice);
     const needs = (NEEDS[exercise.name] ?? []).filter(({ lift }) => cannotDo(profile, lift));
     if (needs.length === 0) return exercise;
-    // The name too: the history must not say that it was the full exercise.
-    return { ...exercise, name: `${exercise.name} (easier)`, easier: needs.map(({ like }) => easierVersion(like)).join(' ') };
+    return { ...exercise, name: exercise.name + MARK, easier: needs.map(({ like }) => easierVersion(like)).join(' ') };
   });
   return { ...plan, exercises };
 }
