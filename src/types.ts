@@ -5,6 +5,16 @@ export type ThemeMode = 'daylight' | 'night';
 
 export type SkillId = 'muscle_up' | 'handstand' | 'front_lever';
 export type LiftId = 'pullup' | 'dip';
+export type Joint = 'elbow' | 'shoulder' | 'wrist';
+/** None, a little, clearly, strongly. */
+export type PainLevel = 0 | 1 | 2 | 3;
+export type PainAnswers = Record<Joint, PainLevel>;
+
+/** What hurt. It is saved with the workout and in a backup, and goes nowhere else. */
+export interface PainCheck extends PainAnswers {
+  /** The ids of the exercises that ended because they hurt. */
+  ended?: string[];
+}
 
 /** A step of one exercise. */
 export interface SimpleStep {
@@ -111,6 +121,8 @@ export interface WorkoutExercise {
   path: PathKey;
   kind: 'reps' | 'hold' | 'weighted';
   sets: number;
+  /** Something hurts, and `sets` is one fewer than this. */
+  normalSets?: number;
   targetValue: number; // reps or seconds
   /** Instead of `targetValue` on the screen: "5–8" */
   targetText?: string;
@@ -168,7 +180,7 @@ export interface DoneSet {
   assumed?: true;
   addedKg?: number;
   bodyweightKg?: number;
-  /** The lowest number that counts, and for how many sets. `text`: "4 sets of 5–8 reps" */
+  /** The lowest number that counts, and for how many sets, also when something hurt and it was one fewer. `text`: "4 sets of 5–8 reps" */
   planned: { sets: number; reps?: number; seconds?: number; addedKg?: number; text?: string };
   doneAt?: number;
 }
@@ -187,6 +199,8 @@ export interface WorkoutProgress {
   savedAt: number;
   /** Not there when no rest was running. */
   rest?: Rest;
+  /** Not there when an older version started it. */
+  pain?: PainCheck;
 }
 
 export interface CompletedSession {
@@ -213,6 +227,8 @@ export interface CompletedSession {
   }[];
   /** In the order they were done. Workouts from before January 2027 do not have them. */
   sets?: DoneSet[];
+  /** Workouts from before January 2027 do not have it. */
+  pain?: PainCheck;
 }
 
 export interface LocalChallenge {

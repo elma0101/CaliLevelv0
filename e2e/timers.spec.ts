@@ -1,7 +1,7 @@
 /** Time comes from the clock: also when the phone sleeps, and when the app is closed. And what is done while nobody looks. */
 import type { Page } from '@playwright/test';
 import { FakePhone } from '../src/test/fakePhone';
-import { completeSet, expect, openApp, pathButton, savedState, savedWorkout, skipToSummary, startWorkout, tabButton, test } from './helpers';
+import { completeSet, expect, openApp, pathButton, savedState, savedWorkout, skipToSummary, startWorkout, tabButton, test, nothingHurts } from './helpers';
 import { connect, setInFront } from './phone';
 import { USERS } from './users';
 
@@ -27,6 +27,7 @@ async function trainHold(page: Page): Promise<void> {
   await page.getByRole('button', { name: /Handstand/ }).filter({ visible: true }).click();
   await button(page, /Chest-to-Wall Line Hold/).click();
   await button(page, 'Train this step').click();
+  await nothingHurts(page);
   await sleep(page, 1);
 }
 const sets = async (page: Page) => (await savedState(page))!.sessions[0]!.sets!;
@@ -171,6 +172,7 @@ test('the last set can be changed during the rest, and any set by its mark', asy
   await tabButton(page, 'Paths').click();
   await pathButton(page, 'Weighted').click();
   await page.getByRole('button', { name: 'Start Strength 5×5' }).click();
+  await nothingHurts(page);
   const sheet = page.getByRole('dialog');
   await expect(page.getByRole('button', { name: /^Change set/ })).toHaveCount(0);
   await button(page, 'Complete set').click();
@@ -252,7 +254,7 @@ test('a notification only while the app is not in front', async ({ page }) => {
   await start(page, phone);
   await button(page, 'Complete set').click();
   await expect(timer(page)).toBeVisible();
-  const end = NOW.getTime() + 61_000 + 120_000;
+  const end = NOW.getTime() + 61_800 + 120_000;
   expect(phone.scheduled.size).toBe(0);
   await setInFront(page, false);
   await expect.poll(() => [...phone.scheduled.values()]).toEqual([{ title: 'Rest is over', body: 'Strict pull-up, set 2 of 4', channelId: 'rest', at: end }]);

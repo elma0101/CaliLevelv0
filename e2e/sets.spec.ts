@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import type { CompletedSession } from '../src/types';
 import { localDate } from '../src/utils/date';
 import { WORKOUT_KEY } from '../src/utils/storageKeys';
-import { choose, completeSet, expect, openApp, openProfile, pathButton, savedState, savedWorkout, skipToSummary, startWorkout, tabButton, test } from './helpers';
+import { choose, completeSet, expect, openApp, openProfile, pathButton, savedState, savedWorkout, skipToSummary, startWorkout, tabButton, test, skipExercise } from './helpers';
 import { USERS } from './users';
 
 const backToToday = (page: Page) => page.getByRole('button', { name: 'Back to Today' }).click();
@@ -20,7 +20,7 @@ test('5, 4, 3 and 2 reps are 5, 4, 3 and 2 in the history, also after a restart'
   await completeSet(page);
   await page.getByRole('button', { name: 'Increase weight' }).click();
   await completeSet(page);
-  await page.getByRole('button', { name: 'Skip exercise' }).click();
+  await skipExercise(page);
   await completeSet(page);
   await skipToSummary(page);
   await backToToday(page);
@@ -106,7 +106,7 @@ test('every exercise skipped: nothing is saved, and the app says so', async ({ p
   await openApp(page, USERS.normal);
   const before = await savedState(page);
   await startWorkout(page);
-  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Skip exercise' }).click();
+  for (let i = 0; i < 5; i++) await skipExercise(page);
   await expect(page.getByText('No set done, so nothing was saved.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start workout' })).toBeVisible();
   await expect(page.getByText('Work done.')).toHaveCount(0);

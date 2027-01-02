@@ -3,8 +3,8 @@
   "leave": {
     "title": "Leave this workout?",
     "nothing": "No set is done yet, so nothing is lost.",
-    "lost_one": "{{count, number}} set that you did would be lost.",
-    "lost_other": "{{count, number}} sets that you did would be lost.",
+    "lost_one": "If you leave without saving, {{count, number}} set is lost.",
+    "lost_other": "If you leave without saving, {{count, number}} sets are lost.",
     "stay": "Keep training",
     "save": "Finish here and save",
     "yes": "Leave without saving"
@@ -39,6 +39,13 @@
   "position": "Exercise {{exercise, number}} of {{count, number}}",
   "marks": "{{done, number}} of {{count, number}} sets done",
   "skip": "Skip exercise",
+  "skipping": {
+    "title": "Skip this exercise?",
+    "kept": "The sets that you did are kept.",
+    "skip": "Skip it",
+    "hurts": "It hurts"
+  },
+  "oneFewer": "One set fewer today.",
   "cue": "Cue:",
   "hold": "Target hold: {{seconds}}s",
   "seconds": "{{count, number}}s",

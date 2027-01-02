@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { Activity as TodayIcon, ArrowLeft, BarChart3, CircleUser, Compass } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LevelForm, type LevelAnswers } from './components/LevelForm';
+import { PainCheckScreen } from './components/PainCheckScreen';
 import { PathsView } from './components/PathsView';
 import { ProfileView } from './components/ProfileView';
 import { ProgressView } from './components/ProgressView';
@@ -17,6 +18,7 @@ import {
   computeLevelFromXp,
   createInitialState,
 } from './data/calilevelData';
+import { endedToday } from './data/pain';
 import type { AppStorage } from './storage/appStorage';
 import { openStorage } from './storage/openStorage';
 import type { Opened } from './storage/phoneStorage';
@@ -26,6 +28,7 @@ import {
   FocusMode,
   LiftId,
   LocalChallenge,
+  PainCheck,
   PathKey,
   TabKey,
   WorkoutPlan,
@@ -107,7 +110,10 @@ function LoadedApp({ storage, initialState, damaged, notMoved, initialUnfinished
   const pageClosed = useRef(false);
   const [activePath, setActivePath] = useState<PathKey>('skills');
   const [activeWorkout, setActiveWorkout] = useState<WorkoutPlan | null>(null);
-  const screen: Screen = activeWorkout ? 'workout' : (page ?? activeTab);
+  /** Before it starts: does anything hurt? */
+  const [checking, setChecking] = useState<WorkoutPlan | null>(null);
+  const [painAnswers, setPainAnswers] = useState<PainCheck>();
+  const screen: Screen = activeWorkout || checking ? 'workout' : (page ?? activeTab);
   const [unfinished, setUnfinished] = useState(initialUnfinished);
   // The running workout. Not null: it is not in the history yet, so its saved copy must stay.
   const progressRef = useRef(initialUnfinished);
@@ -274,8 +280,15 @@ function LoadedApp({ storage, initialState, damaged, notMoved, initialUnfinished
 
   const handleStartWorkout = (plan: WorkoutPlan) => {
     keepPlace();
+    setChecking(plan);
+  };
+
+  const handleChecked = (plan: WorkoutPlan, pain: PainCheck) => {
+    setChecking(null);
+    if (page === 'step') setPages((open) => open.slice(0, -1));
     progressRef.current = null;
     setProgressFailed(false);
+    setPainAnswers(pain);
     setActiveWorkout(plan);
   };
 
@@ -476,7 +489,7 @@ function LoadedApp({ storage, initialState, damaged, notMoved, initialUnfinished
   return (
     <div className="app-width relative flex min-h-dvh flex-col bg-page text-text">
       {/* Nothing of the app can be read or pressed behind a workout. */}
-      <Activity mode={activeWorkout ? 'hidden' : 'visible'}>
+      <Activity mode={activeWorkout || checking ? 'hidden' : 'visible'}>
         <TopBar
           start={
             page ? (
@@ -546,17 +559,27 @@ function LoadedApp({ storage, initialState, damaged, notMoved, initialUnfinished
             state={state}
             stepId={stepId}
             onToggleMastered={handleToggleSkillStep}
-            onTrain={(plan) => {
-              closePage();
-              handleStartWorkout(plan);
-            }}
+            onTrain={handleStartWorkout}
           />
         )}
         {page === 'levelForm' && <LevelForm profile={state.profile} onSave={handleSaveLevel} />}
       </Activity>
 
+      {checking && (
+        <PainCheckScreen
+          plan={checking}
+          ended={endedToday(state.sessions)}
+          onStart={handleChecked}
+          onBack={() => {
+            pageClosed.current = true;
+            setChecking(null);
+          }}
+        />
+      )}
+
       {activeWorkout && (
         <WorkoutPlayer
+          painAnswers={painAnswers}
           plan={activeWorkout}
           bodyweightKg={bodyweightKg}
           progress={progressRef.current}

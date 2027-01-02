@@ -4,7 +4,7 @@
  * The owner approved that file on 2027-01-01. Its texts, sets and standards are coaching content:
  * never write, reword or complete one without the owner. muscleUp.test.ts notices every change.
  */
-import type { ContentStep, SkillRoadmap, StepExercise } from '../types';
+import type { ContentStep, Joint, SkillRoadmap, StepExercise } from '../types';
 import content from './muscleUp.json' with { type: 'json' };
 
 interface Amount {
@@ -28,7 +28,7 @@ interface Exercise {
   id: string;
   perSide: boolean;
   equipment: (keyof typeof EQUIPMENT)[];
-  joints: Partial<Record<keyof typeof JOINTS, keyof typeof LOADS>>;
+  joints: Partial<Record<Joint, keyof typeof LOADS>>;
   notOnConsecutiveDays: boolean;
 }
 
@@ -52,7 +52,7 @@ const EQUIPMENT = {
   band: 'Band',
   floor: 'Floor',
 };
-const JOINTS = { elbow: 'Elbow', shoulder: 'Shoulder', wrist: 'Wrist' };
+const JOINTS: Record<Joint, string> = { elbow: 'Elbow', shoulder: 'Shoulder', wrist: 'Wrist' };
 const LOADS = { high: 'high load', light: 'light load' };
 
 const exercises = content.exercises as unknown as Exercise[];
@@ -103,7 +103,7 @@ function stepExercise(amount: Amount, restSec: number, skillStepId?: string): St
     harder,
     safety,
     equipment: equipment.map((id) => EQUIPMENT[id]),
-    joints: Object.entries(joints).map(([joint, load]) => `${JOINTS[joint as keyof typeof JOINTS]}: ${LOADS[load]}`),
+    joints: Object.entries(joints).map(([joint, load]) => `${JOINTS[joint as Joint]}: ${LOADS[load]}`),
     notOnConsecutiveDays,
     workout: {
       id: `${WORKOUT_ID}${amount.exerciseId}`,
@@ -126,6 +126,12 @@ function stepExercise(amount: Amount, restSec: number, skillStepId?: string): St
 
 /** Before the id of an exercise, in a workout. */
 export const WORKOUT_ID = 'muscle-up/';
+
+/** The joints that it loads, high or light. Null: there is no approved list. Never write one without the owner. */
+export function jointsOf(exerciseId: string): Joint[] | null {
+  const found = exercises.find(({ id }) => id === exerciseId);
+  return found ? (Object.keys(found.joints) as Joint[]) : null;
+}
 
 export function easierVersion(exerciseId: string): string {
   return exerciseTexts[exerciseId].easier;

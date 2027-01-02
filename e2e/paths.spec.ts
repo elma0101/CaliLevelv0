@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { canFillStorage, expect, fillStorage, levelForm, openApp, openProfile, pathButton, savedState, startWorkout, tabButton, test } from './helpers';
+import { canFillStorage, expect, fillStorage, levelForm, openApp, openProfile, pathButton, savedState, startWorkout, tabButton, test, nothingHurts } from './helpers';
 import { USERS } from './users';
 
 const top = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
@@ -101,6 +101,7 @@ test('train a step, leave, and the list is there again', async ({ page }) => {
   await tabButton(page, 'Paths').click();
   await page.getByRole('button', { name: /Base.*3 exercises/ }).click();
   await page.getByRole('button', { name: 'Train this step' }).click();
+  await nothingHurts(page);
   await expect(page.getByText('Exercise 1 of 6')).toBeVisible();
   await page.getByRole('button', { name: 'Exit' }).click();
   await page.getByRole('button', { name: 'Leave without saving' }).click();
@@ -128,6 +129,7 @@ test('endurance: the first circuit that is not done is open, the others are rows
 
   await page.getByRole('button', { name: /Streetlifting Finale.*Level 7\+/ }).click();
   await page.getByRole('button', { name: 'Try heat' }).click();
+  await nothingHurts(page);
   await expect(page.getByRole('button', { name: 'Complete set' })).toBeVisible();
 });
 
@@ -146,6 +148,7 @@ test('weighted: the record that is shown is the one that is saved, and a path ke
   await expect(page.getByText('Saved +32.5 kg × 4 Dip')).toBeVisible();
   expect((await savedState(page))?.weightedPrs.at(-1)).toMatchObject({ lift: 'dip', addedKg: 32.5, reps: 4, bodyweightKg: 80 });
   await page.getByRole('button', { name: 'Start Volume 4×8' }).click();
+  await nothingHurts(page);
   await expect(page.getByText('Exercise 1 of 1')).toBeVisible();
   await expect(heading(page, 'Weighted Dip')).toBeVisible();
 });

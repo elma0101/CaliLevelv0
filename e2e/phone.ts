@@ -15,7 +15,8 @@ export async function connect(page: Page, phone: FakePhone): Promise<void> {
           promises('SystemBars', ['setStyle']),
           { name: 'App', methods: [{ name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'callback' }, { name: 'minimizeApp', rtype: 'promise' }] },
         ],
-        nativePromise: async (plugin: string, method: string, options: unknown) => (plugin in plugins ? callPhone(plugin, method, options ?? {}) : undefined),
+        // What goes over the bridge is JSON.
+        nativePromise: async (plugin: string, method: string, options: unknown) => (plugin in plugins ? callPhone(plugin, method, JSON.parse(JSON.stringify(options ?? {}))) : undefined),
         nativeCallback: () => 'callback',
       },
     });

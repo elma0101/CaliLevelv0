@@ -1,4 +1,5 @@
 /** The backup file: what is in it, how it is checked, and how it comes back. */
+import { isPainCheck } from '../data/pain';
 import { calculateCalibration, computeLevelFromXp, earnedXp } from '../data/calilevelData';
 import { joinExercises } from '../data/exercises';
 import type { AppState, CompletedSession } from '../types';
@@ -82,6 +83,7 @@ const isState = shape({
       highlights: list(text),
       exercises: list(shape({ name: text, path, setsCompleted: number, bestValue: number, unit: oneOf('reps', 'sec', 'kg'), target: optional(target) })),
       sets: optional(list(doneSet)),
+      pain: optional(isPainCheck),
     }),
   ),
   challenges: list(shape({ id: text, title: text, targetValue: number, currentValue: number, unit: text, deadlineLabel: text, path })),
