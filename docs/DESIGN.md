@@ -100,4 +100,6 @@ People use it out of breath, in the sun, with chalk on their hands. `e2e/player.
 - A main button that comes where another one was ignores taps in its first 0.8 seconds (`useJustAppeared`). Until then it is `aria-disabled`, and looks as always.
 - A set done as planned is one tap. A set that is done can be changed: the last one during the rest, each one by its mark.
 - A hold counts up, and goes on past its target. Stop is then the main button.
+- Before every workout: "Does anything hurt today?" Nothing hurts is one tap. The rules are the owner's and are in `src/data/pain.ts`. An exercise without an approved list of joints counts for every joint.
+- A workout that is shorter because something hurts is a full workout: all its XP, and no word of blame. What hurts is saved with the workout and in a backup, and is shown or sent nowhere else.
 - Nothing of the app is behind it: what cannot be seen cannot be pressed or read aloud.

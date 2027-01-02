@@ -1,20 +1,24 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronRight, Play, Square, Volume2, VolumeX, X } from 'lucide-react';
-import type { CompletedSession, Rest, SetRecord, WorkoutPlan, WorkoutProgress } from '../types';
+import { MUSCLE_UP } from '../content/muscleUp';
+import type { CompletedSession, PainCheck, Rest, SetRecord, WorkoutPlan, WorkoutProgress } from '../types';
 import { ActionBar, BottomSheet, Button, Card, IconButton, Label, NumberTile, ProgressBar, SetMarks, Timer, TopBar, Values } from '../ui';
 import { useShrink } from '../ui/fit';
+import { NO_PAIN } from '../data/pain';
 import { playRestComplete, playSetDone } from '../utils/audio';
 import { secondsSince, secondsUntil, useClock, useJustAppeared } from '../utils/clock';
 import { localDate } from '../utils/date';
 import { keepScreenOn, minimizeApp, useBack, vibrate } from '../utils/native';
 import { askForNotices, canAskForNotices, cancelRestNotice, scheduleRestNotice } from '../utils/restNotice';
-import { buildSession, countCompletedSets } from '../utils/workout';
+import { buildSession, countCompletedSets, countPlannedSets } from '../utils/workout';
 import { ChangeSetSheet, SetSteppers } from './ChangeSetSheet';
 import { SafetyNotes, EasierNote } from './RoadmapContent';
 
 interface WorkoutPlayerProps {
   plan: WorkoutPlan;
+  /** The answers before the start. A workout that goes on has its own. */
+  painAnswers: PainCheck | undefined;
   /** Not there when nobody entered it. */
   bodyweightKg: number | undefined;
   /** Where to go on. */
@@ -51,6 +55,7 @@ const STILL_NEW = 2000;
 
 export function WorkoutPlayer({
   plan,
+  painAnswers,
   bodyweightKg,
   progress,
   soundEnabled,
@@ -89,6 +94,8 @@ export function WorkoutPlayer({
   /** A set that is done, and open to be changed. */
   const [changing, setChanging] = useState<{ ex: number; set: number } | null>(null);
   const [asking, setAsking] = useState(false);
+  const [skipping, setSkipping] = useState(false);
+  const [pain, setPain] = useState(progress ? progress.pain : painAnswers);
 
   // Finished state
   const [summarySession, setSummarySession] = useState<CompletedSession | null>(null);
@@ -181,7 +188,7 @@ export function WorkoutPlayer({
     if (yes) askForNotices();
   };
 
-  const justAppeared = useJustAppeared([exIndex, setIndex, rest !== null, holdFrom !== null, training, leaving, changing !== null, asking].join());
+  const justAppeared = useJustAppeared([exIndex, setIndex, rest !== null, holdFrom !== null, training, leaving, changing !== null, asking, skipping].join());
 
   const formatTime = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -189,7 +196,7 @@ export function WorkoutPlayer({
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  const progressAt = (nextRecords: SetRecord[][], nextEx: number, nextSet: number, nextRest: Rest | null): WorkoutProgress => ({
+  const progressAt = (nextRecords: SetRecord[][], nextEx: number, nextSet: number, nextRest: Rest | null, nextPain = pain): WorkoutProgress => ({
     id: idRef.current,
     date: dateRef.current,
     plan,
@@ -199,16 +206,18 @@ export function WorkoutPlayer({
     elapsedSec: secondsSince(startTimeRef.current, Date.now()),
     savedAt: Date.now(),
     ...(nextRest && { rest: nextRest }),
+    ...(nextPain && { pain: nextPain }),
   });
 
   /** Goes to this set, and saves the workout when there is something to lose. */
-  const goTo = (nextRecords: SetRecord[][], nextEx: number, nextSet: number, nextRest: Rest | null = null) => {
+  const goTo = (nextRecords: SetRecord[][], nextEx: number, nextSet: number, nextRest: Rest | null = null, nextPain = pain) => {
     setHoldFrom(null);
+    setPain(nextPain);
     setRest(nextRest);
     setRecords(nextRecords);
     setExIndex(nextEx);
     setSetIndex(nextSet);
-    if (countCompletedSets(nextRecords) > 0) onProgress(progressAt(nextRecords, nextEx, nextSet, nextRest));
+    if (countCompletedSets(nextRecords) > 0) onProgress(progressAt(nextRecords, nextEx, nextSet, nextRest, nextPain));
   };
 
   const withSet = (ex: number, set: number, change: Partial<SetRecord>) =>
@@ -224,10 +233,13 @@ export function WorkoutPlayer({
     goTo(withSet(ex, set, { ...change, ...confirmed }), exIndex, setIndex, rest);
   };
 
-  const complete = (nextRecords: SetRecord[][]) => {
+  /** The next exercise that did not end because it hurts. -1: there is none. */
+  const exerciseAfter = (ended = pain?.ended) => plan.exercises.findIndex((ex, index) => index > exIndex && !ended?.includes(ex.exerciseId));
+
+  const complete = (nextRecords: SetRecord[][], nextPain = pain) => {
     // Also the last set: it stays there until the history is saved.
-    goTo(nextRecords, exIndex, setIndex);
-    const session = buildSession(progressAt(nextRecords, exIndex, setIndex, null), bodyweightKg);
+    goTo(nextRecords, exIndex, setIndex, null, nextPain);
+    const session = buildSession(progressAt(nextRecords, exIndex, setIndex, null, nextPain), bodyweightKg);
     setSummarySession(session);
     onComplete(session);
   };
@@ -238,16 +250,16 @@ export function WorkoutPlayer({
 
     const nextRecords = withSet(exIndex, setIndex, { completed: true, doneAt: Date.now(), ...(currentEx.kind === 'hold' && { confirmed: true }) });
     const isLastSetOfEx = setIndex >= currentEx.sets - 1;
-    const isLastEx = exIndex >= plan.exercises.length - 1;
+    const nextEx = exerciseAfter();
 
-    if (isLastSetOfEx && isLastEx) {
+    if (isLastSetOfEx && nextEx === -1) {
       complete(nextRecords);
       return;
     }
 
     // Advance pointer & launch automatic rest timer
     const nextRest = currentEx.restSec > 0 ? { endsAt: Date.now() + currentEx.restSec * 1000, totalSec: currentEx.restSec } : null;
-    if (isLastSetOfEx) goTo(nextRecords, exIndex + 1, 0, nextRest);
+    if (isLastSetOfEx) goTo(nextRecords, nextEx, 0, nextRest);
     else goTo(nextRecords, exIndex, setIndex + 1, nextRest);
   };
 
@@ -267,22 +279,27 @@ export function WorkoutPlayer({
     else changeSet({ value: Math.max(1, seconds) });
   };
 
-  const handleSkipExercise = () => {
-    if (exIndex < plan.exercises.length - 1) goTo(records, exIndex + 1, 0);
-    else if (completedSetsSoFar > 0) complete(records);
+  /** `hurts`: it ends for the day. The sets that were done are kept. */
+  const handleSkipExercise = (hurts: boolean) => {
+    setSkipping(false);
+    const nextPain = hurts ? { ...NO_PAIN, ...pain, ended: [...(pain?.ended ?? []), currentEx.exerciseId] } : pain;
+    const nextEx = exerciseAfter(nextPain?.ended);
+    if (nextEx !== -1) goTo(records, nextEx, 0, null, nextPain);
+    else if (completedSetsSoFar > 0) complete(records, nextPain);
     else onNothingDone();
   };
 
-  const totalSetsPlanned = plan.exercises.reduce((acc, ex) => acc + ex.sets, 0);
+  const totalSetsPlanned = countPlannedSets(plan, records, pain?.ended);
   const completedSetsSoFar = countCompletedSets(records);
   const progressPct = Math.round((completedSetsSoFar / Math.max(1, totalSetsPlanned)) * 100);
 
   // During a rest: the set before the next one.
-  const last = setIndex > 0 ? { ex: exIndex, set: setIndex - 1 } : { ex: exIndex - 1, set: (plan.exercises[exIndex - 1]?.sets ?? 0) - 1 };
+  const exBefore = setIndex > 0 ? exIndex : records.slice(0, exIndex).map((exSets) => exSets.at(-1)!.completed).lastIndexOf(true);
+  const last = { ex: exBefore, set: setIndex > 0 ? setIndex - 1 : (plan.exercises[exBefore]?.sets ?? 0) - 1 };
   const lastEx = plan.exercises[last.ex];
   const lastSet = records[last.ex]?.[last.set];
 
-  const isLast = exIndex === plan.exercises.length - 1 && setIndex === currentEx.sets - 1;
+  const isLast = exerciseAfter() === -1 && setIndex === currentEx.sets - 1;
 
   if (summarySession) {
     return (
@@ -403,7 +420,7 @@ export function WorkoutPlayer({
           <div key={exIndex} className="min-h-36 flex-1 overflow-y-auto px-4 pb-4">
             <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span className="text-sm font-medium text-muted">{t('position', { exercise: exIndex + 1, count: plan.exercises.length })}</span>
-              <Button kind="quiet" className="-me-2 text-text" onClick={handleSkipExercise}>
+              <Button kind="quiet" className="-me-2 text-text" onClick={() => setSkipping(true)}>
                 {t('skip')}
                 <ChevronRight className="size-5 shrink-0 rtl:-scale-x-100" />
               </Button>
@@ -414,6 +431,7 @@ export function WorkoutPlayer({
               </Large>
             </h1>
             {currentEx.amount && <p className="mt-2 text-base font-semibold">{currentEx.amount}</p>}
+            {currentEx.normalSets !== undefined && <p className="mt-1 text-base font-semibold text-park">{t('oneFewer')}</p>}
             <SafetyNotes items={currentEx.safety} />
             <EasierNote text={currentEx.easier} />
             <p className="mt-2 rounded-xl border border-line bg-card px-3 py-2 text-base leading-snug">
@@ -494,6 +512,21 @@ export function WorkoutPlayer({
             <Button kind="danger" onClick={onCancel}>
               {t('leave.yes')}
             </Button>
+          </div>
+        </BottomSheet>
+      )}
+
+      {skipping && (
+        <BottomSheet title={t('skipping.title')} closeLabel={t('common:close')} onClose={() => setSkipping(false)}>
+          <p className="text-base">
+            {MUSCLE_UP.guide!.painRule}
+            {completedSetsSoFar > 0 && ` ${t('skipping.kept')}`}
+          </p>
+          <div className="mt-5 grid gap-3">
+            <Button kind="main" onClick={() => handleSkipExercise(false)}>
+              {t('skipping.skip')}
+            </Button>
+            <Button onClick={() => handleSkipExercise(true)}>{t('skipping.hurts')}</Button>
           </div>
         </BottomSheet>
       )}

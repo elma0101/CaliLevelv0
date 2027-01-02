@@ -78,7 +78,23 @@ export const openProfile = (page: Page) => page.getByRole('banner').getByRole('b
 export const choose = (page: Page, text: string) =>
   page.getByLabel(/Backup file/).setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(text) });
 
-export const startWorkout = (page: Page) => page.getByRole('button', { name: 'Start workout' }).click();
+/** The question before every workout. Its buttons do nothing in the first 0.8 seconds. */
+export async function nothingHurts(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: /Nothing hurts/ });
+  await expect(button).toBeVisible();
+  await page.clock.fastForward(800);
+  await button.click();
+}
+
+export async function startWorkout(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Start workout' }).click();
+  await nothingHurts(page);
+}
+
+export async function skipExercise(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /Skip exercise/ }).click();
+  await page.getByRole('button', { name: /Skip it/ }).click();
+}
 
 /** Both buttons do nothing in the first 0.8 seconds. This moves the clock, so that the tests do not wait. */
 export async function completeSet(page: Page): Promise<void> {
@@ -93,7 +109,7 @@ export async function completeSet(page: Page): Promise<void> {
 /** Leaves out every exercise that is left. */
 export async function skipToSummary(page: Page): Promise<void> {
   const summary = page.getByRole('heading', { name: 'Work done.' });
-  while (!(await summary.isVisible())) await page.getByRole('button', { name: 'Skip exercise' }).click();
+  while (!(await summary.isVisible())) await skipExercise(page);
 }
 
 export async function expectNoSidewaysScroll(page: Page): Promise<void> {

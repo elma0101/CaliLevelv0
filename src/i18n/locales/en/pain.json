@@ -1,0 +1,31 @@
+{
+  "question": "Does anything hurt today?",
+  "nothing": "Nothing hurts",
+  "something": "Something hurts",
+  "where": "Where does it hurt?",
+  "joint": {
+    "elbow": "Elbows",
+    "shoulder": "Shoulders",
+    "wrist": "Wrists"
+  },
+  "level": {
+    "0": "0 None",
+    "1": "1 A little",
+    "2": "2 Clearly",
+    "3": "3 Strongly"
+  },
+  "continue": "Continue",
+  "start": "Start workout",
+  "doctor": "Rest this joint and see a doctor or physiotherapist before you train it again.",
+  "changes": {
+    "title": "Your workout today",
+    "fewer": "One set fewer: {{sets, number}} instead of {{before, number}}",
+    "leftOut": "Left out today",
+    "why": "{{joint}}: {{level}}",
+    "ended": "It hurt in a workout earlier today",
+    "unlisted": "Some of these exercises have no approved list of joints yet. They count as if they use every joint.",
+    "none": "Nothing changes: these exercises do not load the joints that hurt.",
+    "same": "As planned",
+    "nothingLeft": "No exercise is left for today, so there is no workout to start."
+  }
+}

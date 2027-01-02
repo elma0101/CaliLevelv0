@@ -1,4 +1,4 @@
-import { canFillStorage, completeSet, expect, expectNoSidewaysScroll, fillStorage, openApp, savedState, savedWorkout, skipToSummary, startWorkout, tabButton, test } from './helpers';
+import { canFillStorage, completeSet, expect, expectNoSidewaysScroll, fillStorage, openApp, savedState, savedWorkout, skipToSummary, startWorkout, tabButton, test, skipExercise } from './helpers';
 
 test('a workout from the first set to the summary, and then it is in the history', async ({ page }) => {
   await openApp(page);
@@ -104,7 +104,7 @@ test('weighted: it starts at 5 kg, and goes up only when every rep was done', as
 test('no dip yet: the easier version', async ({ page }) => {
   await openApp(page, { profile: { maxDips: 0, training: 'bodyweight' } });
   await startWorkout(page);
-  await page.getByRole('button', { name: 'Skip exercise' }).click();
+  await skipExercise(page);
   await expect(page.getByRole('heading', { name: 'Parallel Dip (easier)' })).toBeVisible();
   await expect(page.getByText('Band-assisted dip.')).toBeVisible();
 });

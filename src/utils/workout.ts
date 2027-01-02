@@ -1,10 +1,16 @@
 import { WORKOUT_ID } from '../content/muscleUp';
 import { exerciseIdOf, joinedId } from '../data/exercises';
+import { isPainCheck } from '../data/pain';
 import type { CompletedSession, DoneSet, SetRecord, WorkoutExercise, WorkoutPlan, WorkoutProgress } from '../types';
 import { localDate } from './date';
 
 export function countCompletedSets(records: SetRecord[][]): number {
   return records.reduce((sum, sets) => sum + sets.filter((set) => set.completed).length, 0);
+}
+
+/** An exercise that ended because it hurts is complete with the sets that were done: nothing is missing. */
+export function countPlannedSets(plan: WorkoutPlan, records: SetRecord[][], ended: string[] = []): number {
+  return plan.exercises.reduce((sum, ex, i) => sum + (ended.includes(ex.exerciseId) ? records[i]!.filter((set) => set.completed).length : ex.sets), 0);
 }
 
 /** Older versions saved a workout when every exercise was skipped. It stays in the history, and does not count. */
@@ -22,7 +28,7 @@ function doneSet(ex: WorkoutExercise, { value, loadKg, doneAt, confirmed }: SetR
     ...(weighted && { addedKg: loadKg ?? 0 }),
     ...(bodyweightKg !== undefined && { bodyweightKg }),
     planned: {
-      sets: ex.sets,
+      sets: ex.normalSets ?? ex.sets,
       [unit]: ex.targetValue,
       ...(weighted && ex.targetLoadKg !== undefined && { addedKg: ex.targetLoadKg }),
       ...(ex.amount !== undefined && { text: ex.amount }),
@@ -32,7 +38,7 @@ function doneSet(ex: WorkoutExercise, { value, loadKg, doneAt, confirmed }: SetR
 }
 
 /** What goes to the history. The id belongs to the workout, so it can never be there twice. No `bodyweightKg` when nobody entered it. */
-export function buildSession({ id, date, plan, records, elapsedSec, savedAt }: Omit<WorkoutProgress, 'exIndex' | 'setIndex' | 'rest'>, bodyweightKg?: number): CompletedSession {
+export function buildSession({ id, date, plan, records, elapsedSec, savedAt, pain }: Omit<WorkoutProgress, 'exIndex' | 'setIndex' | 'rest'>, bodyweightKg?: number): CompletedSession {
   const exercises = plan.exercises.map((ex, i) => {
     const done = records[i].filter((set) => set.completed);
     const values = done.map((set) => (ex.kind === 'weighted' ? (set.loadKg ?? 0) : set.value));
@@ -48,7 +54,8 @@ export function buildSession({ id, date, plan, records, elapsedSec, savedAt }: O
               lift: ex.lift,
               reps: ex.targetValue,
               loadKg: Math.min(...values),
-              reached: done.length === ex.sets && done.every((set) => set.value >= ex.targetValue),
+              // With one set fewer because something hurts, the load does not go up.
+              reached: done.length === (ex.normalSets ?? ex.sets) && done.every((set) => set.value >= ex.targetValue),
             },
           }
         : {}),
@@ -56,7 +63,7 @@ export function buildSession({ id, date, plan, records, elapsedSec, savedAt }: O
     };
   });
   const totalSetsCompleted = countCompletedSets(records);
-  const plannedSets = plan.exercises.reduce((sum, ex) => sum + ex.sets, 0);
+  const plannedSets = countPlannedSets(plan, records, pain?.ended);
   return {
     id,
     date,
@@ -73,6 +80,7 @@ export function buildSession({ id, date, plan, records, elapsedSec, savedAt }: O
         : [],
     exercises: exercises.filter((ex) => ex.setsCompleted > 0).map(({ reps: _, ...ex }) => ex),
     sets: plan.exercises.flatMap((ex, i) => records[i].filter((set) => set.completed).map((set) => doneSet(ex, set, bodyweightKg))),
+    ...(pain && { pain }),
   };
 }
 
@@ -117,10 +125,11 @@ export function parseProgress(value: unknown): WorkoutProgress | null {
 function upToDate(progress: WorkoutProgress): WorkoutProgress {
   const started = Number(/^sess-(\d{13})$/.exec(progress.id)?.[1]) || progress.savedAt;
   const exerciseId = ({ id, name }: WorkoutExercise) => (id.startsWith(WORKOUT_ID) ? id.slice(WORKOUT_ID.length) : exerciseIdOf(name.replace(/ \(easier\)$/, '')));
-  const { rest, ...others } = progress;
+  const { rest, pain, ...others } = progress;
   return {
     ...others,
     ...(Number.isFinite(rest?.endsAt) && Number.isFinite(rest?.totalSec) && { rest }),
+    ...(isPainCheck(pain) && { pain }),
     date: progress.date ?? localDate(new Date(started)),
     plan: { ...progress.plan, exercises: progress.plan.exercises.map((ex) => ({ ...ex, exerciseId: joinedId(ex.exerciseId ?? exerciseId(ex)) })) },
   };

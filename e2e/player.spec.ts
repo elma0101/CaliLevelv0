@@ -1,6 +1,6 @@
 /** What the workout does. The first six tests were written before its look changed in step 3: it must stay the same. */
 import type { Page } from '@playwright/test';
-import { completeSet, expect, fillStorage, canFillStorage, openApp, pathButton, savedState, savedWorkout, startWorkout, tabButton, test } from './helpers';
+import { completeSet, expect, fillStorage, canFillStorage, openApp, pathButton, savedState, savedWorkout, startWorkout, tabButton, test, nothingHurts, skipExercise } from './helpers';
 import { USERS } from './users';
 
 /** The workout is the last thing in the page. */
@@ -20,6 +20,7 @@ async function trainHold(page: Page): Promise<void> {
   await page.getByRole('button', { name: /Handstand/ }).filter({ visible: true }).click();
   await button(page, /Chest-to-Wall Line Hold/).click();
   await button(page, 'Train this step').click();
+  await nothingHurts(page);
 }
 
 test('reps: what is set is what is saved, and never less than 1', async ({ page }) => {
@@ -43,6 +44,7 @@ test('load: in steps of 2.5 kg, never under 0, and the lightest set counts', asy
   await tabButton(page, 'Paths').click();
   await pathButton(page, 'Weighted').click();
   await page.getByRole('button', { name: 'Start Strength 5×5' }).click();
+  await nothingHurts(page);
   await expect(number(page, '+22.5')).toBeVisible();
   await button(page, 'Increase weight').click();
   await expect(number(page, '+25')).toBeVisible();
@@ -53,7 +55,7 @@ test('load: in steps of 2.5 kg, never under 0, and the lightest set counts', asy
   await button(page, 'Increase weight').click();
   await button(page, 'Complete set').click();
   await button(page, /Skip rest/).click();
-  await button(page, 'Skip exercise').click();
+  await skipExercise(page);
   await expect(page.getByText('Work done.')).toBeVisible();
   const [session] = (await savedState(page))!.sessions;
   expect(session!.exercises[0]).toMatchObject({ name: 'Weighted Pull-Up', setsCompleted: 2, bestValue: 25, unit: 'kg', target: { lift: 'pullup', reps: 5, loadKg: 2.5, reached: false } });
@@ -109,7 +111,7 @@ test('skip: the next exercise, without rest, and the sets that were left out are
   await startWorkout(page);
   await button(page, 'Complete set').click();
   await button(page, /Skip rest/).click();
-  await button(page, 'Skip exercise').click();
+  await skipExercise(page);
   await expect(page.getByText(/Exercise 2 of 5/)).toBeVisible();
   await expect(page.getByText(/Set 1 of/)).toBeVisible();
   await expect(page.getByText('1 / 18 sets')).toBeVisible();
@@ -138,13 +140,13 @@ test('exit asks, and says what would be lost', async ({ page }) => {
   await expect(sheet).toHaveCount(0);
   await completeSet(page);
   await button(page, 'Exit').click();
-  await expect(sheet).toContainText('1 set that you did would be lost.');
+  await expect(sheet).toContainText('If you leave without saving, 1 set is lost.');
   // Back closes the question, not the workout.
   await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
   await completeSet(page);
   await button(page, 'Exit').click();
-  await expect(sheet).toContainText('2 sets that you did would be lost.');
+  await expect(sheet).toContainText('If you leave without saving, 2 sets are lost.');
   expect(await savedWorkout(page)).not.toBeNull();
   await button(page, 'Leave without saving').click();
   await expect(tabButton(page, 'Today')).toBeVisible();
@@ -181,7 +183,8 @@ for (const [height, large] of [[740, false], [740, true], [640, false], [640, tr
       await tabButton(page, 'Paths').click();
       await page.getByRole('button', { name: /Control.*3 exercises/ }).click();
       await button(page, 'Train this step').click();
-      for (let i = 0; i < 4; i++) await button(page, 'Skip exercise').click();
+      await nothingHurts(page);
+      for (let i = 0; i < 4; i++) await skipExercise(page);
       await expect(page.getByText('Never do it on two days in a row.').filter({ visible: true })).toBeVisible();
       await far('Complete set', ['Exit', 'Mute timer sound', 'Skip exercise']);
       for (const name of ['Decrease reps', 'Increase reps']) await sizeOf(name, 56);
@@ -195,6 +198,7 @@ for (const [height, large] of [[740, false], [740, true], [640, false], [640, tr
       // The most numbers, and a notice.
       await pathButton(page, 'Weighted').click();
       await page.getByRole('button', { name: 'Start Strength 5×5' }).click();
+      await nothingHurts(page);
       await far('Complete set', ['Exit']);
       if (!large) for (const name of ['Decrease reps', 'Increase reps', 'Decrease weight', 'Increase weight']) await sizeOf(name, 56);
       await fillStorage(page, true);
@@ -229,5 +233,6 @@ test('at arm\'s length: the exercise, the set, the number and the time are the l
   await page.getByRole('button', { name: /Handstand/ }).filter({ visible: true }).click();
   await button(page, /Chest-to-Wall Line Hold/).click();
   await button(page, 'Train this step').click();
+  await nothingHurts(page);
   await expect.poll(sizes).toEqual(['35s', 'Chest-to-Wall Line Hold', 'Set 1 of 4']);
 });
