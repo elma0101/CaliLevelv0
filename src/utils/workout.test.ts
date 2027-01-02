@@ -143,3 +143,19 @@ test('an empty workout of an older version does not count', () => {
   const session = buildSession(progress(3));
   assert.deepEqual(notEmpty([session, { ...session, id: 'empty', totalSetsCompleted: 0, sets: undefined }]), [session]);
 });
+
+test('the rest of a running workout comes back, and a damaged one is left out', () => {
+  const rest = { endsAt: Date.UTC(2027, 0, 1, 12, 2), totalSec: 120 };
+  assert.deepEqual(parseProgress({ ...progress(5), rest })?.rest, rest);
+  for (const wrong of [null, 3, { endsAt: 'x', totalSec: 120 }, { endsAt: 1 }]) {
+    const found = parseProgress({ ...progress(5), rest: wrong });
+    assert.ok(found && !('rest' in found));
+  }
+});
+
+test('a hold: the seconds that somebody confirmed are not assumed', () => {
+  const workout = progress(99);
+  workout.records[4] = [{ completed: true, value: 12, confirmed: true }, { completed: true, value: 20 }, { completed: false, value: 20 }];
+  const holds = buildSession(workout).sets!.filter(({ name }) => name === 'Hollow body hold');
+  assert.deepEqual(holds.map(({ seconds, assumed }) => [seconds, assumed]), [[12, undefined], [20, true]]);
+});

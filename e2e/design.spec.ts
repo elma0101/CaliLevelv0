@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test';
+import { FakePhone } from '../src/test/fakePhone';
+import { connect } from './phone';
 import { createInitialState } from '../src/data/calilevelData';
 import { localDate } from '../src/utils/date';
 import { contentOf } from './content';
@@ -172,11 +174,21 @@ for (const dark of [false, true]) {
         await checkAll('a long name and a warning');
         await button(/Complete set/).click();
         await checkAll('rest');
+        await button(/^⟦?Change⟧?$|^⟦?Change[^0-9]*$/).click();
+        await checkAll('change a set');
+        await button(/Save/).click();
+        await button(/Skip rest/).click();
+        await checkAll('a mark that can be pressed');
         await leave();
         await button(/Handstand/).click();
         await button(/Chest-to-Wall Line Hold/).click();
         await button(/Train this step/).click();
         await checkAll('hold');
+        await button(/Start hold/).click();
+        await checkAll('get ready');
+        await page.clock.fastForward(130_000);
+        await checkAll('a hold that runs');
+        await button(/Stop/).click();
         await leave();
         await pathButton(page, 'Weighted').click();
         await button(/Start Strength/).click();
@@ -189,6 +201,8 @@ for (const dark of [false, true]) {
         await button(/Delete/).click();
         await checkAll('not finished');
         await button(/Continue/).click();
+        // The rest went on.
+        await button(/Skip rest/).click();
         await fillStorage(page, true);
         await button(/Complete set/).click();
         await expect(page.getByRole('alert')).toBeVisible();
@@ -200,6 +214,19 @@ for (const dark of [false, true]) {
         await button(/Try again/).click();
         await expect(page.getByText(/Workout logged/)).toBeVisible();
         await checkAll('summary');
+      });
+
+      test(`the question about notifications: ${name}`, async ({ page }) => {
+        const phone = new FakePhone();
+        phone.notifications = 'prompt';
+        await connect(page, phone);
+        await openApp(page, { theme: dark ? 'night' : 'daylight' }, { testLanguage: rtl });
+        await show(page, { dark, large });
+        await page.getByRole('button', { name: /Start workout/ }).click();
+        await page.getByRole('button', { name: /Complete set/ }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await check(page, large);
+        if (rtl) await checkWords(page);
       });
 
       test(`component page: ${name}`, async ({ page }) => {

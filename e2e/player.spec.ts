@@ -59,34 +59,35 @@ test('load: in steps of 2.5 kg, never under 0, and the lightest set counts', asy
   expect(session!.exercises[0]).toMatchObject({ name: 'Weighted Pull-Up', setsCompleted: 2, bestValue: 25, unit: 'kg', target: { lift: 'pullup', reps: 5, loadKg: 2.5, reached: false } });
 });
 
-test('hold: start, pause, go on, reset, and it stops at 0', async ({ page }) => {
+test('hold: five seconds to get ready, then it counts up, past the target, until Stop', async ({ page }) => {
   await trainHold(page);
   await expect(number(page, '35s')).toBeVisible();
   await wait(page, 3);
   await expect(number(page, '35s')).toBeVisible();
   await button(page, 'Start hold').click();
+  await expect(page.getByText('Get ready')).toBeVisible();
+  await expect(number(page, '5')).toBeVisible();
   await wait(page, 4);
-  await expect(number(page, '31s')).toBeVisible();
-  await button(page, 'Pause').click();
-  await wait(page, 3);
-  await expect(number(page, '31s')).toBeVisible();
-  await button(page, 'Start hold').click();
+  await expect(number(page, '1')).toBeVisible();
   await wait(page, 1);
-  await expect(number(page, '30s')).toBeVisible();
-  await button(page, 'Reset hold timer').click();
-  await expect(number(page, '35s')).toBeVisible();
-  await button(page, 'Start hold').click();
-  await wait(page, 36);
   await expect(number(page, '0s')).toBeVisible();
-  await expect(button(page, 'Start hold')).toBeVisible();
+  await wait(page, 37);
+  await expect(number(page, '37s')).toBeVisible();
+  await expect(button(page, 'Complete set')).toHaveCount(0);
+  await button(page, 'Stop').click();
+  // Nobody can press Stop in a handstand.
+  for (let i = 0; i < 3; i++) await button(page, 'Decrease seconds').click();
+  await expect(number(page, '34s')).toBeVisible();
   // The set is not done by itself.
   expect(await savedWorkout(page)).toBeNull();
+  await wait(page, 1);
   await button(page, 'Complete set').click();
-  expect(JSON.parse((await savedWorkout(page))!).records[0][0]).toMatchObject({ completed: true, value: 35 });
+  expect(JSON.parse((await savedWorkout(page))!).records[0][0]).toMatchObject({ completed: true, value: 34, confirmed: true });
 });
 
 test('rest: counts down, can be shorter or longer, and then the next set is there', async ({ page }) => {
   await trainHold(page);
+  await wait(page, 1);
   await button(page, 'Complete set').click();
   await expect(number(page, '105')).toBeVisible();
   await expect(page.getByText('Chest-to-Wall Line Hold').filter({ visible: true }).last()).toBeVisible();

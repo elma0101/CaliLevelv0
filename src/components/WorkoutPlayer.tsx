@@ -1,13 +1,16 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronRight, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
-import type { CompletedSession, SetRecord, WorkoutPlan, WorkoutProgress } from '../types';
-import { ActionBar, BottomSheet, Button, Card, IconButton, Label, NumberTile, ProgressBar, SetMarks, Stepper, Timer, TopBar, Values } from '../ui';
+import { Check, ChevronRight, Play, Square, Volume2, VolumeX, X } from 'lucide-react';
+import type { CompletedSession, Rest, SetRecord, WorkoutPlan, WorkoutProgress } from '../types';
+import { ActionBar, BottomSheet, Button, Card, IconButton, Label, NumberTile, ProgressBar, SetMarks, Timer, TopBar, Values } from '../ui';
 import { useShrink } from '../ui/fit';
 import { playRestComplete, playSetDone } from '../utils/audio';
+import { secondsSince, secondsUntil, useClock, useJustAppeared } from '../utils/clock';
 import { localDate } from '../utils/date';
-import { minimizeApp, useBack } from '../utils/native';
+import { keepScreenOn, minimizeApp, useBack, vibrate } from '../utils/native';
+import { askForNotices, canAskForNotices, cancelRestNotice, scheduleRestNotice } from '../utils/restNotice';
 import { buildSession, countCompletedSets } from '../utils/workout';
+import { ChangeSetSheet, SetSteppers } from './ChangeSetSheet';
 import { SafetyNotes, EasierNote } from './RoadmapContent';
 
 interface WorkoutPlayerProps {
@@ -18,6 +21,9 @@ interface WorkoutPlayerProps {
   progress: WorkoutProgress | null;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  /** The app did not ask yet if it may send notifications. */
+  mayAskForNotices: boolean;
+  onAskedForNotices: () => void;
   onCancel: () => void;
   /** After every set and every correction, once a set is done. */
   onProgress: (progress: WorkoutProgress) => void;
@@ -39,6 +45,9 @@ interface WorkoutPlayerProps {
 const SCREEN = 'app-width fixed inset-0 z-50 flex flex-col bg-page text-text';
 const MAIN_BUTTON = 'min-h-16 w-full text-lg';
 const REST_BUTTON = 'min-h-14 flex-1 text-lg';
+const GET_READY_SEC = 5;
+/** Later than this, the end of a rest or the target of a hold passed while the phone slept: a sound would only confuse. */
+const STILL_NEW = 2000;
 
 export function WorkoutPlayer({
   plan,
@@ -46,6 +55,8 @@ export function WorkoutPlayer({
   progress,
   soundEnabled,
   onToggleSound,
+  mayAskForNotices,
+  onAskedForNotices,
   onCancel,
   onProgress,
   progressFailed,
@@ -58,7 +69,6 @@ export function WorkoutPlayer({
   const { t } = useTranslation(['player', 'common']);
   const [exIndex, setExIndex] = useState(progress?.exIndex ?? 0);
   const [setIndex, setSetIndex] = useState(progress?.setIndex ?? 0);
-  const [elapsedSec, setElapsedSec] = useState(progress?.elapsedSec ?? 0);
   const [leaving, setLeaving] = useState(false);
 
   // Per-exercise set logs
@@ -73,19 +83,18 @@ export function WorkoutPlayer({
     ),
   );
 
-  // Rest timer state
-  const [restActive, setRestActive] = useState(false);
-  const [restRemaining, setRestRemaining] = useState(0);
-  const [restTotal, setRestTotal] = useState(60);
-
-  // Hold timer state (for isometric skills like Handstand / Front Lever)
-  const [holdRunning, setHoldRunning] = useState(false);
-  const [holdRemaining, setHoldRemaining] = useState(plan.exercises[0]?.targetValue ?? 30);
+  const [rest, setRest] = useState<Rest | null>(() => (progress?.rest && progress.rest.endsAt > Date.now() ? progress.rest : null));
+  /** When the hold begins, after the time to get ready. */
+  const [holdFrom, setHoldFrom] = useState<number | null>(null);
+  /** A set that is done, and open to be changed. */
+  const [changing, setChanging] = useState<{ ex: number; set: number } | null>(null);
+  const [asking, setAsking] = useState(false);
 
   // Finished state
   const [summarySession, setSummarySession] = useState<CompletedSession | null>(null);
-  // As if it started now, without the time that the app was closed.
-  const startTimeRef = useRef<number>(Date.now() - (progress?.elapsedSec ?? 0) * 1000);
+  // As if it started now, without the time that the app was closed. A rest went on.
+  const startTimeRef = useRef<number>(0);
+  startTimeRef.current ||= Date.now() - (progress ? progress.elapsedSec * 1000 + Math.max(0, Math.min(Date.now(), progress.rest?.endsAt ?? 0) - progress.savedAt) : 0);
   const idRef = useRef(progress?.id ?? `sess-${Date.now()}`);
   const dateRef = useRef(progress?.date ?? localDate(new Date()));
 
@@ -99,46 +108,80 @@ export function WorkoutPlayer({
     loadKg: currentEx.targetLoadKg,
   };
 
-  // Sync hold countdown when moving to a new exercise/set
-  useEffect(() => {
-    setHoldRunning(false);
-    setHoldRemaining(currentEx.targetValue);
-  }, [exIndex, setIndex, currentEx.targetValue]);
+  const elapsedSec = secondsSince(startTimeRef.current, useClock(summarySession ? null : startTimeRef.current));
+  const restNow = useClock(rest && rest.endsAt);
+  // Never more than the whole rest: somebody may set the clock of the phone back.
+  const restLeft = rest && Math.min(rest.totalSec, secondsUntil(rest.endsAt, restNow));
+  const holdNow = useClock(holdFrom);
+  const readyIn = holdFrom === null ? 0 : Math.min(GET_READY_SEC, secondsUntil(holdFrom, holdNow));
+  const held = holdFrom === null ? 0 : secondsSince(holdFrom, holdNow);
 
-  // Global workout elapsed timer
-  useEffect(() => {
-    if (summarySession) return;
-    const id = window.setInterval(() => setElapsedSec((v) => v + 1), 1000);
-    return () => window.clearInterval(id);
-  }, [summarySession]);
+  const signal = () => {
+    playRestComplete(soundEnabled);
+    vibrate();
+  };
 
-  // Rest timer countdown
   useEffect(() => {
-    if (!restActive) return;
-    if (restRemaining <= 0) {
-      setRestActive(false);
-      playRestComplete(soundEnabled);
-      return;
-    }
+    if (!rest || restLeft! > 0) return;
+    setRest(null);
+    if (Date.now() - rest.endsAt < STILL_NEW) signal();
+  }, [rest, restLeft]);
+
+  // Once, and the time goes on.
+  const reached = holdFrom !== null && held >= currentEx.targetValue;
+  useEffect(() => {
+    if (reached && Date.now() - holdFrom! - currentEx.targetValue * 1000 < STILL_NEW) signal();
+  }, [reached]);
+
+  const training = summarySession === null;
+  useEffect(() => {
+    if (!training) return;
+    keepScreenOn(true);
+    return () => keepScreenOn(false);
+  }, [training]);
+
+  // While the app is not in front, the phone says that the rest is over.
+  const noticeRef = useRef<() => void>(() => undefined);
+  noticeRef.current = () => {
+    if (!document.hidden || !rest) return cancelRestNotice();
+    scheduleRestNotice({
+      at: rest.endsAt,
+      title: t('notice.over'),
+      body: t('notice.next', { exercise: currentEx.name, set: setIndex + 1, count: currentEx.sets }),
+      channel: { withSound: t('notice.channel'), quiet: t('notice.channelQuiet') },
+      sound: soundEnabled,
+    });
+  };
+  useEffect(() => {
+    if (!rest) return;
+    const update = () => noticeRef.current();
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      document.removeEventListener('visibilitychange', update);
+      cancelRestNotice();
+    };
+  }, [rest]);
+
+  // At the first rest. Not under the finger that just completed the set.
+  const askNow = rest !== null && mayAskForNotices;
+  useEffect(() => {
+    if (!askNow) return;
+    let open = true;
     const id = window.setTimeout(() => {
-      setRestRemaining((v) => v - 1);
-    }, 1000);
-    return () => window.clearTimeout(id);
-  }, [restActive, restRemaining, soundEnabled]);
+      void canAskForNotices().then((can) => open && setAsking(can));
+    }, 800);
+    return () => {
+      open = false;
+      window.clearTimeout(id);
+    };
+  }, [askNow]);
+  const answer = (yes: boolean) => {
+    setAsking(false);
+    onAskedForNotices();
+    if (yes) askForNotices();
+  };
 
-  // Isometric Hold timer countdown
-  useEffect(() => {
-    if (!holdRunning) return;
-    if (holdRemaining <= 0) {
-      setHoldRunning(false);
-      playRestComplete(soundEnabled);
-      return;
-    }
-    const id = window.setTimeout(() => {
-      setHoldRemaining((v) => v - 1);
-    }, 1000);
-    return () => window.clearTimeout(id);
-  }, [holdRunning, holdRemaining, soundEnabled]);
+  const justAppeared = useJustAppeared([exIndex, setIndex, rest !== null, holdFrom !== null, training, leaving, changing !== null, asking].join());
 
   const formatTime = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -146,43 +189,54 @@ export function WorkoutPlayer({
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  const progressAt = (nextRecords: SetRecord[][], nextEx: number, nextSet: number): WorkoutProgress => ({
+  const progressAt = (nextRecords: SetRecord[][], nextEx: number, nextSet: number, nextRest: Rest | null): WorkoutProgress => ({
     id: idRef.current,
     date: dateRef.current,
     plan,
     records: nextRecords,
     exIndex: nextEx,
     setIndex: nextSet,
-    elapsedSec: Math.max(elapsedSec, Math.round((Date.now() - startTimeRef.current) / 1000)),
+    elapsedSec: secondsSince(startTimeRef.current, Date.now()),
     savedAt: Date.now(),
+    ...(nextRest && { rest: nextRest }),
   });
 
   /** Goes to this set, and saves the workout when there is something to lose. */
-  const goTo = (nextRecords: SetRecord[][], nextEx: number, nextSet: number) => {
+  const goTo = (nextRecords: SetRecord[][], nextEx: number, nextSet: number, nextRest: Rest | null = null) => {
+    setHoldFrom(null);
+    setRest(nextRest);
     setRecords(nextRecords);
     setExIndex(nextEx);
     setSetIndex(nextSet);
-    if (countCompletedSets(nextRecords) > 0) onProgress(progressAt(nextRecords, nextEx, nextSet));
+    if (countCompletedSets(nextRecords) > 0) onProgress(progressAt(nextRecords, nextEx, nextSet, nextRest));
   };
 
-  const withCurrentSet = (change: Partial<SetRecord>) =>
-    records.map((exSets, ei) => (ei !== exIndex ? exSets : exSets.map((set, si) => (si !== setIndex ? set : { ...set, ...change }))));
+  const withSet = (ex: number, set: number, change: Partial<SetRecord>) =>
+    records.map((exSets, ei) => (ei !== ex ? exSets : exSets.map((each, si) => (si !== set ? each : { ...each, ...change }))));
 
-  const changeSet = (change: Partial<SetRecord>) => goTo(withCurrentSet(change), exIndex, setIndex);
+  const changeSet = (change: Partial<SetRecord>) => goTo(withSet(exIndex, setIndex, change), exIndex, setIndex);
+
+  const changeDoneSet = (change: Partial<SetRecord>) => {
+    const { ex, set } = changing!;
+    setChanging(null);
+    // The seconds of an older version are the target, until somebody says what it was.
+    const confirmed = plan.exercises[ex]!.kind === 'hold' && change.value !== undefined ? { confirmed: true as const } : {};
+    goTo(withSet(ex, set, { ...change, ...confirmed }), exIndex, setIndex, rest);
+  };
 
   const complete = (nextRecords: SetRecord[][]) => {
     // Also the last set: it stays there until the history is saved.
     goTo(nextRecords, exIndex, setIndex);
-    const session = buildSession(progressAt(nextRecords, exIndex, setIndex), bodyweightKg);
+    const session = buildSession(progressAt(nextRecords, exIndex, setIndex, null), bodyweightKg);
     setSummarySession(session);
     onComplete(session);
   };
 
   const handleCompleteSet = () => {
+    if (justAppeared) return;
     playSetDone(soundEnabled);
-    setHoldRunning(false);
 
-    const nextRecords = withCurrentSet({ completed: true, doneAt: Date.now() });
+    const nextRecords = withSet(exIndex, setIndex, { completed: true, doneAt: Date.now(), ...(currentEx.kind === 'hold' && { confirmed: true }) });
     const isLastSetOfEx = setIndex >= currentEx.sets - 1;
     const isLastEx = exIndex >= plan.exercises.length - 1;
 
@@ -192,18 +246,28 @@ export function WorkoutPlayer({
     }
 
     // Advance pointer & launch automatic rest timer
-    if (isLastSetOfEx) goTo(nextRecords, exIndex + 1, 0);
-    else goTo(nextRecords, exIndex, setIndex + 1);
+    const nextRest = currentEx.restSec > 0 ? { endsAt: Date.now() + currentEx.restSec * 1000, totalSec: currentEx.restSec } : null;
+    if (isLastSetOfEx) goTo(nextRecords, exIndex + 1, 0, nextRest);
+    else goTo(nextRecords, exIndex, setIndex + 1, nextRest);
+  };
 
-    if (currentEx.restSec === 0) return;
-    setRestTotal(currentEx.restSec);
-    setRestRemaining(currentEx.restSec);
-    setRestActive(true);
+  const changeRest = (bySec: number) => {
+    const endsAt = rest!.endsAt + bySec * 1000;
+    goTo(records, exIndex, setIndex, { endsAt, totalSec: Math.max(rest!.totalSec, secondsUntil(endsAt, Date.now())) });
+  };
+
+  const handleSkipRest = () => {
+    if (!justAppeared) goTo(records, exIndex, setIndex);
+  };
+
+  const handleStopHold = () => {
+    const seconds = secondsSince(holdFrom!, Date.now());
+    // Stopped before it began: nothing was held.
+    if (Date.now() < holdFrom!) setHoldFrom(null);
+    else changeSet({ value: Math.max(1, seconds) });
   };
 
   const handleSkipExercise = () => {
-    setRestActive(false);
-    setHoldRunning(false);
     if (exIndex < plan.exercises.length - 1) goTo(records, exIndex + 1, 0);
     else if (completedSetsSoFar > 0) complete(records);
     else onNothingDone();
@@ -212,6 +276,11 @@ export function WorkoutPlayer({
   const totalSetsPlanned = plan.exercises.reduce((acc, ex) => acc + ex.sets, 0);
   const completedSetsSoFar = countCompletedSets(records);
   const progressPct = Math.round((completedSetsSoFar / Math.max(1, totalSetsPlanned)) * 100);
+
+  // During a rest: the set before the next one.
+  const last = setIndex > 0 ? { ex: exIndex, set: setIndex - 1 } : { ex: exIndex - 1, set: (plan.exercises[exIndex - 1]?.sets ?? 0) - 1 };
+  const lastEx = plan.exercises[last.ex];
+  const lastSet = records[last.ex]?.[last.set];
 
   const isLast = exIndex === plan.exercises.length - 1 && setIndex === currentEx.sets - 1;
 
@@ -253,7 +322,7 @@ export function WorkoutPlayer({
           </div>
         </main>
         <ActionBar>
-          <Button kind="main" className={MAIN_BUTTON} onClick={() => onFinish(summarySession)}>
+          <Button kind="main" className={MAIN_BUTTON} aria-disabled={justAppeared} onClick={() => !justAppeared && onFinish(summarySession)}>
             {t('summary.back')}
           </Button>
         </ActionBar>
@@ -288,11 +357,11 @@ export function WorkoutPlayer({
       />
       <ProgressBar percent={progressPct} />
 
-      {restActive ? (
+      {rest ? (
         <>
           <main className="flex flex-1 flex-col overflow-y-auto px-4 py-2 text-center">
             <div className="my-auto">
-              <Timer text={String(restRemaining)} label={t('secondsLeft')} left={restTotal > 0 ? Math.max(0, Math.min(1, restRemaining / restTotal)) : 0} />
+              <Timer text={String(restLeft)} label={t('secondsLeft')} left={restLeft! / rest.totalSec} />
               <p className="mt-3">
                 <Label tone="signal">{t('next')}</Label>
               </p>
@@ -302,19 +371,28 @@ export function WorkoutPlayer({
               <Large highest={44} className="mt-1 text-3xl leading-none font-extrabold text-muted">
                 {t('set', { set: setIndex + 1, count: currentEx.sets })}
               </Large>
+              {lastEx && lastSet?.completed && (
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3">
+                  <p className="text-base">
+                    <span className="text-muted">{t('lastSet')}</span>{' '}
+                    <span className="number font-semibold">{t(lastEx.kind === 'hold' ? 'common:amount.sec' : 'common:amount.reps', { count: lastSet.value })}</span>
+                    {lastEx.kind === 'weighted' && (
+                      <>
+                        {' '}
+                        <span className="number font-semibold whitespace-nowrap">({t('common:load', { kg: lastSet.loadKg ?? 0 })})</span>
+                      </>
+                    )}
+                  </p>
+                  <Button onClick={() => setChanging(last)}>{t('change.button')}</Button>
+                </div>
+              )}
             </div>
           </main>
           <div className="flex gap-3 px-4 pt-2 pb-3">
-            <Button className={REST_BUTTON} onClick={() => setRestRemaining((v) => Math.max(0, v - 15))}>
+            <Button className={REST_BUTTON} onClick={() => changeRest(-15)}>
               {t('less')}
             </Button>
-            <Button
-              className={REST_BUTTON}
-              onClick={() => {
-                setRestTotal((total) => Math.max(total, restRemaining + 15));
-                setRestRemaining((v) => v + 15);
-              }}
-            >
+            <Button className={REST_BUTTON} onClick={() => changeRest(15)}>
               {t('more')}
             </Button>
           </div>
@@ -349,74 +427,48 @@ export function WorkoutPlayer({
               <Large highest={44} className="text-3xl leading-none font-extrabold">
                 {t('set', { set: setIndex + 1, count: currentEx.sets })}
               </Large>
-              <div className="min-w-32 flex-1">
+              {/* 48 px for each set, on a line of its own when they do not fit next to the words. */}
+              <div className="flex-1" style={{ minWidth: `min(100%, ${currentEx.sets * 48}px)` }}>
                 <SetMarks
                   total={currentEx.sets}
                   done={records[exIndex]!.filter((set) => set.completed).length}
                   current={setIndex}
                   label={t('marks', { done: records[exIndex]!.filter((set) => set.completed).length, count: currentEx.sets })}
+                  onOpen={(set) => setChanging({ ex: exIndex, set })}
+                  openLabel={(set) => t('change.mark', { set: set + 1 })}
                 />
               </div>
             </div>
-            {currentEx.kind === 'hold' ? (
+            {currentEx.kind === 'hold' && <p className="text-center text-lg leading-tight font-bold">{t('hold', { seconds: currentEx.targetText ?? currentEx.targetValue })}</p>}
+            {holdFrom !== null ? (
               <div className="text-center">
-                <p className="text-lg leading-tight font-bold">{t('hold', { seconds: currentEx.targetText ?? currentEx.targetValue })}</p>
-                <HoldTime>{t('seconds', { count: holdRemaining })}</HoldTime>
-                <div className="flex gap-3">
-                  <Button icon={holdRunning ? Pause : Play} className="min-h-14 flex-1 text-lg" onClick={() => setHoldRunning((running) => !running)}>
-                    {holdRunning ? t('pause') : t('startHold')}
-                  </Button>
-                  <IconButton
-                    outlined
-                    icon={RotateCcw}
-                    label={t('resetHold')}
-                    className="size-14"
-                    onClick={() => {
-                      setHoldRunning(false);
-                      setHoldRemaining(currentEx.targetValue);
-                    }}
-                  />
-                </div>
+                <p className="text-base text-muted">{readyIn > 0 ? t('getReady') : t('held')}</p>
+                <HoldTime>{readyIn > 0 ? String(readyIn) : t('seconds', { count: held })}</HoldTime>
               </div>
             ) : (
-              <>
-                <Stepper
-                  large
-                  label={currentEx.targetText ? t('repsTarget', { target: currentEx.targetText }) : t('reps')}
-                  value={currentSet.value}
-                  min={1}
-                  max={Infinity}
-                  decreaseLabel={t('fewerReps')}
-                  increaseLabel={t('moreReps')}
-                  onChange={(value) => changeSet({ value })}
-                />
-                {currentEx.kind === 'weighted' && (
-                  <Stepper
-                    large
-                    label={t('load')}
-                    value={currentSet.loadKg ?? 0}
-                    text={`+${currentSet.loadKg ?? 0}`}
-                    step={2.5}
-                    min={0}
-                    max={Infinity}
-                    decreaseLabel={t('lessLoad')}
-                    increaseLabel={t('moreLoad')}
-                    onChange={(loadKg) => changeSet({ loadKg })}
-                  />
-                )}
-              </>
+              <SetSteppers ex={currentEx} set={currentSet} onChange={changeSet} />
+            )}
+            {currentEx.kind === 'hold' && holdFrom === null && (
+              <Button icon={Play} className="min-h-14 w-full text-lg" onClick={() => setHoldFrom(Date.now() + GET_READY_SEC * 1000)}>
+                {t('startHold')}
+              </Button>
             )}
           </div>
         </main>
       )}
 
       <ActionBar>
-        {restActive ? (
-          <Button className={MAIN_BUTTON} onClick={() => setRestActive(false)}>
+        {/* `aria-disabled`: in the first moment, a tap was meant for what was there before. */}
+        {rest ? (
+          <Button className={MAIN_BUTTON} aria-disabled={justAppeared} onClick={handleSkipRest}>
             {t('skipRest')}
           </Button>
+        ) : holdFrom !== null ? (
+          <Button kind="main" icon={Square} className={MAIN_BUTTON} onClick={handleStopHold}>
+            {t('stopHold')}
+          </Button>
         ) : (
-          <Button kind="main" icon={Check} className={MAIN_BUTTON} onClick={handleCompleteSet}>
+          <Button kind="main" icon={Check} className={MAIN_BUTTON} aria-disabled={justAppeared} onClick={handleCompleteSet}>
             {isLast ? t('finish') : t('complete')}
           </Button>
         )}
@@ -429,9 +481,33 @@ export function WorkoutPlayer({
             <Button kind="main" onClick={() => setLeaving(false)}>
               {t('leave.stay')}
             </Button>
+            {completedSetsSoFar > 0 && (
+              <Button
+                onClick={() => {
+                  setLeaving(false);
+                  complete(records);
+                }}
+              >
+                {t('leave.save')}
+              </Button>
+            )}
             <Button kind="danger" onClick={onCancel}>
               {t('leave.yes')}
             </Button>
+          </div>
+        </BottomSheet>
+      )}
+
+      {changing && <ChangeSetSheet ex={plan.exercises[changing.ex]!} index={changing.set} set={records[changing.ex]![changing.set]!} onSave={changeDoneSet} onClose={() => setChanging(null)} />}
+
+      {asking && (
+        <BottomSheet title={t('notice.title')} closeLabel={t('common:close')} onClose={() => answer(false)}>
+          <p className="text-base">{t('notice.why')}</p>
+          <div className="mt-5 grid gap-3">
+            <Button kind="main" onClick={() => answer(true)}>
+              {t('notice.yes')}
+            </Button>
+            <Button onClick={() => answer(false)}>{t('notice.no')}</Button>
           </div>
         </BottomSheet>
       )}

@@ -35,6 +35,7 @@ import { Button, IconButton, TabBar, Toast, TopBar } from './ui';
 import { mergeBackup } from './utils/backup';
 import { localDate } from './utils/date';
 import { minimizeApp, setStatusBar, useBack, useBackButton } from './utils/native';
+import { cancelRestNotice } from './utils/restNotice';
 import { buildSession } from './utils/workout';
 
 const TABS = [
@@ -57,6 +58,8 @@ export default function App() {
   const [retried, setRetried] = useState(false);
   const open = () => void openStorage().then(setOpened);
   useEffect(open, []);
+  // The app is in front again: the notification of a rest is not needed.
+  useEffect(cancelRestNotice, []);
 
   if (!opened) return <OpeningScreen />;
   const { storage, result, notMoved } = opened;
@@ -563,6 +566,8 @@ function LoadedApp({ storage, initialState, damaged, notMoved, initialUnfinished
           onToggleSound={() =>
             setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
           }
+          mayAskForNotices={!state.askedForNotifications}
+          onAskedForNotices={() => setState((prev) => ({ ...prev, askedForNotifications: true }))}
           onCancel={handleCancelWorkout}
           saved={saving === 'saved'}
           saveFailedNotice={saveFailedNotice}

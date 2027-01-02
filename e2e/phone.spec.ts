@@ -1,35 +1,15 @@
 /** The app as on the phone: its storage is SQLite. The native side is a fake one, with a real SQLite. */
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { FakePhone, PLUGINS } from '../src/test/fakePhone';
+import { FakePhone } from '../src/test/fakePhone';
 import { STORAGE_KEY, WORKOUT_KEY } from '../src/utils/storageKeys';
 import { completeSet, expect, levelForm, openProfile, skipToSummary, startWorkout, tabButton, test } from './helpers';
+import { connect } from './phone';
 import { TEST_APP_PORT } from './ports';
 
 const BACKUP = readFileSync('e2e/files/backup-before-step-4.json', 'utf8');
 const OLD = JSON.stringify(JSON.parse(BACKUP).state);
 const RUNNING = readFileSync('e2e/files/workout-before-step-4.json', 'utf8');
-
-/** What Capacitor puts into the page on Android, for the plugins that the app uses. */
-async function connect(page: Page, phone: FakePhone): Promise<void> {
-  await page.exposeFunction('callPhone', (plugin: string, method: string, options: Record<string, unknown>) => phone.call(plugin, method, options));
-  await page.addInitScript((plugins) => {
-    const callPhone = (...call: unknown[]) => (window as unknown as { callPhone(...call: unknown[]): Promise<unknown> }).callPhone(...call);
-    const promises = (name: string, methods: string[]) => ({ name, methods: methods.map((method) => ({ name: method, rtype: 'promise' })) });
-    Object.assign(window, {
-      androidBridge: {},
-      Capacitor: {
-        PluginHeaders: [
-          ...Object.entries(plugins).map(([name, methods]) => promises(name, methods)),
-          promises('SystemBars', ['setStyle']),
-          { name: 'App', methods: [{ name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'callback' }, { name: 'minimizeApp', rtype: 'promise' }] },
-        ],
-        nativePromise: async (plugin: string, method: string, options: unknown) => (plugin in plugins ? callPhone(plugin, method, options ?? {}) : undefined),
-        nativeCallback: () => 'callback',
-      },
-    });
-  }, PLUGINS);
-}
 
 /** Before the first start: the data of the app before this step. */
 async function giveOldData(page: Page, state = OLD, workout?: string): Promise<void> {

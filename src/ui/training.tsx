@@ -33,15 +33,49 @@ export function Timer({ text, label, left }: { text: string; label: string; left
   );
 }
 
+const DONE = 'bg-park-fill text-on-fill';
+
+interface SetMarksProps {
+  total: number;
+  done: number;
+  current?: number;
+  label: string;
+  /** With it, each set that is done is a button. */
+  onOpen?: (index: number) => void;
+  /** For screen readers: what this button does. */
+  openLabel?: (index: number) => string;
+}
+
 /** Done: filled, with a check. Now: a thick frame with a dot. To do: a thin frame. */
-export function SetMarks({ total, done, current, label }: { total: number; done: number; current?: number; label: string }) {
+export function SetMarks({ total, done, current, label, onOpen, openLabel }: SetMarksProps) {
+  if (onOpen) {
+    return (
+      <div role="group" aria-label={label} className="flex flex-wrap">
+        {Array.from({ length: total }, (_, index) =>
+          index < done ? (
+            <button key={index} type="button" aria-label={openLabel?.(index)} onClick={() => onOpen(index)} className="flex min-h-12 min-w-12 flex-1 items-center rounded-md px-0.75 pressed:bg-control">
+              <span className={`flex h-7 flex-1 items-center justify-center rounded-md ${DONE}`}>
+                <Check className="size-4 stroke-[3]" />
+              </span>
+            </button>
+          ) : (
+            <span key={index} className="flex min-h-12 min-w-12 flex-1 items-center px-0.75">
+              <span className={`flex h-7 flex-1 items-center justify-center rounded-md ${index === current ? 'border-[3px] border-signal' : 'border border-line-strong'}`}>
+                {index === current && <span className="size-1.5 rounded-full bg-signal" />}
+              </span>
+            </span>
+          ),
+        )}
+      </div>
+    );
+  }
   return (
     <div role="img" aria-label={label} className="flex gap-1.5">
       {Array.from({ length: total }, (_, index) => (
         <span
           key={index}
           className={`flex h-6 min-w-0 flex-1 items-center justify-center rounded-md ${
-            index < done ? 'bg-park-fill text-on-fill' : index === current ? 'border-[3px] border-signal' : 'border border-line-strong'
+            index < done ? DONE : index === current ? 'border-[3px] border-signal' : 'border border-line-strong'
           }`}
         >
           {index < done ? <Check className="size-4 stroke-[3]" /> : index === current && <span className="size-1.5 rounded-full bg-signal" />}

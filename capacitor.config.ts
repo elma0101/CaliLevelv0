@@ -9,6 +9,10 @@ const config: CapacitorConfig = {
     CapacitorSQLite: {
       androidIsEncryption: false,
     },
+    LocalNotifications: {
+      smallIcon: 'ic_stat_rest',
+      iconColor: '#CC340A',
+    },
     SystemBars: {
       // As in index.html: the page is also behind the system bars, and leaves room with env().
       initialViewportFitValueHint: 'cover',

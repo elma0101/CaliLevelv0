@@ -9,6 +9,8 @@ export type Tab = 'Today' | 'Paths' | 'Progress';
 /** An error in the page fails the test, also when nothing on the screen shows it. */
 export const test = base.extend({
   page: async ({ page }, use) => {
+    // It runs as always, and a test can move it.
+    await page.clock.install();
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await use(page);
@@ -78,9 +80,14 @@ export const choose = (page: Page, text: string) =>
 
 export const startWorkout = (page: Page) => page.getByRole('button', { name: 'Start workout' }).click();
 
+/** Both buttons do nothing in the first 0.8 seconds. This moves the clock, so that the tests do not wait. */
 export async function completeSet(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Complete set' }).click();
-  await page.getByRole('button', { name: /Skip rest/ }).click();
+  for (const name of ['Complete set', /Skip rest/]) {
+    const button = page.getByRole('button', { name });
+    await expect(button).toBeVisible();
+    await page.clock.fastForward(800);
+    await button.click();
+  }
 }
 
 /** Leaves out every exercise that is left. */

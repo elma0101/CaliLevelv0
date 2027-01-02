@@ -46,3 +46,14 @@ export function setStatusBar(dark: boolean): void {
   if (!Capacitor.isNativePlatform()) return;
   SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch((error: unknown) => console.error(error));
 }
+
+/** During a workout: nobody touches the phone for minutes. */
+export function keepScreenOn(on: boolean): void {
+  if (!Capacitor.isNativePlatform()) return;
+  import('@capacitor-community/keep-awake').then(({ KeepAwake }) => (on ? KeepAwake.keepAwake() : KeepAwake.allowSleep())).catch((error: unknown) => console.error(error));
+}
+
+export function vibrate(): void {
+  if (!Capacitor.isNativePlatform()) return;
+  import('@capacitor/haptics').then(({ Haptics }) => Haptics.vibrate({ duration: 400 })).catch((error: unknown) => console.error(error));
+}
