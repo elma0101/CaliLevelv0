@@ -8,8 +8,8 @@ import { removeSamples } from './samples';
 /** Never change it: old files must stay readable. */
 const BACKUP_APP = 'calilevel';
 const BACKUP_FORMAT = 1;
-/** More does not fit in the storage of the app. */
-export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+/** About 5,000 full workouts. Another file that is larger would only make the phone slow. */
+export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 
 export type BackupProblem = 'not_backup' | 'newer' | 'too_large' | 'damaged';
 export type ParsedBackup = { ok: true; state: AppState } | { ok: false; problem: BackupProblem };

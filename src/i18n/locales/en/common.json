@@ -45,6 +45,9 @@
     "imported": "Backup imported"
   },
   "storage": {
+    "opening": "Opening your training data…",
+    "notMovedTitle": "Your data was not moved",
+    "notMoved": "It could not be moved to the storage of your phone. Everything is still saved as before, and the app tries again the next time it starts.",
     "unreadTitle": "Your training data could not be read",
     "unread": "Nothing was deleted. Try again to open your workouts and progress.",
     "stillUnread": "It still could not be read. Nothing was deleted. Close the app, open it again, then try once more.",

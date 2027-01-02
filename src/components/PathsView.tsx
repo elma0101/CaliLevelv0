@@ -13,16 +13,16 @@ interface PathsViewProps {
   onOpenStep: (stepId: string) => void;
   onToggleCircuitComplete: (circuitId: string) => void;
   onLogWeightedPr: (lift: LiftId, addedKg: number, reps: number) => void;
-  saveFailed: boolean;
+  saved: boolean;
   onStartWorkout: (plan: WorkoutPlan) => void;
 }
 
-export function PathsView({ state, activePath, onChangePath, onOpenStep, onToggleCircuitComplete, onLogWeightedPr, saveFailed, onStartWorkout }: PathsViewProps) {
+export function PathsView({ state, activePath, onChangePath, onOpenStep, onToggleCircuitComplete, onLogWeightedPr, saved, onStartWorkout }: PathsViewProps) {
   const { t } = useTranslation(['paths', 'common']);
   const paths = {
     skills: <SkillsPath masteredStepIds={state.masteredStepIds} onOpenStep={onOpenStep} />,
     endurance: <EndurancePath state={state} onToggleComplete={onToggleCircuitComplete} onStartWorkout={onStartWorkout} />,
-    weighted: <WeightedPath state={state} onLogRecord={onLogWeightedPr} saveFailed={saveFailed} onStartWorkout={onStartWorkout} />,
+    weighted: <WeightedPath state={state} onLogRecord={onLogWeightedPr} saved={saved} onStartWorkout={onStartWorkout} />,
   };
   const keys: PathKey[] = ['skills', 'endurance', 'weighted'];
 

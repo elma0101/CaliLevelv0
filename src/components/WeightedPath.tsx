@@ -19,11 +19,11 @@ const SCHEME_KEYS = Object.keys(SCHEMES) as (keyof typeof SCHEMES)[];
 interface WeightedPathProps {
   state: AppState;
   onLogRecord: (lift: LiftId, addedKg: number, reps: number) => void;
-  saveFailed: boolean;
+  saved: boolean;
   onStartWorkout: (plan: WorkoutPlan) => void;
 }
 
-export function WeightedPath({ state, onLogRecord, saveFailed, onStartWorkout }: WeightedPathProps) {
+export function WeightedPath({ state, onLogRecord, saved, onStartWorkout }: WeightedPathProps) {
   const { t } = useTranslation(['paths', 'common']);
   const { bodyweightKg } = state.profile;
   const [lift, setLift] = useState<LiftId>('pullup');
@@ -138,7 +138,7 @@ export function WeightedPath({ state, onLogRecord, saveFailed, onStartWorkout }:
         <Button kind="main" className="mt-2 w-full" onClick={logRecord}>
           {t('weighted.log', { kg: loadKg, reps })}
         </Button>
-        {logged && !saveFailed && <p className="mt-2 text-center text-sm font-semibold text-park">{logged}</p>}
+        {logged && saved && <p className="mt-2 text-center text-sm font-semibold text-park">{logged}</p>}
       </Card>
 
       <Card className="overflow-hidden">

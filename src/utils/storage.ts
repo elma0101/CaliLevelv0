@@ -82,15 +82,19 @@ export function clearWorkout(): void {
   }
 }
 
-/** Keeps every part that is usable. A part that is missing gets its default and is not damage. */
 function parseState(raw: string): { state: AppState; damaged: boolean } {
-  const base = createInitialState();
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return { state: base, damaged: true };
+    return { state: createInitialState(), damaged: true };
   }
+  return usableState(parsed);
+}
+
+/** Keeps every part that is usable. A part that is missing gets its default and is not damage. */
+export function usableState(parsed: unknown): { state: AppState; damaged: boolean } {
+  const base = createInitialState();
   if (!isRecord(parsed)) return { state: base, damaged: true };
 
   const saved: Record<string, unknown> = { ...parsed };
@@ -121,6 +125,13 @@ function keepCopy(raw: string): void {
       window.localStorage.setItem(key, raw);
       return;
     }
+  }
+}
+
+/** For "Delete everything" on the phone, when the data is somewhere else. Fails when it cannot be deleted. */
+export function deleteAppState(): void {
+  for (const key of Object.keys(window.localStorage)) {
+    if (key === STORAGE_KEY || key === WORKOUT_KEY || key.startsWith(COPY_KEY)) window.localStorage.removeItem(key);
   }
 }
 

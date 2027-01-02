@@ -23,6 +23,8 @@ interface WorkoutPlayerProps {
   onProgress: (progress: WorkoutProgress) => void;
   /** The last progress could not be saved. */
   progressFailed: boolean;
+  /** The history is saved. */
+  saved: boolean;
   /** Shown in the summary when the workout could not be saved. */
   saveFailedNotice: ReactNode;
   /** When the last set is done, before the summary: saves the workout. */
@@ -47,6 +49,7 @@ export function WorkoutPlayer({
   onCancel,
   onProgress,
   progressFailed,
+  saved,
   saveFailedNotice,
   onComplete,
   onNothingDone,
@@ -218,9 +221,14 @@ export function WorkoutPlayer({
         <main className="pt-safe flex-1 overflow-y-auto">
           <div className="space-y-5 px-4 py-6">
             <div>
-              {!saveFailedNotice && <Label tone="park">{t('summary.logged')}</Label>}
+              {/* While it is being saved, only their place is there. */}
+              {!saveFailedNotice && (
+                <span className={saved ? '' : 'invisible'}>
+                  <Label tone="park">{t('summary.logged')}</Label>
+                </span>
+              )}
               <h1 className="mt-1 font-display text-5xl leading-[0.95] font-black">{t('summary.title')}</h1>
-              {!saveFailedNotice && <p className="mt-2 text-base text-muted">{t('summary.saved', { title: summarySession.title })}</p>}
+              {!saveFailedNotice && <p className={`mt-2 text-base text-muted ${saved ? '' : 'invisible'}`}>{t('summary.saved', { title: summarySession.title })}</p>}
             </div>
             {saveFailedNotice}
             <div className="flex flex-wrap gap-3">

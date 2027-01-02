@@ -6,6 +6,9 @@ const config: CapacitorConfig = {
   appName: 'CaliLevel',
   webDir: 'dist',
   plugins: {
+    CapacitorSQLite: {
+      androidIsEncryption: false,
+    },
     SystemBars: {
       // As in index.html: the page is also behind the system bars, and leaves room with env().
       initialViewportFitValueHint: 'cover',
