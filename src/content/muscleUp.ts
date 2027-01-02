@@ -137,6 +137,9 @@ export function easierVersion(exerciseId: string): string {
   return exerciseTexts[exerciseId].easier;
 }
 
+/** Null: there is no approved easier version. */
+export const easierVersionOf = (exerciseId: string): string | null => exerciseTexts[exerciseId]?.easier ?? null;
+
 /** The timer ends at the shortest rest. "+15s" makes it longer. */
 const hardSetRest = content.roadmap.restBetweenHardSetsSeconds[0];
 

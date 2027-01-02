@@ -1,5 +1,5 @@
 /** The backup file: what is in it, how it is checked, and how it comes back. */
-import { isPainCheck } from '../data/pain';
+import { isHurtToday, isPainCheck, joinHurt } from '../data/pain';
 import { calculateCalibration, computeLevelFromXp, earnedXp } from '../data/calilevelData';
 import { joinExercises } from '../data/exercises';
 import type { AppState, CompletedSession } from '../types';
@@ -87,6 +87,8 @@ const isState = shape({
     }),
   ),
   challenges: list(shape({ id: text, title: text, targetValue: number, currentValue: number, unit: text, deadlineLabel: text, path })),
+  easierChoices: optional((value) => typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every(flag)),
+  hurtToday: optional(isHurtToday),
 });
 
 /** Checks the whole file. One damaged entry refuses all of it. Older files have the sample data: it is left out. */
@@ -136,8 +138,12 @@ export function mergeBackup(here: AppState, backup: AppState): AppState {
   const { maxPullUps, maxDips, handstandBaseline } = here.profile;
   const { starterMastered } = calculateCalibration(maxPullUps, maxDips, handstandBaseline);
   const xp = backup.profile.xp + earnedXp({ ...added, masteredStepIds: added.masteredStepIds.filter((id) => !starterMastered.includes(id)) });
+  const easierChoices = { ...here.easierChoices, ...backup.easierChoices };
+  const hurtToday = joinHurt(here.hurtToday, backup.hurtToday);
   return {
     ...backup,
+    ...(Object.keys(easierChoices).length > 0 && { easierChoices }),
+    ...(hurtToday && { hurtToday }),
     profile: { ...backup.profile, xp, level: computeLevelFromXp(xp).level },
     masteredStepIds: [...backup.masteredStepIds, ...added.masteredStepIds],
     completedCircuitIds: [...backup.completedCircuitIds, ...added.completedCircuitIds],

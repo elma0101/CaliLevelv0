@@ -50,7 +50,7 @@ test('the easier version is only for who said 0, and every exercise it knows exi
   assert.equal(easier({ calibrated: false }).length, 0);
   assert.equal(easier({ calibrated: true, maxPullUps: 1, maxDips: 1 }).length, 0);
   const nothing = { ...empty.profile, calibrated: true };
-  const pullsAndDips = ENDURANCE_CIRCUITS.flatMap((circuit) => withEasier(buildCircuitWorkout(circuit), nothing).exercises).filter(({ name }) => /pull|dip|muscle/i.test(name));
+  const pullsAndDips = ENDURANCE_CIRCUITS.flatMap((circuit) => withEasier(buildCircuitWorkout(circuit), { profile: nothing }).exercises).filter(({ name }) => /pull|dip|muscle/i.test(name));
   assert.deepEqual(pullsAndDips.filter((ex) => !ex.easier), []);
 });
 

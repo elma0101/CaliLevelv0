@@ -519,7 +519,7 @@ export function getFocus(state: AppState): FocusMode {
 }
 
 export function generateTodayWorkout(state: AppState, focus: FocusMode): WorkoutPlan {
-  return withEasier(planToday(state, focus), state.profile);
+  return withEasier(planToday(state, focus), state);
 }
 
 const FINISHER = 'Park Finisher: Pull + Dip Superset';

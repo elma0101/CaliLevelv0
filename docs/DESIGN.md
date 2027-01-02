@@ -99,7 +99,11 @@ People use it out of breath, in the sun, with chalk on their hands. `e2e/player.
 - Time comes from the clock of the phone (`src/utils/clock.ts`), never from counting: the phone sleeps in a pocket.
 - A main button that comes where another one was ignores taps in its first 0.8 seconds (`useJustAppeared`). Until then it is `aria-disabled`, and looks as always.
 - A set done as planned is one tap. A set that is done can be changed: the last one during the rest, each one by its mark.
+- A set that did not work is saved with 0: the main button says "Save as not done", and its mark has a cross. It is in the history (`1 · 0 · 1 reps`), and never counts for a standard, a record or a higher load.
+- The easier version can be chosen at every set, and back. Its sets have "(easier)" in their name. The choice stays for the next workout (`src/data/easier.ts`).
+- The time of a workout stops 15 minutes after the last set or the end of its rest (`src/data/workoutTime.ts`).
 - A hold counts up, and goes on past its target. Stop is then the main button.
 - Before every workout: "Does anything hurt today?" Nothing hurts is one tap. The rules are the owner's and are in `src/data/pain.ts`. An exercise without an approved list of joints counts for every joint.
+- "It hurts" asks where. A joint counts as 2 for what is left and for the whole day, and the app shows what changes. Somewhere else ends the workout and the training of this day. It is saved before the next screen.
 - A workout that is shorter because something hurts is a full workout: all its XP, and no word of blame. What hurts is saved with the workout and in a backup, and is shown or sent nowhere else.
 - Nothing of the app is behind it: what cannot be seen cannot be pressed or read aloud.

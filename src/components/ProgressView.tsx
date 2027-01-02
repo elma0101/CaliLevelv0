@@ -217,7 +217,7 @@ function History({ sessions }: { sessions: CompletedSession[] }) {
                       {lines.map(({ unit, values, addedKg }, line) => (
                         <span key={line} className="block">
                           <span className="number">
-                            {t(`common:done.${unit}`, { count: values.reduce((sum, value) => sum + value, 0), values: values.map(number).join(' · ') })}
+                            {t(`common:done.${unit}`, { count: values.length > 1 ? values.length : values[0]!, values: values.map(number).join(' · ') })}
                           </span>
                           {addedKg !== undefined && (
                             <>

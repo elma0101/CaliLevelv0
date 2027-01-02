@@ -4,9 +4,10 @@ import { connect } from './phone';
 import { createInitialState } from '../src/data/calilevelData';
 import { localDate } from '../src/utils/date';
 import { contentOf } from './content';
-import { canFillStorage, choose, closeLevelForm, expect, fillStorage, levelForm, openApp, openProfile, pathButton, savedState, tabButton, test, nothingHurts, skipExercise } from './helpers';
+import { canFillStorage, choose, closeLevelForm, expect, fillStorage, levelForm, openApp, openProfile, pathButton, savedState, tabButton, test, nothingHurts, skipExercise, itHurts } from './helpers';
 import { TEST_APP_PORT } from './ports';
 import { brokenRules, unmarkedTexts, weakTexts, weakTextsOnPictures } from './rules';
+import { STORAGE_KEY } from '../src/utils/storageKeys';
 import { USERS } from './users';
 
 // `text-size-adjust` works only in a mobile browser. It does what the text setting of Android does:
@@ -185,10 +186,36 @@ for (const dark of [false, true]) {
         await checkAll('reps');
         await button(/Skip exercise/).click();
         await checkAll('skip');
+        await button(/It hurts/).click();
+        await checkAll('where does it hurt, in a workout');
         await page.keyboard.press('Escape');
+        await button(/Do the easier version/).click();
+        await checkAll('the full exercise again');
+        await button(/Do the full exercise/).click();
+        for (let i = 0; i < 5; i++) await button(/Decrease reps/).click();
+        await checkAll('a set that did not work');
+        await press(/Save as not done/);
+        await press(/^⟦?Change[^0-9]*$/);
+        await checkAll('change a set that did not work');
+        await page.keyboard.press('Escape');
+        await press(/Skip rest/);
+        await checkAll('its mark');
         await skipExercise(page);
         await checkAll('the easier version');
         await leave();
+        await tabButton(page, 'Paths').click();
+        await button(/Control.*3 exercises/).click();
+        await button(/Train this step/).click();
+        await nothingHurts(page);
+        await skipExercise(page);
+        await itHurts(page, /Wrists/);
+        await checkAll('what is left after it hurts');
+        await press(/Continue/);
+        await leave();
+        // On another day.
+        await page.evaluate((key) => { const state = JSON.parse(localStorage.getItem(key)!); delete state.hurtToday; localStorage.setItem(key, JSON.stringify(state)); }, STORAGE_KEY);
+        await page.reload();
+        await show(page, { dark, large });
         await tabButton(page, 'Paths').click();
         await button(/Control.*3 exercises/).click();
         await button(/Train this step/).click();
@@ -253,6 +280,36 @@ for (const dark of [false, true]) {
         await expect(page.getByRole('dialog')).toBeVisible();
         await check(page, large);
         if (rtl) await checkWords(page);
+      });
+
+      test(`data that cannot be read, and a day that is over: ${name}`, async ({ page }) => {
+        const phone = new FakePhone();
+        await connect(page, phone);
+        phone.around = async (call, method) => {
+          if (method === 'CapacitorSQLite.open') throw new Error('cannot open');
+          return call();
+        };
+        phone.files.add('calilevel-move-done');
+        await page.goto(rtl ? `http://localhost:${TEST_APP_PORT}/?test-language` : '/');
+        await expect(page.getByRole('button', { name: /Start again with a backup file/ })).toBeVisible();
+        await show(page, { dark, large });
+        const checkHere = async () => {
+          await check(page, large);
+          if (rtl) expect(await unmarkedTexts(page, contentOf(USERS.normal))).toEqual([]);
+        };
+        await choose(page, '{');
+        await expect(page.getByText(/This is not a backup file/)).toBeVisible();
+        await checkHere();
+        const hurtToday = { date: today, joints: [], ended: [], elsewhere: true };
+        await choose(page, JSON.stringify({ app: 'calilevel', format: 1, state: { ...createInitialState(), ...USERS.normal, hurtToday } }));
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await checkHere();
+        phone.around = (call) => call();
+        await page.getByRole('dialog').getByRole('button', { name: /Start again/ }).click();
+        await page.getByRole('button', { name: /Start workout/ }).click();
+        await expect(page.getByText(/Stop for today/)).toBeVisible();
+        await show(page, { dark, large });
+        await checkHere();
       });
 
       test(`component page: ${name}`, async ({ page }) => {

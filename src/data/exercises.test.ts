@@ -21,7 +21,7 @@ const everyPlan = (state: AppState): WorkoutExercise[] =>
     ...(['balanced', 'skills', 'endurance', 'weighted'] as FocusMode[]).flatMap((focus) =>
       [[], ['muscle-up/base', 'muscle-up/build']].map((masteredStepIds) => generateTodayWorkout({ ...state, masteredStepIds }, focus)),
     ),
-  ].flatMap((plan) => withEasier(plan, state.profile).exercises);
+  ].flatMap((plan) => withEasier(plan, state).exercises);
 
 const empty = createInitialState();
 const people = [empty, { ...empty, profile: { ...empty.profile, calibrated: true } }, createSampleState()];

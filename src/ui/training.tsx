@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { useShrink } from './fit';
 
 const RADIUS = 104;
@@ -39,6 +39,8 @@ interface SetMarksProps {
   total: number;
   done: number;
   current?: number;
+  /** It was tried, and did not work. */
+  failed?: (index: number) => boolean;
   label: string;
   /** With it, each set that is done is a button. */
   onOpen?: (index: number) => void;
@@ -46,16 +48,18 @@ interface SetMarksProps {
   openLabel?: (index: number) => string;
 }
 
-/** Done: filled, with a check. Now: a thick frame with a dot. To do: a thin frame. */
-export function SetMarks({ total, done, current, label, onOpen, openLabel }: SetMarksProps) {
+const TRIED = 'border border-line-strong bg-control text-text';
+
+/** Done: filled, with a check. Tried: a cross. Now: a thick frame with a dot. To do: a thin frame. */
+export function SetMarks({ total, done, current, failed, label, onOpen, openLabel }: SetMarksProps) {
   if (onOpen) {
     return (
       <div role="group" aria-label={label} className="flex flex-wrap">
         {Array.from({ length: total }, (_, index) =>
           index < done ? (
             <button key={index} type="button" aria-label={openLabel?.(index)} onClick={() => onOpen(index)} className="flex min-h-12 min-w-12 flex-1 items-center rounded-md px-0.75 pressed:bg-control">
-              <span className={`flex h-7 flex-1 items-center justify-center rounded-md ${DONE}`}>
-                <Check className="size-4 stroke-[3]" />
+              <span className={`flex h-7 flex-1 items-center justify-center rounded-md ${failed?.(index) ? TRIED : DONE}`}>
+                {failed?.(index) ? <X className="size-4 stroke-[3]" /> : <Check className="size-4 stroke-[3]" />}
               </span>
             </button>
           ) : (

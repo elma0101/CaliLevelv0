@@ -97,7 +97,7 @@ test('weighted sets: the best is the weight', () => {
 
 test('every set is in the history as it was done, with what was planned', () => {
   const { plan, ...rest } = progress(0);
-  const easier = withEasier(plan, { ...createInitialState().profile, calibrated: true, maxPullUps: 3 });
+  const easier = withEasier(plan, { profile: { ...createInitialState().profile, calibrated: true, maxPullUps: 3 } });
   const reps = [5, 4, 3, 2];
   const records = easier.exercises.map((ex, i) =>
     Array.from({ length: ex.sets }, (_, n) => ({ completed: i === 2 || (i > 2 && n === 0 && i < 5), value: i === 2 ? reps[n]! : ex.targetValue, doneAt: 1000 * i + n })),
@@ -158,4 +158,48 @@ test('a hold: the seconds that somebody confirmed are not assumed', () => {
   workout.records[4] = [{ completed: true, value: 12, confirmed: true }, { completed: true, value: 20 }, { completed: false, value: 20 }];
   const holds = buildSession(workout).sets!.filter(({ name }) => name === 'Hollow body hold');
   assert.deepEqual(holds.map(({ seconds, assumed }) => [seconds, assumed]), [[12, undefined], [20, true]]);
+});
+
+const pullUpsOnly = (sets: { value: number; easier?: boolean; completed?: boolean }[]) => {
+  const { plan, ...rest } = progress(0);
+  const ex = { ...plan.exercises[2]!, sets: sets.length };
+  return buildSession({ ...rest, plan: { ...plan, exercises: [ex] }, records: [sets.map((set) => ({ completed: true, ...set }))] });
+};
+
+test('a set that did not work is saved with 0, and is never the best', () => {
+  const session = pullUpsOnly([{ value: 1 }, { value: 0 }, { value: 1 }]);
+  assert.deepEqual(session.sets!.map(({ reps }) => reps), [1, 0, 1]);
+  assert.deepEqual(groupSets(session.sets!)[0]!.lines, [{ unit: 'reps', values: [1, 0, 1] }]);
+  assert.deepEqual([session.totalSetsCompleted, session.totalReps, session.exercises[0]!.bestValue, session.highlights], [3, 2, 1, ['Completed 2 sets in 10 min']]);
+  const nothing = pullUpsOnly([{ value: 0 }, { value: 0 }]);
+  assert.deepEqual([nothing.totalSetsCompleted, nothing.exercises[0]!.bestValue, nothing.highlights], [2, 0, []]);
+  assert.deepEqual(notEmpty([nothing]), [nothing], 'it was tried: it is a workout');
+});
+
+test('a load that was tried and did not work is never the next load', () => {
+  const ex = { id: 'w', exerciseId: 'weighted-dip', name: 'Weighted dip', path: 'weighted' as const, kind: 'weighted' as const, lift: 'dip' as const, sets: 2, targetValue: 5, targetLoadKg: 20, restSec: 1, cue: '' };
+  const target = (sets: [number, number][]) => {
+    const records = [sets.map(([value, loadKg]) => ({ completed: true, value, loadKg }))];
+    return buildSession({ ...progress(1), plan: { ...progress(1).plan, exercises: [ex] }, records }).exercises[0]!;
+  };
+  assert.deepEqual([target([[5, 20], [5, 20]]).target?.reached, target([[5, 20], [0, 20]]).target?.reached], [true, false]);
+  assert.deepEqual([target([[5, 20], [0, 40]]).target?.loadKg, target([[5, 20], [0, 40]]).bestValue], [20, 20]);
+  assert.equal(target([[0, 40], [0, 40]]).target, undefined);
+});
+
+test('the easier version from a set on: marked, with its name, and apart from the full exercise', () => {
+  const session = pullUpsOnly([{ value: 5 }, { value: 8, easier: true }, { value: 9, easier: true }, { value: 4, easier: false }]);
+  assert.deepEqual(session.sets!.map(({ name, easier, reps, exerciseId }) => [name, easier, reps, exerciseId]), [
+    ['Strict pull-up', undefined, 5, 'strict-pull-up'],
+    ['Strict pull-up (easier)', true, 8, 'strict-pull-up'],
+    ['Strict pull-up (easier)', true, 9, 'strict-pull-up'],
+    ['Strict pull-up', undefined, 4, 'strict-pull-up'],
+  ]);
+  assert.deepEqual(session.exercises.map(({ name, setsCompleted, bestValue }) => [name, setsCompleted, bestValue]), [['Strict pull-up', 2, 5], ['Strict pull-up (easier)', 2, 9]]);
+});
+
+test('an unfinished workout of the version before this one: everything is there', () => {
+  const old = JSON.parse(readFileSync(new URL('../../e2e/files/workout-before-step-5.json', import.meta.url), 'utf8'));
+  assert.deepEqual(parseProgress(old), old);
+  assert.equal(buildSession(old).sets!.length, 2);
 });
